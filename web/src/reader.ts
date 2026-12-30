@@ -1107,7 +1107,7 @@ export class Reader {
 			const pending = this.#pending;
 			this.#pending = null;
 			try {
-				await savePosition(this.book.id, pending);
+				await savePosition(this.book.id, pending, this.book.sheets);
 				this.#notice.hidden = true;
 			} catch {
 				this.#notice.textContent = "Reading position could not be saved.";

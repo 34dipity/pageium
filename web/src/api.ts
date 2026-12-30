@@ -370,11 +370,15 @@ export async function getBook(
 export async function savePosition(
 	id: string,
 	position: Position,
+	sheets?: readonly Sheet[],
 ): Promise<void> {
+	const citation = sheets?.[position.page - 1]?.citation;
+	if (sheets && (sheets.length !== position.total || !citation))
+		throw new Error("Missing page citation");
 	const response = await fetch(`${bookUrl(id)}/progress`, {
 		method: "PUT",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify(position),
+		body: JSON.stringify({ ...position, citation }),
 		keepalive: true,
 		signal: AbortSignal.timeout(5000),
 	});

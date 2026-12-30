@@ -139,3 +139,26 @@ test("retries missing hosted text without opening PDF parts", async (t) => {
 	assert.equal(await load(), a);
 	assert.equal(count, 2);
 });
+
+test("binds a volume position to the original scan citation", async (t) => {
+	const writes: unknown[] = [];
+	t.mock.method(
+		globalThis,
+		"fetch",
+		async (_url: string, options: RequestInit) => {
+			writes.push(JSON.parse(String(options.body)));
+			return new Response(null, { status: 204 });
+		},
+	);
+	const sheets = [
+		{ page: 4, part: 3, citation: 7 },
+		{ page: 1, part: 8, citation: 8 },
+	];
+	const position = { page: 2, total: 2 };
+	const id = "a".repeat(64);
+	await savePosition(id, position);
+	await savePosition(id, position, sheets);
+	assert.deepEqual(writes, [position, { ...position, citation: 8 }]);
+	await assert.rejects(savePosition(id, position, sheets.slice(1)));
+	assert.equal(writes.length, 2);
+});
