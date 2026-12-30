@@ -20,8 +20,7 @@ test("rejects affected copies of glob and ws in the locked dependency tree", () 
 	const packages: Record<string, { name?: string; version: string }> =
 		JSON.parse(readFileSync(path, "utf8")).packages;
 	const minimum = new Map<string, [number, number]>([
-		["glob@14", [0, 9]],
-		["glob@15", [0, 3]],
+		["glob@15", [0, 5]],
 		["ws@5", [2, 9]],
 		["ws@6", [2, 8]],
 		["ws@7", [5, 15]],
@@ -36,6 +35,9 @@ test("rejects affected copies of glob and ws in the locked dependency tree", () 
 		assert(major !== undefined && minor !== undefined && patch !== undefined);
 		const floor = minimum.get(`${name}@${major}`);
 		if (
+			(name === "glob" &&
+				major < 15 &&
+				(major > 10 || (major === 10 && minor >= 4))) ||
 			(name === "ws" && major < 5) ||
 			(floor && (minor < floor[0] || (minor === floor[0] && patch < floor[1])))
 		)
