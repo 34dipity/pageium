@@ -79,3 +79,35 @@ test("counts each page once when measuring cooccurrence and excludes missing tex
 		0,
 	);
 });
+
+test("uses a single code unit per simple character and keeps complex groups intact", async (t) => {
+	const { tokens } = await import("../src/analysis/terms.mts");
+	const { clusters } = await import("../src/analysis/pages.mts");
+	const call = t.mock.method(clusters, "segment");
+	const simple = "ＡＢＣ、は\u3099なな 山川。日本 語\n海";
+	assert.deepEqual(
+		[...tokens(simple, 2)],
+		["ab", "bc", "ばな", "なな", "山川", "日本"],
+	);
+	assert.equal(call.mock.callCount(), 0);
+	for (const str of [
+		"𠮷野山",
+		"文葛\u{E0100}城",
+		"a\u0338bcd",
+		"山👨\u200d👩\u200d👧川村",
+		"\u1100\u1101ab",
+	]) {
+		const units = Array.from(
+			new Intl.Segmenter("ja", { granularity: "grapheme" }).segment(
+				str.normalize("NFKC"),
+			),
+			(v) => v.segment,
+		);
+		const pairs = units
+			.slice(1)
+			.map((v, i) => [units[i] ?? "", v])
+			.filter((parts) => parts.every((p) => /[\p{L}\p{N}]/u.test(p)))
+			.map((parts) => parts.join(""));
+		assert.deepEqual([...tokens(str, 2)], pairs);
+	}
+});
