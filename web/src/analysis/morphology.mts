@@ -1,19 +1,41 @@
 import assert from "node:assert/strict";
-import { type Tokenizer, TokenizerBuilder } from "lindera-wasm-ipadic-nodejs";
+import {
+	type Token,
+	type Tokenizer,
+	TokenizerBuilder,
+} from "lindera-wasm-ipadic-nodejs";
 import { clusters } from "./pages.mts";
 
-export function withDictionary<T>(run: (tokenizer: Tokenizer) => T): T {
+function details(token: Token, unknown: boolean) {
+	const detail = (index: number) => {
+		const value = unknown ? undefined : token.getDetail(index);
+		return value && value !== "*" ? value : null;
+	};
+	return {
+		part: detail(0),
+		subtype: detail(1),
+		conjugation: detail(4),
+		form: detail(5),
+		lemma: detail(6),
+		reading: detail(7),
+	};
+}
+interface Dictionary {
+	tokenizer: Tokenizer;
+	entries: Map<number, ReturnType<typeof details>>;
+}
+export function withDictionary<T>(run: (dictionary: Dictionary) => T): T {
 	const b = new TokenizerBuilder();
 	b.setDictionary("embedded://ipadic");
 	b.setMode("normal");
 	const tokenizer = b.build();
 	try {
-		return run(tokenizer);
+		return run({ tokenizer, entries: new Map() });
 	} finally {
 		tokenizer.free();
 	}
 }
-function tokenize(tokenizer: Tokenizer, text: string) {
+function tokenize({ tokenizer, entries }: Dictionary, text: string) {
 	const bytes = Buffer.from(text);
 	const list = tokenizer.tokenize(text);
 	let cursor = 0,
@@ -36,22 +58,13 @@ function tokenize(tokenizer: Tokenizer, text: string) {
 			);
 			cursor = byte_end;
 			offset = end;
-			const detail = (index: number) => {
-				const value = unknown ? undefined : token.getDetail(index);
-				return value && value !== "*" ? value : null;
-			};
-			return {
-				start,
-				end,
-				surface,
-				unknown,
-				part: detail(0),
-				subtype: detail(1),
-				conjugation: detail(4),
-				form: detail(5),
-				lemma: detail(6),
-				reading: detail(7),
-			};
+			const id = token.word_id;
+			let fields = unknown ? undefined : entries.get(id);
+			if (!fields) {
+				fields = details(token, unknown);
+				if (!unknown) entries.set(id, fields);
+			}
+			return { start, end, surface, unknown, ...fields };
 		});
 		assert(!text.slice(offset).trim());
 		return words;
@@ -61,8 +74,8 @@ function tokenize(tokenizer: Tokenizer, text: string) {
 }
 export type Word = ReturnType<typeof tokenize>[number];
 
-export function analyze(tokenizer: Tokenizer, text: string): Word[] {
-	const raw = tokenize(tokenizer, text);
+export function analyze(dictionary: Dictionary, text: string): Word[] {
+	const raw = tokenize(dictionary, text);
 	const boundaries = new Uint8Array(text.length + 1);
 	for (const part of clusters.segment(text)) boundaries[part.index] = 1;
 	boundaries[text.length] = 1;

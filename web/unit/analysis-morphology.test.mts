@@ -41,3 +41,22 @@ test("keeps voiced marks and joined symbols inside complete surface forms", asyn
 	);
 	assert.equal(words.at(-1)?.lemma, "船");
 });
+
+test("reuses a dictionary entry within one scan and discards it before the next", async (context) => {
+	const { withDictionary, analyze } = await import(
+		"../src/analysis/morphology.mts"
+	);
+	const { Token } = await import("lindera-wasm-ipadic-nodejs");
+	const calls = context.mock.method(Token.prototype, "getDetail");
+	withDictionary((t) => {
+		const first = analyze(t, "島");
+		const count = calls.mock.callCount();
+		assert(count > 0);
+		assert.deepEqual(analyze(t, "島"), first);
+		assert.equal(calls.mock.callCount(), count);
+		assert.equal(analyze(t, "海")[0]?.lemma, "海");
+	});
+	const done = calls.mock.callCount();
+	withDictionary((t) => analyze(t, "島"));
+	assert(calls.mock.callCount() > done);
+});
