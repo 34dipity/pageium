@@ -9,7 +9,14 @@ import {
 } from "./language.mts";
 import { contrast, frequency, pairs } from "./metrics.mts";
 import { guarded, problem } from "./problems.mts";
-import { changes, issues, repeated } from "./review.mts";
+import {
+	changes,
+	digitsInKana,
+	issues,
+	patterns,
+	repeated,
+	spans,
+} from "./review.mts";
 import {
 	find,
 	forms,
@@ -33,6 +40,9 @@ const tools = [
 	repeated,
 	issues,
 	changes,
+	spans,
+	patterns,
+	digitsInKana,
 	contexts,
 	morphology,
 	lemmaSearch,

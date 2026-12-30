@@ -309,3 +309,40 @@ test("offers nearest neighbors as a separate ranking and keeps the hybrid defaul
 	assert.match((await run("nearest")).text, /visible catalog/);
 	assert.match((await run("other")).text, /tool arguments/);
 });
+
+test("limits revision and digit tools to selected visible pages and literal filters", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const book = "c".repeat(64);
+	const source = {
+		base: "https://host/",
+		books: async () => [{ id: book, title: "t", folder: "" }],
+		text: async () => ({
+			pages: ["と１１う", "あにな", "無"],
+			originals: { "2": "あ11な", "3": "有" },
+			citations: [27, 28, 29],
+		}),
+	};
+	const run = (name: string, args: unknown) =>
+		execute(name, args, source, new AbortController().signal);
+	const read = async (name: string, extra = {}) => {
+		const r = await run(name, { books: [book], through: 2, ...extra });
+		assert(r.ok);
+		return JSON.parse(r.text);
+	};
+	const spans = await read("revision_spans");
+	assert.equal(spans.total, 1);
+	assert.equal(spans.items[0].original.match, "11");
+	assert.match(spans.items[0].record, /pages\/28$/);
+	const patterns = await read("revision_patterns", { imported: "11" });
+	assert.equal(patterns.items[0].sample.current.match, "に");
+	const digits = await read("digit_contexts", { digits: "11" });
+	assert.equal(digits.items[0].pattern, "と11う");
+	assert.equal(digits.coverage.selected, 2);
+	for (const v of [11, "", "02a", "12345", "１１", "11\n"]) {
+		assert(!(await run("digit_contexts", { digits: v })).ok);
+	}
+	for (const v of [null, "𠮷".repeat(33), "\udfff"]) {
+		assert(!(await run("revision_patterns", { imported: v })).ok);
+	}
+	assert(!(await run("revision_spans", { books: ["a".repeat(64)] })).ok);
+});

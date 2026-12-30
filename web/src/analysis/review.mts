@@ -1,6 +1,9 @@
-import { choice, integer, optional } from "./fields.mts";
+import { digitContexts } from "./digit-contexts.mts";
+import { choice, type Field, integer, optional } from "./fields.mts";
 import { quality } from "./quality.mts";
 import { repetitions } from "./repetitions.mts";
+import { revisionPatterns } from "./revision-patterns.mts";
+import { revisionSpans } from "./revision-spans.mts";
 import { revisions } from "./revisions.mts";
 import { onPages } from "./scope.mts";
 
@@ -35,4 +38,40 @@ export const repeated = onPages(
 		min: integer(2, 100000, 2),
 	},
 	(pages, a) => repetitions(pages, a.unit, a.length, a.min, a.skip, a.take),
+);
+
+const imported: Field<string> = {
+	schema: { type: "string", maxLength: 32 },
+	accepts: (v): v is string =>
+		typeof v === "string" &&
+		v.length <= 64 &&
+		Array.from(v).length <= 32 &&
+		!/\p{Cs}/u.test(v),
+};
+const digits: Field<string> = {
+	schema: {
+		type: "string",
+		minLength: 1,
+		maxLength: 4,
+		pattern: "^[0-9]{1,4}$",
+	},
+	accepts: (v): v is string => typeof v === "string" && /^[0-9]{1,4}$/u.test(v),
+};
+export const spans = onPages(
+	"revision_spans",
+	"Compare all changes on reviewed pages with original and current UTF-16 offsets. A coarse range can contain unchanged text.",
+	{},
+	(pages, a) => revisionSpans(pages, a.skip, a.take),
+);
+export const patterns = onPages(
+	"revision_patterns",
+	"Group short changes by both readings. Filter by the exact imported text, including an empty string for insertions. Counts exclude coarse and long ranges.",
+	{ imported: optional(imported) },
+	(pages, a) => revisionPatterns(pages, a.imported, a.skip, a.take),
+);
+export const digitsInKana = onPages(
+	"digit_contexts",
+	"Group one to four digits between hiragana on current pages. Filter with ASCII digits. Verify each example in the scan before inferring an error.",
+	{ digits: optional(digits) },
+	(pages, a) => digitContexts(pages, a.digits, a.skip, a.take),
 );
