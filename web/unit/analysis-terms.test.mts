@@ -54,3 +54,28 @@ test("ranks terms by frequency or concentration with separate corpus denominator
 	assert.equal(diff.terms[0]?.sample.url, "a");
 	assert.throws(() => api.compare(a, [], 1, 1, 0, 1));
 });
+
+test("counts each page once when measuring cooccurrence and excludes missing text", async () => {
+	const api = await import("../src/analysis/association.mts").catch(() => null);
+	assert(api);
+	const pages = [
+		"coal coal mine island",
+		"coal island island",
+		"mine",
+		"mine",
+		"",
+	].map((text, i) => ({ text, url: String(i), page: i + 1, book: "a" }));
+	const report = api.associations(pages, "coal", "normalized", 1, 1, 0, 10);
+	assert.equal(report.pages, 4);
+	assert.equal(report.matches, 2);
+	assert.equal(report.terms.length, 2);
+	assert.equal(report.terms[0]?.term, "island");
+	assert.equal(report.terms[0]?.together, 2);
+	assert.equal(report.terms[0]?.lift, 2);
+	assert.equal(report.terms[1]?.pages, 3);
+	assert.equal(report.terms[1]?.sample.url, "0");
+	assert.equal(
+		api.associations(pages, "sand", "normalized", 1, 1, 0, 1).total,
+		0,
+	);
+});
