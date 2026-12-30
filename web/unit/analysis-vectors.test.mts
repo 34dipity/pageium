@@ -49,7 +49,7 @@ test("looks up vectors by current page text and refuses incomplete or invalid ro
 	}
 });
 
-test("closes a read only vector store after a query", async () => {
+test("closes a vector store after a query", async () => {
 	const { EmbeddedPages, pageKey } = await import("../src/embedded-pages.mts");
 	const value = new Float32Array(384);
 	const db = new EmbeddedPages(":memory:", false);

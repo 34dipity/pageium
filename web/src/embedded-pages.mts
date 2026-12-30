@@ -29,10 +29,11 @@ export class EmbeddedPages {
 	}
 
 	get(page: string): Float32Array | null {
-		const vectors = this.#vectors.get(page, source)?.vectors;
-		return vectors instanceof Uint8Array
-			? new Float32Array(Uint8Array.from(vectors).buffer)
-			: null;
+		const row = this.#vectors.get(page, source);
+		if (!row) return null;
+		if (!(row.vectors instanceof Uint8Array))
+			throw new Error("Unexpected vector storage type");
+		return new Float32Array(Uint8Array.from(row.vectors).buffer);
 	}
 
 	add(page: string, vectors: Float32Array): void {
