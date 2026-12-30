@@ -50,3 +50,31 @@ test("replies to pings during work and suppresses cancelled tool responses", asy
 	assert.equal(data[1].id, 3);
 	assert.equal(data[1].result.content[0].text, "{}");
 });
+
+test("preserves readable request IDs and handles malformed input by revision", async () => {
+	const { serve } = await import("../src/analysis/server.mts");
+	for (const protocolVersion of [undefined, "2025-11-25", "2025-06-18"]) {
+		const lines: object[] = [];
+		async function* input() {
+			if (protocolVersion)
+				yield Buffer.from(
+					`${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: {}, capabilities: {}, protocolVersion } })}\n`,
+				);
+			yield Buffer.from('x\n{"jsonrpc":"2.0","id":0}\n');
+		}
+		await serve(
+			input(),
+			async (reply) => {
+				lines.push(reply);
+			},
+			async () => ({ ok: true, text: "" }),
+		);
+		const error = lines.at(-2);
+		assert(error);
+		assert.equal(Object.hasOwn(error, "id"), protocolVersion === "2025-06-18");
+		if ("id" in error) assert.equal(error.id, null);
+		const invalid = lines.at(-1);
+		assert(invalid && "id" in invalid);
+		assert.equal(invalid.id, 0);
+	}
+});

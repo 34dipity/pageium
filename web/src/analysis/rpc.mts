@@ -9,12 +9,16 @@ export interface Request {
 }
 
 export function failure(
-	id: Id | null,
+	id: Id | null | undefined,
 	code: number,
 	message: string,
 	data?: object,
 ) {
-	return { jsonrpc: "2.0", id, error: { code, message, data } };
+	return {
+		jsonrpc: "2.0",
+		...(id === undefined ? {} : { id }),
+		error: { code, message, data },
+	};
 }
 
 export function result(id: Id, value: object) {
@@ -23,29 +27,30 @@ export function result(id: Id, value: object) {
 
 export function parse(
 	line: string | null,
+	unknownId: null | undefined = undefined,
 ): Request | ReturnType<typeof failure> | null {
 	let value: unknown;
 	try {
 		if (line === null) throw new Error();
 		value = JSON.parse(line);
 	} catch {
-		return failure(null, -32700, "Parse error");
+		return failure(unknownId, -32700, "Parse error");
 	}
-	if (
-		!isRecord(value) ||
-		value.jsonrpc !== "2.0" ||
-		typeof value.method !== "string" ||
-		"result" in value ||
-		"error" in value
-	)
-		return failure(null, -32600, "Invalid request");
+	if (!isRecord(value)) return failure(unknownId, -32600, "Invalid request");
 	const { method, id, params = {} } = value;
 	if (
 		id !== undefined &&
 		typeof id !== "string" &&
 		!(typeof id === "number" && Number.isSafeInteger(id))
 	)
-		return failure(null, -32600, "Invalid request");
+		return failure(unknownId, -32600, "Invalid request");
+	if (
+		value.jsonrpc !== "2.0" ||
+		typeof method !== "string" ||
+		"result" in value ||
+		"error" in value
+	)
+		return failure(id ?? unknownId, -32600, "Invalid request");
 	if (!isRecord(params))
 		return id === undefined ? null : failure(id, -32602, "Invalid parameters");
 	return { method, id, params };

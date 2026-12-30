@@ -13,6 +13,10 @@ export class UnsupportedVersion extends Error {
 	readonly supported = supportedVersions;
 }
 export class Protocol {
+	#fallback: null | undefined;
+	get unknownId() {
+		return this.#fallback;
+	}
 	#state: "start" | "pending" | "ready" = "start";
 	initialized() {
 		if (this.#state === "pending") this.#state = "ready";
@@ -28,6 +32,7 @@ export class Protocol {
 			)
 				throw new InputError();
 			this.#state = "pending";
+			this.#fallback = protocolVersion === "2025-06-18" ? null : undefined;
 			return {
 				protocolVersion: legacy.includes(protocolVersion)
 					? protocolVersion

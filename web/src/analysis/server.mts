@@ -13,7 +13,7 @@ export async function serve(
 	const pending = new Map<Id, AbortController>();
 	let queue = Promise.resolve();
 	for await (const line of frames(input)) {
-		const message = parse(line);
+		const message = parse(line, protocol.unknownId);
 		if (!message) continue;
 		if (message.error) {
 			await send(message);
@@ -27,7 +27,7 @@ export async function serve(
 			continue;
 		}
 		if (id !== undefined && pending.has(id)) {
-			await send(failure(null, -32600, "Duplicate request ID"));
+			await send(failure(protocol.unknownId, -32600, "Duplicate request ID"));
 			continue;
 		}
 		const response = route(protocol, message);
