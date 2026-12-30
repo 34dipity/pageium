@@ -279,3 +279,16 @@ test("opens a shared passage under its citation without a document request", asy
 	assert.equal(read.page(3, ""), null);
 	assert.deepEqual(paths, [`./api/books/${id}/text`]);
 });
+
+test("avoids requesting restricted pages or uncached scan previews", async () => {
+	const api = await import("../src/api.ts");
+	assert.equal(typeof api.canPreview, "function");
+	const sheets = [
+		{ page: 2, part: 2, citation: 5 },
+		{ page: 3, part: 2, citation: 6 },
+	];
+	assert.equal(api.canPreview({ text_only: true }, 1), false);
+	assert.equal(api.canPreview({ sheets }, 1), true);
+	assert.equal(api.canPreview({ sheets }, 2), false);
+	assert.equal(api.canPreview({}, 2), true);
+});

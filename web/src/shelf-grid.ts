@@ -1,5 +1,6 @@
 import {
 	type Book,
+	canPreview,
 	type FolderLink,
 	type Position,
 	positionLabel,
@@ -156,7 +157,7 @@ export class ShelfGrid {
 			this.#progress(card, book);
 			item.append(card);
 			list.append(item);
-			this.#covers.watch(cover, book.id);
+			if (canPreview(book, 1)) this.#covers.watch(cover, book.id);
 		}
 		batch.mounted = true;
 		batch.host.style.blockSize = "";

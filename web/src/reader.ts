@@ -1,6 +1,7 @@
 import type { PDFPageProxy, RenderTask } from "pdfjs-dist";
 import {
 	type Book,
+	canPreview,
 	type Position,
 	positionLabel,
 	previewUrl,
@@ -424,6 +425,7 @@ export class Reader {
 
 	#preview(slot: PageSlot, first = false): void {
 		this.#near.add(slot);
+		if (!canPreview(this.book, slot.number)) return;
 		if (this.#protected || slot.preview || slot.base) return;
 		const image = element("img", "page-preview");
 		image.alt = "";

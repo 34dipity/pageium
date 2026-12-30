@@ -464,6 +464,13 @@ export function pdfUrl(id: string, part?: number): string {
 	return `${bookUrl(id)}/parts/${part}`;
 }
 
+export function canPreview(
+	book: Pick<Book, "sheets" | "text_only">,
+	page: number,
+) {
+	return !book.text_only && (!book.sheets || page === 1);
+}
+
 export function previewUrl(id: string, page: number): string {
 	return `${bookUrl(id)}/preview/${page}`;
 }
