@@ -9,7 +9,7 @@ export type Args<S extends Shape> = {
 	[K in keyof S]: S[K] extends Field<infer T> ? T : never;
 };
 
-function valid<S extends Shape>(
+export function valid<S extends Shape>(
 	shape: S,
 	input: Record<string, unknown>,
 ): input is Args<S> {
