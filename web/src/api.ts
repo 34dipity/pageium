@@ -322,6 +322,35 @@ interface Match {
 	length: number;
 }
 
+export function transcript(
+	text: PageText,
+	page: number,
+	selection: Match | null,
+) {
+	const raw = text.pages[page - 1];
+	if (raw === undefined) return null;
+	let start = raw.length,
+		end = raw.length;
+	if (selection) {
+		let offset = 0;
+		for (let i = 0; i < raw.length; i++) {
+			if (raw[i] === "\n") continue;
+			if (offset === selection.start) start = i;
+			if (++offset === selection.start + selection.length) {
+				end = i + 1;
+				break;
+			}
+		}
+	}
+	return {
+		before: raw.slice(0, start),
+		match: raw.slice(start, end),
+		after: raw.slice(end),
+		original: text.originals?.[page],
+		citation: text.citations?.[page - 1],
+	};
+}
+
 export function sourceMatch(
 	text: PageText | null,
 	page: number,

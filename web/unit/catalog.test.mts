@@ -184,3 +184,29 @@ test("maps reviewed matches to the original PDF glyphs without shifting highligh
 	);
 	assert.deepEqual(api.sourceMatch(null, 1, match), match);
 });
+
+test("shows matches and their original readings across printed lines", async () => {
+	const api = await import("../src/api.ts");
+	assert.equal(typeof api.transcript, "function");
+	const data = { pages: ["a\nbc\nd"], originals: { "1": "a\n□c\nd" } };
+	const match = { start: 1, length: 2 };
+	assert.deepEqual(api.transcript(data, 1, match), {
+		before: "a\n",
+		match: "bc",
+		after: "\nd",
+		original: "a\n□c\nd",
+		citation: undefined,
+	});
+	assert.deepEqual(
+		api.transcript({ ...data, citations: [5] }, 1, { start: 0, length: 2 }),
+		{
+			before: "",
+			match: "a\nb",
+			after: "c\nd",
+			original: "a\n□c\nd",
+			citation: 5,
+		},
+	);
+	assert.equal(api.transcript(data, 2, null), null);
+	assert.equal(api.transcript(data, 1, null)?.before, data.pages[0]);
+});
