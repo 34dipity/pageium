@@ -11,6 +11,10 @@ build:
     npm --prefix web run build
     cargo build --locked
 
+# List analysis tools with --list or run a tool with a library URL and its name.
+analyze *args:
+    @node web/src/analysis/command.mts "$@"
+
 serve books:
     cargo run --locked -- --books "$1"
 

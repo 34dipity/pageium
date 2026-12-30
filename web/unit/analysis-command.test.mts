@@ -37,3 +37,28 @@ test("uses only standard streams and never echoes invalid input or addresses", a
 	assert.equal(invalid.stdout, "");
 	assert(!invalid.stderr.includes("secret"));
 });
+
+test("lists tools through just and propagates failed commands", async () => {
+	const { spawnSync } = await import("node:child_process");
+	const run = (...args: string[]) =>
+		spawnSync("just", ["analyze", ...args], {
+			cwd: new URL("../../", import.meta.url),
+			input: "{}",
+			encoding: "utf8",
+			timeout: 10000,
+		});
+	const info = run("--list");
+	assert.equal(info.status, 0);
+	assert(
+		JSON.parse(info.stdout).some(
+			(t: { name: string }) => t.name === "spellings",
+		),
+	);
+	const bad = run("http://localhost:1", "unknown");
+	assert(bad.status);
+	assert.equal(bad.stdout, "");
+	assert(bad.stderr.includes("Unknown tool"));
+	const unsafe = run("https://secret@host", "read_page");
+	assert(unsafe.status);
+	assert(!unsafe.stderr.includes("secret"));
+});
