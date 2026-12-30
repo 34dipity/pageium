@@ -129,6 +129,150 @@ test("keeps the embeddings of unchanged text and removes the rest", () => {
 	assert.deepEqual(new EmbeddedPages(path, true).get(kept), stored);
 });
 
+test("records page problems during preparation without storing excerpts", async () => {
+	const text = join(root, "proofread.sqlite3");
+	const db = new DatabaseSync(text);
+	db.exec(
+		"CREATE TABLE book_pages(book TEXT PRIMARY KEY, extractor TEXT NOT NULL, body BLOB)",
+	);
+	const pages = [
+		"文中のマイク口ホン、、次の行。。",
+		"",
+		"判読〓能",
+		"説明。。。",
+		"電力会社",
+		"「国立国□図書館』",
+		"【「第一部」】□確認□次の欄",
+		"続き」次の「引用は次ページ",
+		"『資料（索引〕』",
+	];
+	db.prepare("INSERT INTO book_pages VALUES('book','current',?)").run(
+		gzipSync(JSON.stringify({ pages })),
+	);
+	const check = () =>
+		run(process.execPath, [
+			fileURLToPath(new URL("../src/embed-library.mts", import.meta.url)),
+			text,
+			"current",
+			join(root, "unused.sqlite3"),
+			join(root, "no-model"),
+			"complete",
+		]);
+	const { stdout, stderr } = await check();
+	assert.equal(stdout + stderr, "");
+	assert.ok(
+		db
+			.prepare("SELECT name FROM sqlite_schema WHERE name='page_findings'")
+			.get(),
+	);
+	const report = db.prepare("SELECT * FROM page_findings ORDER BY page, kind");
+	assert.deepEqual(
+		report.all().map((row) => ({ ...row })),
+		[
+			{ book: "book", page: 1, kind: "doubled", occurrences: 2 },
+			{ book: "book", page: 1, kind: "lookalike", occurrences: 1 },
+			{ book: "book", page: 2, kind: "empty", occurrences: 1 },
+			{ book: "book", page: 3, kind: "unreadable", occurrences: 1 },
+			{ book: "book", page: 6, kind: "bracket", occurrences: 1 },
+			{ book: "book", page: 6, kind: "unreadable", occurrences: 1 },
+			{ book: "book", page: 9, kind: "bracket", occurrences: 1 },
+		],
+	);
+	db.exec("UPDATE book_pages SET extractor='obsolete'");
+	await check();
+	assert.deepEqual(report.all(), []);
+	db.close();
+});
+
+test("checks an existing text database without a model or an extractor revision", async () => {
+	const text = join(root, "offline.sqlite3");
+	const db = new DatabaseSync(text);
+	db.exec(
+		"CREATE TABLE book_pages(book TEXT PRIMARY KEY, extractor TEXT NOT NULL, body BLOB)",
+	);
+	const add = db.prepare("INSERT INTO book_pages VALUES(?,?,?)");
+	for (const [book, page] of [
+		["a", "本文。。"],
+		["b", "判読〓能"],
+	] as const)
+		add.run(book, book, gzipSync(JSON.stringify({ pages: [page] })));
+	add.run("locked", "a", null);
+	const books = db.prepare("SELECT * FROM book_pages ORDER BY book").all();
+	const check = await run(process.execPath, [
+		fileURLToPath(new URL("../src/embed-library.mts", import.meta.url)),
+		text,
+		"--check-only",
+	]).then(
+		() => true,
+		() => false,
+	);
+	assert.equal(check, true);
+	assert.deepEqual(
+		db.prepare("SELECT * FROM book_pages ORDER BY book").all(),
+		books,
+	);
+	assert.deepEqual(
+		db
+			.prepare("SELECT book, kind FROM page_findings ORDER BY book")
+			.all()
+			.map(({ book, kind }) => [book, kind]),
+		[
+			["a", "doubled"],
+			["b", "unreadable"],
+		],
+	);
+	db.close();
+});
+
+test("rechecks only books whose prepared text has changed", async () => {
+	const text = join(root, "replace.sqlite3");
+	const db = new DatabaseSync(text);
+	db.exec(
+		"CREATE TABLE book_pages(book TEXT PRIMARY KEY, extractor TEXT NOT NULL, body BLOB)",
+	);
+	const write = (book: string, page: string) =>
+		db
+			.prepare("INSERT OR REPLACE INTO book_pages VALUES(?,'current',?)")
+			.run(book, gzipSync(JSON.stringify({ pages: [page] })));
+	const check = () =>
+		run(process.execPath, [
+			fileURLToPath(new URL("../src/embed-library.mts", import.meta.url)),
+			text,
+			"current",
+			join(root, "unused.sqlite3"),
+			join(root, "no-model"),
+			"complete",
+		]);
+	write("a", "マイク口ホン");
+	write("b", "文末。。");
+	await check();
+	db.exec(`CREATE TABLE changes(book TEXT);
+		CREATE TRIGGER record_check AFTER INSERT ON page_findings BEGIN
+			INSERT INTO changes VALUES (NEW.book);
+		END`);
+	write("b", "2O24");
+	await check();
+	assert.deepEqual(
+		db
+			.prepare("SELECT book FROM changes")
+			.all()
+			.map((row) => row.book),
+		["b"],
+	);
+	assert.equal(
+		db.prepare("SELECT kind FROM page_findings WHERE book='b'").get()?.kind,
+		"number",
+	);
+	db.exec("DELETE FROM book_pages WHERE book='b'");
+	await check();
+	assert.equal(db.prepare("SELECT book FROM page_findings").get()?.book, "a");
+	assert.equal(
+		db.prepare("SELECT count(*) AS n FROM page_findings").get()?.n,
+		1,
+	);
+	db.close();
+});
+
 test("embeds nothing without a model and keeps stored pages with a damaged one", async () => {
 	const text = join(root, "book-text.sqlite3");
 	const db = new DatabaseSync(text);

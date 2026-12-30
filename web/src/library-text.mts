@@ -5,7 +5,9 @@ import {
 	type Passage,
 	passageAt,
 	readTerms,
+	type Terms,
 } from "./page-text.mts";
+import { checkQuery, checkReading, type Reading } from "./recognition.mts";
 import {
 	dimensions,
 	type EmbeddedPage,
@@ -36,6 +38,7 @@ export interface LibraryMatches {
 interface Page {
 	text: string;
 	folded: string;
+	reading: Reading | null;
 	key?: string;
 	embedded?: EmbeddedPage | null;
 }
@@ -59,17 +62,23 @@ function readEmbedded(
 }
 
 export class LibraryText {
-	readonly #books = new Map<string, Page[]>();
+	readonly #books = new Map<
+		string,
+		{ pages: Page[]; digest: string | undefined }
+	>();
 
-	has(book: string): boolean {
-		return this.#books.has(book);
+	digest(book: string): string | undefined {
+		return this.#books.get(book)?.digest;
 	}
 
-	add(book: string, pages: readonly string[]): void {
-		this.#books.set(
-			book,
-			pages.map((text) => ({ text, folded: fold(text) })),
-		);
+	add(book: string, pages: readonly string[], digest?: string): void {
+		this.#books.set(book, {
+			digest,
+			pages: pages.map((text) => {
+				const folded = fold(text);
+				return { text, folded, reading: checkReading(folded) };
+			}),
+		});
 	}
 
 	retain(books: ReadonlySet<string>): void {
@@ -79,7 +88,7 @@ export class LibraryText {
 
 	embed(store: Pick<EmbeddedPages, "get">): boolean {
 		let embedded = false;
-		for (const pages of this.#books.values())
+		for (const { pages } of this.#books.values())
 			for (const page of pages) {
 				if (page.folded) page.embedded ??= readEmbedded(page, store);
 				if (page.embedded) embedded = true;
@@ -89,33 +98,52 @@ export class LibraryText {
 
 	search({ query, books, offset, limit }: LibraryQuery): LibraryMatches {
 		const terms = readTerms(query);
-		const exact: { book: string; page: number; text: string }[] = [];
+		const exact: { book: string; page: number; text: string; source: Terms }[] =
+			[];
 		const respelled: typeof exact = [];
+		const suspected: typeof exact = [];
+		const check = checkQuery(terms);
 		let searched = 0;
 		for (const book of books) {
-			const pages = this.#books.get(book) ?? [];
+			const pages = this.#books.get(book)?.pages ?? [];
 			if (pages.some(({ folded }) => folded)) searched++;
 			if (!terms) continue;
-			for (const [index, { text, folded }] of pages.entries()) {
+			for (const [index, { text, folded, reading }] of pages.entries()) {
 				const found = findTerm(folded, terms);
 				if (found)
 					(found.exact ? exact : respelled).push({
 						book,
 						page: index + 1,
 						text,
+						source: terms,
 					});
+				else if (check) {
+					const candidate = check(folded, reading);
+					if (!candidate) continue;
+					suspected.push({
+						book,
+						page: index + 1,
+						text,
+						source: {
+							exact: candidate,
+							spellings: null,
+						},
+					});
+				}
 			}
 		}
-		const found = [...exact, ...respelled];
+		const found = [...exact, ...respelled, ...suspected];
 		return {
 			searched,
 			total: found.length,
 			related: false,
-			hits: found.slice(offset, offset + limit).map(({ book, page, text }) => ({
-				book,
-				page,
-				...passageAt(text, terms),
-			})),
+			hits: found
+				.slice(offset, offset + limit)
+				.map(({ book, page, text, source }) => ({
+					book,
+					page,
+					...passageAt(text, source),
+				})),
 		};
 	}
 
@@ -124,7 +152,7 @@ export class LibraryText {
 		const pages: EmbeddedPage[] = [];
 		for (const book of books)
 			for (const [index, { embedded }] of (
-				this.#books.get(book) ?? []
+				this.#books.get(book)?.pages ?? []
 			).entries()) {
 				if (!embedded) continue;
 				places.push({ book, page: index + 1 });

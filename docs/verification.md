@@ -80,6 +80,7 @@ A Rust test stores text in a database that the previous release prepared.
 The library search scenarios open a passage from the shelf and check its highlight, the unchanged reading position, and the way back to it.
 They keep the cited page in view when its text has no match, commit Japanese input once, and retry a failed search.
 Node tests cover folded text, quoted phrases, spelling variants, and books that the server adds, replaces, and removes.
+They also check the original match after a repeated mark, a missing letter, or a change to a book under the same identifier.
 Rust tests abandon a query, stop the search process, and page through results within a folder.
 [PDF.js find controller](https://github.com/mozilla/pdf.js/blob/v6.5.438/web/pdf_find_controller.js)
 
@@ -89,7 +90,7 @@ Another test starts the inference runtime in an empty home directory and checks 
 A Rust test interrupts the embedding process with a new scan.
 Other Rust tests prepare a library in one run, start a server without preparation, and compare composed and decomposed file names.
 To judge the ranking, search a real library for questions with known answers and for unrelated questions.
-[ONNX Runtime telemetry](https://github.com/microsoft/onnxruntime/blob/v1.31.1/docs/Privacy.md)
+[Inference runtime telemetry](https://github.com/microsoft/onnxruntime/blob/v1.31.1/docs/Privacy.md)
 
 The wheel tests approach page starts from both directions and check that the fitted reader snaps into place.
 They check free scrolling inside tall pages, while magnified, and with reduced motion.
@@ -143,3 +144,25 @@ The HTTP integration tests exercise header parsing and response delivery.
 The mutation campaign runs the Rust test suite on each server mutation.
 The report separates mutations that tests catch from compiler rejections and inconclusive runs.
 [Cargo Mutants](https://mutants.rs/)
+
+## Check a prepared library
+
+Preparation records possible recognition errors by book and page.
+Run the check on an existing database without extracting text or loading a model.
+The command updates the check tables and skips books with unchanged text and rules.
+
+```sh
+mise x -- node web/src/embed-library.mts /path/to/book-text.sqlite3 --check-only
+sqlite3 -readonly /path/to/book-text.sqlite3 \
+  'SELECT book, page, kind, occurrences FROM page_findings ORDER BY book, page, kind;'
+```
+
+The report counts empty pages, repeated punctuation, mismatched brackets, unreadable characters, lookalikes in katakana, and possible misread digits.
+Check the PDF before accepting a reading.
+An empty page can be intentional.
+
+Search can recover one missing or repeated character inside a Japanese phrase of 7 to 40 characters.
+The phrase needs three intact characters on each side of the gap.
+The gap check never skips `無`, `不`, `非`, `未`, or `否`.
+Search excludes possible recognition errors when the query contains digits or common kanji numerals.
+Quoted searches still ignore spacing, case, and character width.

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { gunzipSync } from "node:zlib";
 
@@ -12,20 +13,20 @@ export function isStrings(value: unknown): value is string[] {
 }
 
 export class PreparedText {
-	readonly #extractor: string;
+	readonly #extractor: string | null;
 	readonly #version;
 	readonly #books;
 	readonly #body;
 
-	constructor(path: string, extractor: string) {
+	constructor(path: string, extractor: string | null) {
 		this.#extractor = extractor;
 		const db = new DatabaseSync(path, { readOnly: true, timeout: 3000 });
 		this.#version = db.prepare("PRAGMA data_version");
 		this.#books = db.prepare(
-			"SELECT book FROM book_pages WHERE extractor=? AND body IS NOT NULL",
+			"SELECT book FROM book_pages WHERE extractor=coalesce(?,extractor) AND body IS NOT NULL",
 		);
 		this.#body = db.prepare(
-			"SELECT body FROM book_pages WHERE book=? AND extractor=?",
+			"SELECT body FROM book_pages WHERE book=? AND extractor=coalesce(?,extractor)",
 		);
 	}
 
@@ -40,9 +41,21 @@ export class PreparedText {
 		return books;
 	}
 
+	snapshot(book: string): { digest: string; pages: () => string[] } | null {
+		const bytes = this.#body.get(book, this.#extractor)?.body;
+		if (!(bytes instanceof Uint8Array)) return null;
+		return {
+			digest: createHash("sha256").update(bytes).digest("hex"),
+			pages: () => this.#decode(bytes),
+		};
+	}
+
 	pages(book: string): string[] {
 		const bytes = this.#body.get(book, this.#extractor)?.body;
-		if (!(bytes instanceof Uint8Array)) return [];
+		return bytes instanceof Uint8Array ? this.#decode(bytes) : [];
+	}
+
+	#decode(bytes: Uint8Array): string[] {
 		try {
 			const payload: unknown = JSON.parse(gunzipSync(bytes).toString());
 			if (isRecord(payload) && isStrings(payload.pages)) return payload.pages;

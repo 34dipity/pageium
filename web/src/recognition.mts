@@ -1,0 +1,101 @@
+import { findTerm, type Terms } from "./page-text.mts";
+
+const similar = new Map(
+	Array.from("力口二卜夕工八へ一", (character, index) => [
+		character,
+		"カロニトタエハヘー".charAt(index),
+	]),
+);
+
+const inside = /(?<=[ァ-ヺー])[力口二卜夕工八へ一](?=[ァ-ヺー])/gu;
+const initial =
+	/(?<![\p{Ideographic}ァ-ヺー])[力口二卜夕工八](?=[ァ-ヺー]{2})/gu;
+
+const doubled = /(?<!。)。。(?!。)|(?<!、)、、(?!、)/gu;
+const missingGlyph =
+	/[〓\ufffd]|(?<=[\p{Ideographic}ぁ-ゖァ-ヺー]{3})□(?=[\p{Ideographic}ぁ-ゖァ-ヺー]{3})/gu;
+
+function bracketMismatches(text: string): number {
+	const pairs = "「」『』〈〉《》【】〔〕()[]";
+	const expected: string[] = [];
+	let count = 0;
+	for (const mark of text) {
+		const index = pairs.indexOf(mark);
+		if (index < 0) continue;
+		if (index % 2 === 0) expected.push(pairs.charAt(index + 1));
+		else if (expected.length && expected.pop() !== mark) count++;
+	}
+	return count;
+}
+
+export function findings(folded: string): Record<string, number> {
+	const count = (pattern: RegExp) => folded.match(pattern)?.length ?? 0;
+	return {
+		empty: Number(!folded),
+		doubled: count(doubled),
+		lookalike: count(inside) + count(initial),
+		unreadable: count(missingGlyph),
+		bracket: bracketMismatches(folded),
+		number: count(/(?<=[0-9])[o〇](?=[0-9])/gu),
+	};
+}
+
+export interface Reading {
+	text: string;
+	source: (start: number, end: number) => string;
+}
+
+export function checkReading(folded: string): Reading | null {
+	const kana = (letter: string) => similar.get(letter) ?? letter;
+	const removed: number[] = [];
+	const text = folded
+		.replace(inside, kana)
+		.replace(initial, kana)
+		.replace(doubled, (pair: string, offset: number) => {
+			removed.push(offset - removed.length);
+			return pair.charAt(0);
+		});
+	if (text === folded) return null;
+	const original = (index: number) =>
+		index + removed.filter((offset) => offset < index).length;
+	return {
+		text,
+		source: (start, end) => folded.slice(original(start), original(end)),
+	};
+}
+
+type Check = (folded: string, reading: Reading | null) => string | undefined;
+
+function gaps(word: string): string[] {
+	if (!/^[\p{Ideographic}ぁ-ゖァ-ヺー]{7,40}$/u.test(word)) return [];
+	const letters = Array.from(word);
+	const candidates = new Set<string>();
+	for (let i = 3; i < letters.length - 3; i++) {
+		const left = letters.slice(0, i).join("");
+		const right = letters.slice(i + 1).join("");
+		const letter = letters[i];
+		if (!letter || /[無不非未否]/u.test(letter)) continue;
+		for (const gap of ["", "〓", "�", "□", letter + letter])
+			candidates.add(left + gap + right);
+	}
+	return Array.from(candidates);
+}
+
+export function checkQuery(terms: Terms | null): Check | null {
+	if (
+		!terms?.spellings ||
+		Array.from(terms.exact).length < 3 ||
+		/[\p{Number}〇一二三四五六七八九十百千万億兆]/u.test(terms.exact)
+	)
+		return null;
+	const variants = gaps(terms.exact);
+	const prefix = Array.from(terms.exact).slice(0, 3).join("");
+	return (folded, reading) => {
+		if (reading) {
+			const match = findTerm(reading.text, terms);
+			if (match) return reading.source(match.start, match.end);
+		}
+		if (!variants.length || !folded.includes(prefix)) return undefined;
+		return variants.find((candidate) => folded.includes(candidate));
+	};
+}

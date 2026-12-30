@@ -48,6 +48,104 @@ test("lists exact spellings before other spellings in the requested book order",
 	);
 });
 
+test("finds misread katakana while keeping the spelling on the page", () => {
+	const library = new LibraryText();
+	library.add("a", [
+		"文中のマイク口ホン",
+		"マイクロホン",
+		"電力タログ",
+		"力タログ",
+	]);
+	const search = (query: string) =>
+		library.search({ query, books: ["a"], offset: 0, limit: 10 }).hits;
+	assert.deepEqual(
+		search("マイクロホン").map(({ page, match }) => [page, match]),
+		[
+			[2, "マイクロホン"],
+			[1, "マイク口ホン"],
+		],
+	);
+	assert.deepEqual(
+		search("カタログ").map(({ page }) => page),
+		[4],
+	);
+	assert.equal(search("「マイクロホン」").length, 1);
+	assert.equal(search("ロホ").length, 1);
+});
+
+test("keeps the original marks and offsets around doubled punctuation", () => {
+	const library = new LibraryText();
+	library.add("a", [
+		"先、、𠮷の説明。。\n次の項",
+		"説明。次の項",
+		"説明。。。次の項",
+	]);
+	const search = (query: string) =>
+		library.search({ query, books: ["a"], offset: 1, limit: 1 });
+	const result = search("説明。次の項");
+	assert.equal(result.total, 2);
+	assert.deepEqual(result.hits, [
+		{
+			book: "a",
+			page: 1,
+			before: "先、、𠮷の",
+			match: "説明。。 次の項",
+			after: "",
+		},
+	]);
+	assert.equal(search('"説明。次の項"').total, 1);
+});
+
+test("keeps numbers out of suspected readings while retaining exact matches", () => {
+	const library = new LibraryText();
+	library.add("a", [
+		"1。。2",
+		"1。2",
+		"マイク口ホン３",
+		"一、、二",
+		"\u0661。。\u0662",
+		"説明。。次の項",
+	]);
+	const pages = (query: string) =>
+		library
+			.search({ query, books: ["a"], offset: 0, limit: 10 })
+			.hits.map(({ page }) => page);
+	assert.deepEqual(pages("１。２"), [2]);
+	assert.deepEqual(pages("マイクロホン3"), []);
+	assert.deepEqual(pages("一、二"), []);
+	assert.deepEqual(pages("\u0661。\u0662"), []);
+	assert.deepEqual(pages("説明。次の項"), [6]);
+});
+
+test("requires three intact characters on each side of a single gap", () => {
+	const library = new LibraryText();
+	library.add("a", [
+		"国立国図書館の資料",
+		"国立国〓図書館",
+		"国立国会会図書館",
+		"国立会図書館",
+		"国立国会図館",
+		"国立国図館",
+		"国立国会図書館",
+		"番号1235678",
+	]);
+	library.add("outside", ["国立国図書館"]);
+	const search = (query: string) =>
+		library.search({ query, books: ["a"], offset: 0, limit: 10 }).hits;
+	assert.deepEqual(
+		search("国立国会図書館").map(({ page, match }) => [page, match]),
+		[
+			[7, "国立国会図書館"],
+			[1, "国立国図書館"],
+			[2, "国立国〓図書館"],
+			[3, "国立国会会図書館"],
+		],
+	);
+	assert.equal(search('"国立国会図書館"').length, 1);
+	assert.equal(search("国立国会図書").length, 1);
+	assert.equal(search("番号12345678").length, 0);
+});
+
 test("follows books that the server prepares, replaces, and removes", async () => {
 	const root = mkdtempSync(join(tmpdir(), "pageium-library-"));
 	const path = join(root, "book-text.sqlite3");
@@ -106,7 +204,19 @@ test("follows books that the server prepares, replaces, and removes", async () =
 			hits: [],
 		});
 		assert.equal(await ask({ query: "公開鍵" }), null);
+		store("kept", "current", ["マイク口ホン"]);
+		assert.equal(
+			(await ask({ ...query, query: "マイクロホン" })).hits[0]?.match,
+			"マイク口ホン",
+		);
+		assert.equal((await ask(query)).total, 1);
+		store("damaged", "current", ["修復した本文"]);
+		assert.equal(
+			(await ask({ ...query, query: "修復" })).hits[0]?.book,
+			"damaged",
+		);
 		db.exec("DELETE FROM book_pages WHERE book='kept'");
+		assert.equal((await ask({ ...query, query: "マイクロホン" })).total, 0);
 		assert.equal((await ask(query)).total, 1);
 	} finally {
 		child.kill();
