@@ -403,3 +403,21 @@ test("distinguishes matching book titles by collection before a search", async (
 		null,
 	);
 });
+
+test("anchors revised hits even when edits preserve the total page length", async () => {
+	const { sourceMatch } = await import("../src/api.ts");
+	const data = {
+		pages: ["needley", "abccde", "aYccde", "123456"],
+		originals: { "1": "xneedle", "2": "ccabcc", "3": "aXccde", "4": "123" },
+	};
+	assert.deepEqual(sourceMatch(data, 1, { start: 0, length: 6 }), {
+		start: 1,
+		length: 6,
+	});
+	assert.equal(sourceMatch(data, 2, { start: 2, length: 2 }), null);
+	assert.deepEqual(sourceMatch(data, 3, { start: 1, length: 1 }), {
+		start: 1,
+		length: 1,
+	});
+	assert.equal(sourceMatch(data, 4, { start: 3, length: 1 }), null);
+});

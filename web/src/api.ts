@@ -465,13 +465,28 @@ export function sourceMatch(
 	const before = source.replaceAll("\n", "");
 	const after = reviewed.replaceAll("\n", "");
 	const { start, length } = match;
-	if (
-		before.length === after.length ||
-		before.startsWith(after.slice(0, start + length))
-	)
-		return match;
+	const end = start + length;
+	if (start < 0 || length < 1 || end > after.length) return null;
+	if (before.startsWith(after.slice(0, end))) return match;
 	if (before.endsWith(after.slice(start)))
 		return { start: start + before.length - after.length, length };
+	const phrase = after.slice(start, end);
+	const offset = before.indexOf(phrase);
+	if (offset >= 0) {
+		if (
+			offset !== before.lastIndexOf(phrase) ||
+			start !== after.indexOf(phrase) ||
+			start !== after.lastIndexOf(phrase)
+		)
+			return null;
+		return { start: offset, length };
+	}
+	if (
+		before.length === after.length &&
+		before.startsWith(after.slice(0, start)) &&
+		before.endsWith(after.slice(end))
+	)
+		return match;
 	return null;
 }
 
