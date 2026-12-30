@@ -2,6 +2,7 @@ import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
 import { display, scan } from "./lexicon.mts";
 import type { Word } from "./morphology.mts";
+import { cite } from "./pages.mts";
 import { InputError } from "./tool.mts";
 export interface Target {
 	query: string;
@@ -37,6 +38,14 @@ export function locateWords(
 	take: number,
 ) {
 	const want = wordMatcher(target);
+	const books = new Set<string>();
+	const forms = new Map<
+		string,
+		{
+			count: number;
+			sample: ReturnType<typeof cite> & { start: number; end: number };
+		}
+	>();
 	let total = 0,
 		found = 0;
 	const hits: {
@@ -47,7 +56,17 @@ export function locateWords(
 		let seen = false;
 		for (const word of words) {
 			if (!want(word)) continue;
-			if (!seen) found++;
+			if (!seen) {
+				found++;
+				books.add(page.book);
+			}
+			const { surface, start, end } = word;
+			const previous = forms.get(surface);
+			if (previous) previous.count++;
+			else {
+				if (forms.size >= 100000) throw new Error("Select fewer books");
+				forms.set(surface, { count: 1, sample: { ...cite(page), start, end } });
+			}
 			seen = true;
 			if (total++ >= skip && hits.length < take)
 				hits.push({
@@ -60,6 +79,15 @@ export function locateWords(
 		analysis,
 		total,
 		pages: found,
+		books: books.size,
+		distinct: forms.size,
+		surfaces: Array.from(forms)
+			.sort(([, a], [, b]) => b.count - a.count)
+			.slice(0, 10)
+			.map(([surface, row]) => ({
+				...row,
+				surface: surface.length > 120 ? null : surface,
+			})),
 		hits,
 		next: skip + take < total ? skip + take : null,
 	};

@@ -22,3 +22,25 @@ test("finds inflections by lemma and distinguishes unknown forms from readings",
 	assert.equal(locateWords(pages, raw, 0, 1).hits[0]?.word.unknown, true);
 	assert.equal(locateWords(pages, { ...raw, field: "lemma" }, 0, 1).total, 0);
 });
+
+test("summarizes every observed spelling even beyond the current search window", async () => {
+	const { locateWords } = await import("../src/analysis/find-word.mts");
+	const pages = [
+		"海を渡った。海を渡った。",
+		"海を渡れば。",
+		"海を渡った。",
+	].map((text, i) => ({
+		text,
+		book: i < 2 ? "a" : "b",
+		page: i + 1,
+		url: "u",
+	}));
+	const result = locateWords(pages, { field: "lemma", query: "渡る" }, 1, 1);
+	assert.equal(result.hits.length, 1);
+	assert.equal(result.books, 2);
+	assert.equal(result.distinct, 2);
+	assert.equal(result.surfaces[0]?.surface, "渡っ");
+	assert.equal(result.surfaces[0]?.count, 3);
+	assert.equal(result.surfaces[1]?.sample.page, 2);
+	assert.equal(result.surfaces[1]?.sample.start, 2);
+});
