@@ -45,3 +45,24 @@ test("counts each substitution by page and occurrence without merging alternativ
 	assert.equal(inserted.items[0]?.sample.current.match, "末");
 	assert.equal(api.revisionPatterns(pages, "11", 1, 1).next, null);
 });
+
+test("limits both sides of a short change by Unicode code points", async () => {
+	const { revisionPatterns } = await import(
+		"../src/analysis/revision-patterns.mts"
+	);
+	const input = "𠮷".repeat(32),
+		output = "𠮶".repeat(32);
+	const p = { text: output, original: input, book: "b", page: 1, url: "u" };
+	const r = revisionPatterns(
+		[
+			p,
+			{ ...p, page: 2, text: `${output}a` },
+			{ ...p, page: 3, original: `${input}a` },
+		],
+		input,
+		0,
+		1,
+	);
+	assert.equal(r.items[0]?.sample.current.match, output);
+	assert.deepEqual([r.total, r.occurrences, r.long], [1, 1, 2]);
+});

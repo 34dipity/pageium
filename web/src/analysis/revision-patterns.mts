@@ -26,14 +26,19 @@ export function revisionPatterns(
 			continue;
 		}
 		const { originalStart, originalEnd, start, end, page } = edit;
-		if (originalEnd - originalStart > 32 || end - start > 32) {
+		const input = edit.original.slice(originalStart, originalEnd);
+		const output = page.text.slice(start, end);
+		if (
+			input.length > 64 ||
+			output.length > 64 ||
+			Array.from(input).length > 32 ||
+			Array.from(output).length > 32
+		) {
 			long++;
 			continue;
 		}
-		const input = edit.original.slice(originalStart, originalEnd);
 		if (imported !== undefined && input !== imported) continue;
 		occurrences++;
-		const output = page.text.slice(start, end);
 		const variants = groups.get(input) ?? new Map<string, Group>();
 		const group = variants.get(output);
 		if (group) {
