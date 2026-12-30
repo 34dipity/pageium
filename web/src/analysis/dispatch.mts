@@ -1,6 +1,7 @@
 import { listBooks, page } from "./catalog.mts";
 import { contexts } from "./context-variants.mts";
 import {
+	findPassages,
 	lemmaSearch,
 	morphology,
 	nearbyTerms,
@@ -30,6 +31,7 @@ const tools = [
 	lemmaSearch,
 	wordForms,
 	nearbyTerms,
+	findPassages,
 ];
 export const definitions = tools.map((t) => t.info);
 export interface ResponseText {

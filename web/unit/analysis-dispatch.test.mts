@@ -215,3 +215,45 @@ test("identifies the dictionary page limit without returning page content", asyn
 		assert(!r.text.includes("海"));
 	}
 });
+
+test("finds a compact quoted passage for several terms with coverage and pagination", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const id = "a".repeat(64);
+	const source = {
+		base: "https://host/",
+		books: async () => [{ id, title: "t", folder: "" }],
+		text: async () => ({
+			pages: ["空と海を渡った。", "海を渡る。", "海。渡る。"],
+			citations: [9, 8, 7],
+		}),
+	};
+	const run = (terms: string[], args = {}) =>
+		execute(
+			"find_passages",
+			{ terms, take: 1, ...args },
+			source,
+			new AbortController().signal,
+		);
+	const r = await run(["海", "渡る"]);
+	assert(r.ok);
+	const first = JSON.parse(r.text);
+	assert.deepEqual(
+		[
+			first.coverage.selected,
+			first.total,
+			first.hits[0].context.record,
+			first.next,
+		],
+		[3, 2, "https://host/pages/9", 1],
+	);
+	const next = await run(["海", "渡る"], { skip: first.next });
+	assert.equal(JSON.parse(next.text).hits[0].context.page, 2);
+	for (const terms of [
+		[],
+		["海"],
+		["a", "a"],
+		["a", " "],
+		["a", "b", "c", "d", "e", "f", "g"],
+	])
+		assert(!(await run(terms)).ok);
+});

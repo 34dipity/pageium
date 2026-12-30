@@ -44,6 +44,34 @@ export const lemmaSearch = onPages(
 			a.take,
 		),
 );
+
+const terms = {
+	schema: {
+		type: "array",
+		items: query.schema,
+		minItems: 2,
+		maxItems: 6,
+		uniqueItems: true,
+	},
+	accepts: (v: unknown): v is string[] =>
+		Array.isArray(v) &&
+		v.length >= 2 &&
+		v.length <= 6 &&
+		v.every(query.accepts) &&
+		new Set(v).size === v.length,
+};
+export const findPassages = onPages(
+	"find_passages",
+	"Find two to six distinct words in one sentence in any order. Return the closest span per page and offsets in query order. Use surface for unknown words.",
+	{ terms, field: target.field, span: integer(2, 64, 20) },
+	async (pages, a) => {
+		const { passages } = await atStage(
+			"dictionary",
+			() => import("./passages.mts"),
+		);
+		return passages(pages, a.terms, a.field, a.span, a.skip, a.take);
+	},
+);
 export const wordForms = onPages(
 	"word_forms",
 	"Count Japanese base forms by part and subtype. Filter by dictionary status. Unknown forms use printed spellings.",
