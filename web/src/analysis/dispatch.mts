@@ -1,4 +1,6 @@
 import { listBooks, page } from "./catalog.mts";
+import { contexts } from "./context-variants.mts";
+import { morphology } from "./language.mts";
 import { contrast, frequency, pairs } from "./metrics.mts";
 import { changes, issues, repeated } from "./review.mts";
 import { find, forms, rankPages, similarPages } from "./search.mts";
@@ -17,6 +19,8 @@ const tools = [
 	repeated,
 	issues,
 	changes,
+	contexts,
+	morphology,
 ];
 export const definitions = tools.map((t) => t.info);
 export interface ResponseText {

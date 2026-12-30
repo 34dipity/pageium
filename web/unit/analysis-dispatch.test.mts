@@ -75,3 +75,30 @@ test("counts query length in code points across schema and phrase checks", async
 	for (const s of [`${query}a`, "\u200b", "\ud800"])
 		assert.equal((await call(s)).text, "Check the tool arguments.");
 });
+
+test("inspects current or imported Japanese text and compares observed context variants", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const book = "a".repeat(64);
+	const source = {
+		base: "https://host/",
+		books: async () => [{ id: book, folder: "", title: "t" }],
+		text: async () => ({
+			pages: ["海を渡った。", "海へ渡る。"],
+			originals: { "1": "海を渡る。" },
+		}),
+	};
+	const run = (name: string, args: unknown) =>
+		execute(name, args, source, new AbortController().signal);
+	const page = { book, page: 1, start: 2, take: 1 };
+	const current = await run("morphology", page);
+	assert(current.ok);
+	assert.equal(JSON.parse(current.text).items[0].surface, "渡っ");
+	const orig = await run("morphology", { ...page, source: "original" });
+	assert.equal(JSON.parse(orig.text).items[0].surface, "渡る");
+	assert(
+		!(await run("morphology", { ...page, page: 2, source: "original" })).ok,
+	);
+	const gaps = await run("context_variants", { left: "海", right: "渡" });
+	assert(gaps.ok);
+	assert.equal(JSON.parse(gaps.text).total, 2);
+});
