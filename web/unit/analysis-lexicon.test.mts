@@ -25,3 +25,14 @@ test("reports dictionary coverage and bounds the text sent to the analyzer", asy
 	);
 	assert.throws(() => scan([{ ...page, text: "あ".repeat(22000) }], () => {}));
 });
+
+test("reports the installed analyzer version for reproducible counts", async () => {
+	const { scan } = await import("../src/analysis/lexicon.mts");
+	const { createRequire } = await import("node:module");
+	const installed = createRequire(import.meta.url)(
+		"lindera-wasm-ipadic-nodejs/package.json",
+	);
+	const report = scan([], () => {});
+	assert.equal(Reflect.get(report, "version"), installed.version);
+	assert.equal(report.tokens, 0);
+});

@@ -1,8 +1,10 @@
+import pkg from "lindera-wasm-ipadic-nodejs/package.json" with { type: "json" };
 import type { Page } from "./corpus.mts";
 import { analyze, type Word, withDictionary } from "./morphology.mts";
 import { InputError } from "./tool.mts";
 export const dictionary = {
 	analyzer: "Lindera",
+	version: pkg.version,
 	dictionary: "IPADIC",
 	mode: "normal",
 };
