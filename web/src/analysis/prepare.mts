@@ -1,4 +1,5 @@
-import { setPriority } from "node:os";
+import { existsSync } from "node:fs";
+import { getPriority, setPriority } from "node:os";
 import { type Embed, embedPassage, loadModel } from "../embedding.mts";
 import { collect } from "./corpus.mts";
 import { Library } from "./library.mts";
@@ -11,7 +12,7 @@ async function build(
 	previous: string | undefined,
 	model: string,
 ) {
-	setPriority(10);
+	if (getPriority() < 10) setPriority(10);
 	const source = guarded(new Library(address));
 	const { pages, coverage } = await collect(
 		source,
@@ -44,6 +45,11 @@ if (!address || !destination || !model || extra.length) {
 		"Set PAGEIUM_ANALYSIS_MODEL and supply a library URL, an unused destination and an optional previous index.\n",
 	);
 	process.exitCode = 2;
+} else if (existsSync(destination)) {
+	process.stderr.write(
+		"The destination already exists. Choose an unused path.\n",
+	);
+	process.exitCode = 1;
 } else {
 	try {
 		await build(address, destination, previous, model);
