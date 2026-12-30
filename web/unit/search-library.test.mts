@@ -96,6 +96,27 @@ test("keeps the original marks and offsets around doubled punctuation", () => {
 	assert.equal(search('"説明。次の項"').total, 1);
 });
 
+test("keeps numbers out of suspected readings while retaining exact matches", () => {
+	const library = new LibraryText();
+	library.add("a", [
+		"1。。2",
+		"1。2",
+		"マイク口ホン３",
+		"一、、二",
+		"\u0661。。\u0662",
+		"説明。。次の項",
+	]);
+	const pages = (query: string) =>
+		library
+			.search({ query, books: ["a"], offset: 0, limit: 10 })
+			.hits.map(({ page }) => page);
+	assert.deepEqual(pages("１。２"), [2]);
+	assert.deepEqual(pages("マイクロホン3"), []);
+	assert.deepEqual(pages("一、二"), []);
+	assert.deepEqual(pages("\u0661。\u0662"), []);
+	assert.deepEqual(pages("説明。次の項"), [6]);
+});
+
 test("requires three intact characters on each side of a single gap", () => {
 	const library = new LibraryText();
 	library.add("a", [

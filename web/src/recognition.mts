@@ -67,11 +67,7 @@ export function checkReading(folded: string): Reading | null {
 type Check = (folded: string, reading: Reading | null) => string | undefined;
 
 function gaps(word: string): string[] {
-	if (
-		!/^[\p{Ideographic}ぁ-ゖァ-ヺー]{7,40}$/u.test(word) ||
-		/[〇一二三四五六七八九十百千万億兆]/u.test(word)
-	)
-		return [];
+	if (!/^[\p{Ideographic}ぁ-ゖァ-ヺー]{7,40}$/u.test(word)) return [];
 	const letters = Array.from(word);
 	const candidates = new Set<string>();
 	for (let i = 3; i < letters.length - 3; i++) {
@@ -86,7 +82,12 @@ function gaps(word: string): string[] {
 }
 
 export function checkQuery(terms: Terms | null): Check | null {
-	if (!terms?.spellings || Array.from(terms.exact).length < 3) return null;
+	if (
+		!terms?.spellings ||
+		Array.from(terms.exact).length < 3 ||
+		/[\p{Number}〇一二三四五六七八九十百千万億兆]/u.test(terms.exact)
+	)
+		return null;
 	const variants = gaps(terms.exact);
 	const prefix = Array.from(terms.exact).slice(0, 3).join("");
 	return (folded, reading) => {
