@@ -5,8 +5,13 @@ test("replies to pings during work and suppresses cancelled tool responses", asy
 	const api = await import("../src/analysis/server.mts").catch(() => null);
 	assert(api);
 	const lines: object[] = [];
+	let received = () => {};
+	const complete = new Promise<void>((resolve) => {
+		received = resolve;
+	});
 	const send = async (reply: object) => {
 		lines.push(reply);
+		if (lines.length === 2) received();
 	};
 	const request = (
 		id: number | undefined,
@@ -32,6 +37,7 @@ test("replies to pings during work and suppresses cancelled tool responses", asy
 		yield request(2, "ping");
 		yield request(undefined, "notifications/cancelled", { requestId: 1 });
 		yield request(3, "tools/call", { name: "quality" });
+		await complete;
 	}
 	let cancelled = false;
 	await api.serve(input(), send, async (name, _args, signal) => {
@@ -76,5 +82,46 @@ test("preserves readable request IDs and handles malformed input by revision", a
 		const invalid = lines.at(-1);
 		assert(invalid && "id" in invalid);
 		assert.equal(invalid.id, 0);
+	}
+});
+
+test("cancels running and queued tools on disconnect and on input errors", async () => {
+	const { serve } = await import("../src/analysis/server.mts");
+	for (const broken of [false, true]) {
+		let runs = 0;
+		let cancels = 0;
+		const sent: object[] = [];
+		async function* input() {
+			for (const id of [1, 2])
+				yield Buffer.from(
+					`${JSON.stringify({ jsonrpc: "2.0", method: "tools/call", id, params: { name: "quality", _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} } } })}\n`,
+				);
+			if (broken) throw new Error("Input closed");
+		}
+		const done = serve(
+			input(),
+			async (msg) => {
+				sent.push(msg);
+			},
+			async (_name, _args, signal) => {
+				runs++;
+				await new Promise<void>((resolve) => {
+					const timer = setTimeout(resolve, 100);
+					signal.addEventListener(
+						"abort",
+						() => {
+							clearTimeout(timer);
+							cancels++;
+							resolve();
+						},
+						{ once: true },
+					);
+				});
+				return { ok: true, text: "" };
+			},
+		);
+		if (broken) await assert.rejects(done, /Input closed/);
+		else await done;
+		assert.deepEqual([runs, cancels, sent.length], [1, 1, 0]);
 	}
 });

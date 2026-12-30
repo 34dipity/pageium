@@ -47,6 +47,7 @@ test("reads both library formats through the command and refreshes each tool cal
 			err = "";
 		child.stdout.on("data", (c) => {
 			out += c;
+			if (out.split("\n").length >= 3) child.stdin.end();
 		});
 		child.stderr.on("data", (c) => {
 			err += c;
@@ -63,7 +64,7 @@ test("reads both library formats through the command and refreshes each tool cal
 			const msg = { jsonrpc: "2.0", method: "tools/call", id, params };
 			child.stdin.write(`${JSON.stringify(msg)}\n`);
 		}
-		child.stdin.end();
+
 		const [exit] = await once(child, "close");
 		assert.equal(exit, 0);
 		assert.equal(err, "");

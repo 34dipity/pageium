@@ -12,7 +12,15 @@ export async function serve(
 	const protocol = new Protocol();
 	const pending = new Map<Id, AbortController>();
 	let queue = Promise.resolve();
-	for await (const line of frames(input)) {
+	async function* requests() {
+		try {
+			yield* frames(input);
+		} finally {
+			for (const control of pending.values()) control.abort();
+			await queue;
+		}
+	}
+	for await (const line of requests()) {
 		const message = parse(line, protocol.unknownId);
 		if (!message) continue;
 		if (message.error) {
@@ -59,5 +67,4 @@ export async function serve(
 			}
 		});
 	}
-	await queue;
 }
