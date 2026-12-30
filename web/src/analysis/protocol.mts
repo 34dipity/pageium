@@ -2,7 +2,7 @@ import { isRecord } from "../prepared-text.mts";
 import { InputError } from "./tool.mts";
 
 const modern = "2026-07-28";
-const legacy = ["2025-11-25", "2025-06-18", "2025-03-26"];
+const legacy = ["2025-11-25", "2025-06-18"];
 const supportedVersions = [modern, ...legacy];
 const serverInfo = { name: "pageium", version: "0.0.0" };
 const capabilities = { tools: {} };

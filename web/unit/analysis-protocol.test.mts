@@ -36,3 +36,28 @@ test("supports request discovery and legacy initialization without mixing client
 	session.initialized();
 	assert.equal(session.negotiate("tools/list", {}), null);
 });
+
+test("negotiates only revisions that accept individual request frames", async () => {
+	const { Protocol } = await import("../src/analysis/protocol.mts");
+	const protocol = new Protocol();
+	const info = protocol.negotiate("server/discover", {
+		_meta: {
+			"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+			"io.modelcontextprotocol/clientCapabilities": {},
+		},
+	});
+	assert(info && "supportedVersions" in info);
+	assert(!info.supportedVersions.includes("2025-03-26"));
+	for (const version of ["2025-03-26", "2025-06-18"]) {
+		const reply = new Protocol().negotiate("initialize", {
+			protocolVersion: version,
+			clientInfo: {},
+			capabilities: {},
+		});
+		assert(reply && "protocolVersion" in reply);
+		assert.equal(
+			reply.protocolVersion,
+			version === "2025-06-18" ? version : "2025-11-25",
+		);
+	}
+});
