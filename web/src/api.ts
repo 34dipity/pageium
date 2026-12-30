@@ -295,3 +295,53 @@ export async function savePosition(
 export function positionLabel({ page, total }: Position): string {
 	return `Page ${page} of ${total}`;
 }
+
+interface Part<Page> {
+	promise: Promise<{ getPage(page: number): Promise<Page> }>;
+	destroy(): Promise<void>;
+}
+
+export class Volume<Page> {
+	readonly sheets: readonly Sheet[];
+	readonly #open: (part: number) => Part<Page>;
+	readonly #parts = new Map<number, Part<Page>>();
+	#closed = false;
+
+	constructor(sheets: readonly Sheet[], open: (part: number) => Part<Page>) {
+		this.sheets = sheets;
+		this.#open = open;
+	}
+
+	get numPages() {
+		return this.sheets.length;
+	}
+
+	async getPage(number: number): Promise<Page> {
+		const sheet = this.sheets[number - 1];
+		if (this.#closed || !sheet) throw new Error("Page unavailable");
+		const { part, page } = sheet;
+		let task = this.#parts.get(part);
+		if (!task) {
+			task = this.#open(part);
+			this.#parts.set(part, task);
+		}
+		try {
+			const pdf = await task.promise;
+			if (this.#closed) throw new Error("Book closed");
+			return pdf.getPage(page);
+		} catch (error) {
+			if (this.#parts.get(part) === task) {
+				this.#parts.delete(part);
+				await task.destroy().catch(() => {});
+			}
+			throw error;
+		}
+	}
+
+	async destroy(): Promise<void> {
+		this.#closed = true;
+		const tasks = Array.from(this.#parts.values());
+		this.#parts.clear();
+		await Promise.allSettled(tasks.map((task) => task.destroy()));
+	}
+}
