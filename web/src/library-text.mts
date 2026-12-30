@@ -62,20 +62,23 @@ function readEmbedded(
 }
 
 export class LibraryText {
-	readonly #books = new Map<string, Page[]>();
+	readonly #books = new Map<
+		string,
+		{ pages: Page[]; digest: string | undefined }
+	>();
 
-	has(book: string): boolean {
-		return this.#books.has(book);
+	digest(book: string): string | undefined {
+		return this.#books.get(book)?.digest;
 	}
 
-	add(book: string, pages: readonly string[]): void {
-		this.#books.set(
-			book,
-			pages.map((text) => {
+	add(book: string, pages: readonly string[], digest?: string): void {
+		this.#books.set(book, {
+			digest,
+			pages: pages.map((text) => {
 				const folded = fold(text);
 				return { text, folded, reading: checkReading(folded) };
 			}),
-		);
+		});
 	}
 
 	retain(books: ReadonlySet<string>): void {
@@ -85,7 +88,7 @@ export class LibraryText {
 
 	embed(store: Pick<EmbeddedPages, "get">): boolean {
 		let embedded = false;
-		for (const pages of this.#books.values())
+		for (const { pages } of this.#books.values())
 			for (const page of pages) {
 				if (page.folded) page.embedded ??= readEmbedded(page, store);
 				if (page.embedded) embedded = true;
@@ -102,7 +105,7 @@ export class LibraryText {
 		const check = checkQuery(terms);
 		let searched = 0;
 		for (const book of books) {
-			const pages = this.#books.get(book) ?? [];
+			const pages = this.#books.get(book)?.pages ?? [];
 			if (pages.some(({ folded }) => folded)) searched++;
 			if (!terms) continue;
 			for (const [index, { text, folded, reading }] of pages.entries()) {
@@ -149,7 +152,7 @@ export class LibraryText {
 		const pages: EmbeddedPage[] = [];
 		for (const book of books)
 			for (const [index, { embedded }] of (
-				this.#books.get(book) ?? []
+				this.#books.get(book)?.pages ?? []
 			).entries()) {
 				if (!embedded) continue;
 				places.push({ book, page: index + 1 });

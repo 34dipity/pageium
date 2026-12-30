@@ -183,7 +183,19 @@ test("follows books that the server prepares, replaces, and removes", async () =
 			hits: [],
 		});
 		assert.equal(await ask({ query: "公開鍵" }), null);
+		store("kept", "current", ["マイク口ホン"]);
+		assert.equal(
+			(await ask({ ...query, query: "マイクロホン" })).hits[0]?.match,
+			"マイク口ホン",
+		);
+		assert.equal((await ask(query)).total, 1);
+		store("damaged", "current", ["修復した本文"]);
+		assert.equal(
+			(await ask({ ...query, query: "修復" })).hits[0]?.book,
+			"damaged",
+		);
 		db.exec("DELETE FROM book_pages WHERE book='kept'");
+		assert.equal((await ask({ ...query, query: "マイクロホン" })).total, 0);
 		assert.equal((await ask(query)).total, 1);
 	} finally {
 		child.kill();

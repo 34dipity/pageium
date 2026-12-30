@@ -22,9 +22,13 @@ function refresh(): void {
 	const version = prepared.version();
 	if (version === loaded) return;
 	const books = prepared.books();
+	for (const book of books) {
+		const snapshot = prepared.snapshot(book);
+		if (!snapshot) books.delete(book);
+		else if (snapshot.digest !== library.digest(book))
+			library.add(book, snapshot.pages(), snapshot.digest);
+	}
 	library.retain(books);
-	for (const book of books)
-		if (!library.has(book)) library.add(book, prepared.pages(book));
 	loaded = version;
 }
 

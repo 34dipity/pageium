@@ -41,16 +41,25 @@ export class PreparedText {
 		return books;
 	}
 
-	digest(book: string): string | null {
+	snapshot(book: string): { digest: string; pages: () => string[] } | null {
 		const bytes = this.#body.get(book, this.#extractor)?.body;
-		return bytes instanceof Uint8Array
-			? createHash("sha256").update(bytes).digest("hex")
-			: null;
+		if (!(bytes instanceof Uint8Array)) return null;
+		return {
+			digest: createHash("sha256").update(bytes).digest("hex"),
+			pages: () => this.#decode(bytes),
+		};
+	}
+
+	digest(book: string): string | null {
+		return this.snapshot(book)?.digest ?? null;
 	}
 
 	pages(book: string): string[] {
 		const bytes = this.#body.get(book, this.#extractor)?.body;
-		if (!(bytes instanceof Uint8Array)) return [];
+		return bytes instanceof Uint8Array ? this.#decode(bytes) : [];
+	}
+
+	#decode(bytes: Uint8Array): string[] {
 		try {
 			const payload: unknown = JSON.parse(gunzipSync(bytes).toString());
 			if (isRecord(payload) && isStrings(payload.pages)) return payload.pages;
