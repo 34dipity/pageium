@@ -81,11 +81,11 @@ export function similarity(
 }
 
 export function rankPages(
-	question: string,
+	question: string | null,
 	vector: Float32Array,
 	pages: readonly EmbeddedPage[],
 ): RelatedPage[] {
-	const terms = termsOf(question, pages);
+	const terms = question === null ? [] : termsOf(question, pages);
 	const total = terms.reduce((sum, { weight }) => sum + weight, 0);
 	const coverage = (folded: string) =>
 		total
