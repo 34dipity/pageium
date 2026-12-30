@@ -236,3 +236,23 @@ test("loads a single page on demand and ignores a closed reading", async () => {
 	await assert.rejects(loading);
 	assert.equal(calls, 1);
 });
+
+test("prevents a late transcript from replacing the current page or match", async () => {
+	const api = await import("../src/api.ts");
+	assert.equal(typeof api.ReadingRequest, "function");
+	const requests = new api.ReadingRequest();
+	const first = requests.begin(2, null);
+	assert.ok(first);
+	assert.equal(requests.begin(2, null), null);
+	const second = requests.begin(3, { start: 2, length: 1 });
+	assert.ok(second);
+	assert.equal(first.aborted, true);
+	assert.equal(requests.begin(3, { start: 2, length: 1 }), null);
+	const other = requests.begin(3, { start: 4, length: 1 });
+	assert.ok(other);
+	assert.equal(second.aborted, true);
+	assert.equal(other.aborted, false);
+	requests.close();
+	assert.ok(other.aborted);
+	assert.ok(requests.begin(3, { start: 4, length: 1 }));
+});

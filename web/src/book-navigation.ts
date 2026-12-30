@@ -1,5 +1,5 @@
 import { type PDFDocumentProxy, type PDFPageProxy, version } from "pdfjs-dist";
-import { bookText, Volume } from "./api";
+import { bookText, ReadingRequest, readPage, Volume } from "./api";
 import type { BookFind, FindAction } from "./book-find";
 import { element, icon } from "./dom";
 import { PageContent } from "./page-content";
@@ -9,6 +9,7 @@ import {
 	type PagePoint,
 	resolveDestination,
 } from "./pdf-destinations";
+import { pageReading } from "./transcript";
 import "./book-navigation.css";
 
 type Outline = NonNullable<Awaited<ReturnType<PDFDocumentProxy["getOutline"]>>>;
@@ -41,6 +42,10 @@ export class BookNavigation {
 	readonly #previous = action("Previous match", "↑");
 	readonly #next = action("Next match", "↓");
 	readonly #status = element("span");
+	readonly #request = new ReadingRequest();
+	readonly #reading = element("details", "book-reading");
+	readonly #label = element("summary");
+	readonly #body = element("div");
 	readonly #pageNotice = element("span");
 	readonly #contents = element("nav", "book-contents");
 	readonly #outline = element("div", "book-outline");
@@ -121,6 +126,8 @@ export class BookNavigation {
 		this.#contents.setAttribute("aria-label", "Contents");
 		const heading = element("h2", undefined, "Contents");
 		this.#contents.tabIndex = -1;
+		this.#reading.append(this.#label, this.#body);
+		this.#reading.addEventListener("toggle", () => this.#refresh());
 		this.#contents.append(heading, this.#closeButton(), this.#outline);
 		this.#linkNotice.setAttribute("role", "status");
 		for (const [button, panel] of [
@@ -151,6 +158,7 @@ export class BookNavigation {
 		this.hideHeader();
 		panel.hidden = false;
 		if (panel === this.#findPanel) {
+			this.#findPanel.append(this.#reading);
 			this.#findButton.setAttribute("aria-expanded", "true");
 			this.#input.focus({ preventScroll: true });
 			this.#input.select();
@@ -159,6 +167,8 @@ export class BookNavigation {
 		} else {
 			this.#contentsButton.setAttribute("aria-expanded", "true");
 			this.#contents.focus({ preventScroll: true });
+			this.#outline.before(this.#reading);
+			this.#refresh();
 			void this.#loadOutline();
 		}
 	}
@@ -167,6 +177,8 @@ export class BookNavigation {
 		if (!this.#findPanel.hidden) this.#find?.hide();
 		this.#searchRequest++;
 		this.#destinationRequest++;
+		this.#reading.open = false;
+		this.#request.close();
 		this.#revealPage = 0;
 		this.#composing = false;
 		this.#linkNotice.textContent = "";
@@ -208,6 +220,7 @@ export class BookNavigation {
 	}
 
 	cite(text: string): void {
+		this.#findPanel.append(this.#reading);
 		this.#input.value = text;
 		this.#findPanel.hidden = false;
 		this.#findButton.setAttribute("aria-expanded", "true");
@@ -297,9 +310,47 @@ export class BookNavigation {
 				y: (match.top - paper.top) / paper.height,
 			});
 		}
-		const notice = this.#pages.get(this.currentPage())?.textNotice ?? "";
+		const page = this.currentPage();
+		const label = `Page text · ${page}`;
+		if (this.#label.textContent !== label) this.#label.textContent = label;
+		if (this.#reading.open) void this.#read(page);
+		else this.#request.close();
+		const notice = this.#find?.text?.pages[page - 1]?.trim()
+			? ""
+			: (this.#pages.get(page)?.textNotice ?? "");
 		if (this.#pageNotice.textContent !== notice)
 			this.#pageNotice.textContent = notice;
+	}
+
+	async #read(page: number) {
+		const match = this.#findPanel.hidden
+			? null
+			: (this.#find?.selection(page) ?? null);
+		const signal = this.#request.begin(page, match);
+		if (!signal) return;
+		const status = element("span");
+		status.setAttribute("role", "status");
+		this.#body.replaceChildren(status);
+		status.textContent = "Loading page text…";
+		try {
+			const result = await readPage(
+				page,
+				this.#source,
+				async () => {
+					const pdfPage = await this.pdf.getPage(page);
+					return (await pdfPage.getTextContent({ disableNormalization: true }))
+						.items;
+				},
+				signal,
+				match,
+			);
+			if (signal.aborted) return;
+			this.#body.replaceChildren(pageReading(result));
+			this.#body.querySelector("mark")?.scrollIntoView({ block: "nearest" });
+		} catch {
+			if (!signal.aborted)
+				status.textContent = "Text unavailable. Reopen page text to retry.";
+		}
 	}
 
 	async #loadOutline(): Promise<void> {

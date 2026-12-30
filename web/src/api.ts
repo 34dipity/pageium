@@ -351,6 +351,23 @@ export function transcript(
 	};
 }
 
+export class ReadingRequest {
+	#key = "";
+	#controller: AbortController | undefined;
+	begin(page: number, match: Match | null) {
+		const key = `${page}:${match?.start}:${match?.length}`;
+		if (this.#key === key) return null;
+		this.close();
+		this.#key = key;
+		this.#controller = new AbortController();
+		return this.#controller.signal;
+	}
+	close() {
+		this.#key = "";
+		this.#controller?.abort();
+	}
+}
+
 export async function readPage(
 	page: number,
 	load: () => Promise<PageText | null>,
