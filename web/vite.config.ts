@@ -34,6 +34,7 @@ function prepareBrotliAssets(): Plugin {
 }
 
 export default defineConfig({
+	base: "./",
 	resolve: {
 		alias: [
 			{

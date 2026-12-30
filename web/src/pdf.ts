@@ -16,13 +16,15 @@ export async function pdfLoader(): Promise<
 		"pdfjs-dist"
 	);
 	GlobalWorkerOptions.workerSrc = workerUrl;
+	const assets = (name: string) =>
+		new URL(`pdfjs/${name}/`, document.baseURI).href;
 	return (id, ask) => {
 		const task = getDocument({
 			url: `${bookUrl(id)}/pdf`,
-			cMapUrl: "/pdfjs/cmaps/",
-			iccUrl: "/pdfjs/iccs/",
-			standardFontDataUrl: "/pdfjs/standard_fonts/",
-			wasmUrl: "/pdfjs/wasm/",
+			cMapUrl: assets("cmaps"),
+			iccUrl: assets("iccs"),
+			standardFontDataUrl: assets("standard_fonts"),
+			wasmUrl: assets("wasm"),
 			disableAutoFetch: true,
 			disableStream: true,
 		});

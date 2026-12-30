@@ -141,7 +141,7 @@ export async function getLibrary(
 	const filter = new URLSearchParams({ page: String(page), folder });
 	if (query) filter.set("q", query);
 	if (pin !== undefined) filter.set("pin", pin);
-	const response = await fetch(`/api/library?${filter}`, { signal });
+	const response = await fetch(`./api/library?${filter}`, { signal });
 	if (response.status === 404 && folder) return { status: "missing" };
 	if (!response.ok) {
 		throw new Error("Library unavailable");
@@ -201,7 +201,7 @@ export async function getPassages(
 	signal: AbortSignal,
 ): Promise<Passages> {
 	const filter = new URLSearchParams({ q: query, folder, page: String(page) });
-	const response = await fetch(`/api/library/passages?${filter}`, { signal });
+	const response = await fetch(`./api/library/passages?${filter}`, { signal });
 	if (!response.ok) throw new Error("Library text unavailable");
 	const value: unknown = await response.json();
 	if (!isPassages(value)) throw new Error("Invalid library text response");
@@ -209,7 +209,7 @@ export async function getPassages(
 }
 
 export async function rescanLibrary(): Promise<void> {
-	const response = await fetch("/api/library/scan", {
+	const response = await fetch("./api/library/scan", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: "null",
@@ -218,7 +218,7 @@ export async function rescanLibrary(): Promise<void> {
 }
 
 export function bookUrl(id: string): string {
-	return `/api/books/${encodeURIComponent(id)}`;
+	return `./api/books/${encodeURIComponent(id)}`;
 }
 
 export function previewUrl(id: string, page: number): string {
