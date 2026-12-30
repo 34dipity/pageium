@@ -1,4 +1,5 @@
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
+import { Volume } from "./api";
 import type { BookFind, FindAction } from "./book-find";
 import { element, icon } from "./dom";
 import { PageContent } from "./page-content";
@@ -56,7 +57,7 @@ export class BookNavigation {
 	#closed = false;
 
 	constructor(
-		readonly pdf: PDFDocumentProxy,
+		readonly pdf: PDFDocumentProxy | Volume<PDFPageProxy>,
 		readonly bookId: string,
 		readonly currentPage: () => number,
 		readonly goTo: (
@@ -293,6 +294,24 @@ export class BookNavigation {
 	async #loadOutline(): Promise<void> {
 		if (this.#outlineLoaded) return;
 		this.#outlineLoaded = true;
+		if (this.pdf instanceof Volume) {
+			const list = element("ul");
+			for (const { first, last } of this.pdf.sections) {
+				const row = element("li");
+				const label =
+					first === last ? `Page ${first}` : `Pages ${first}–${last}`;
+				const button = element("button", "book-section", label);
+				button.type = "button";
+				button.addEventListener("click", () => {
+					this.#dismiss();
+					this.goTo(first);
+				});
+				row.append(button);
+				list.append(row);
+			}
+			this.#outline.replaceChildren(list);
+			return;
+		}
 		this.#outline.textContent = "Loading contents…";
 		try {
 			const items = await this.pdf.getOutline();
@@ -322,6 +341,7 @@ export class BookNavigation {
 	#follow = async (dest: Destination): Promise<void> => {
 		const request = ++this.#destinationRequest;
 		try {
+			if (this.pdf instanceof Volume) throw new Error("File-local link");
 			const { page, point } = await resolveDestination(this.pdf, dest);
 			if (request !== this.#destinationRequest) return;
 			this.#dismiss();

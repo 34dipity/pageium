@@ -74,7 +74,7 @@ export class BookFind {
 	readonly #abort = new AbortController();
 
 	constructor(
-		pdf: PDFDocumentProxy,
+		pdf: Pick<PDFDocumentProxy, "getPage" | "numPages">,
 		id: string,
 		currentPage: () => number,
 		reveal: (page: number) => void,

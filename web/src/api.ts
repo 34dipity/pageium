@@ -316,6 +316,17 @@ export class Volume<Page> {
 		return this.sheets.length;
 	}
 
+	get sections() {
+		const ranges: { first: number; last: number }[] = [];
+		for (const [index, sheet] of this.sheets.entries()) {
+			const current = ranges.at(-1);
+			if (current && this.sheets[index - 1]?.part === sheet.part)
+				current.last = index + 1;
+			else ranges.push({ first: index + 1, last: index + 1 });
+		}
+		return ranges;
+	}
+
 	async getPage(number: number): Promise<Page> {
 		const sheet = this.sheets[number - 1];
 		if (this.#closed || !sheet) throw new Error("Page unavailable");

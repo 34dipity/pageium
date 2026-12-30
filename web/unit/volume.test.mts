@@ -39,3 +39,22 @@ test("loads volume parts on demand and releases them when the book closes", asyn
 	assert.deepEqual(requests, [1, 2]);
 	assert.deepEqual(closed, [1, 2]);
 });
+
+test("groups consecutive sheets by source for the contents panel", () => {
+	const volume = new catalog.Volume(
+		[
+			{ part: 2, page: 5, citation: 6 },
+			{ part: 2, page: 6, citation: 7 },
+			{ part: 1, page: 1, citation: 1 },
+			{ part: 2, page: 7, citation: 8 },
+		],
+		() => {
+			throw new Error("Contents must not open files");
+		},
+	);
+	assert.deepEqual(Reflect.get(volume, "sections"), [
+		{ first: 1, last: 2 },
+		{ first: 3, last: 3 },
+		{ first: 4, last: 4 },
+	]);
+});
