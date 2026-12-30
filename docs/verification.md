@@ -188,6 +188,17 @@ A regression test puts two passages on one page.
 A passage with more shared terms falls below the threshold.
 The search returns the qualifying passage.
 
+For [review comparisons](analysis.md#trace-a-reviewed-change), test a page with two changes and a page with repeated symbols.
+Apply each span in reverse order to reconstruct the current text from the imported reading.
+Swap the two sides to restore the imported text.
+The tests compare insertion and deletion counts with an independent distance table for 3,969 pairs of short strings.
+They also cover combining marks, surrogate pairs, literal filters, and the boundary for coarse spans.
+
+Run `revision_patterns` and use the sample pair to filter `revision_spans`.
+Check the occurrence count and the number of distinct pages.
+Compare `digit_contexts` with direct matches in the current text, including full-width digits and quantities.
+Confirm each example at the offsets in `read_page`.
+
 ## Check a prepared library
 
 Preparation records possible recognition errors by book and page.

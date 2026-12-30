@@ -227,6 +227,52 @@ An empty form can represent adjacent phrases or intervening whitespace.
 Check the cited `sample` to distinguish them.
 A common form can still be wrong for a particular passage.
 
+## Trace a reviewed change
+
+Use `revisions` for the first difference on each reviewed page.
+Use `revision_spans` to see later changes and inspect `original` and `current` with their own offsets.
+A span groups adjacent insertions and deletions.
+An empty match marks a position between characters or a page boundary.
+Use `read_page` at the returned start when a match exceeds 512 UTF-16 units.
+
+The [comparison](adr/derive-edit-spans-from-visible-readings.md) preserves punctuation, spaces, and combined characters.
+It aligns extended grapheme clusters after skipping the common prefix and suffix.
+A page gets one coarse span if the search needs more than 128 insertions and deletions or more than 250,000 matching steps.
+A coarse span can include unchanged text.
+Repeated characters can yield different valid alignments.
+
+Use `revision_patterns` to group identical pairs of readings.
+Each side can contain up to 32 Unicode code points.
+Check `coarse` and `long` for excluded spans across the selected pages.
+The results rank pairs by distinct pages and then occurrences.
+Each item's `alternatives` counts all observed outputs for its input, including the displayed output.
+
+```sh
+printf '%s\n' '{"imported":"00","take":5}' |
+    mise x -- just analyze "$LIBRARY" revision_patterns
+printf '%s\n' '{"imported":"00","replacement":"っ","take":5}' |
+    mise x -- just analyze "$LIBRARY" revision_spans
+```
+
+The `imported` and `replacement` filters match literal text and exclude coarse spans.
+An empty `imported` selects insertions and an empty `replacement` selects deletions.
+The `coarse` count covers the selection before filtering.
+The comparison describes differences between readings.
+An edit history can include other intermediate changes.
+
+## Inspect digits between hiragana
+
+Use `digit_contexts` to group runs of one to four digits with a hiragana letter on each side.
+Set `digits` to an ASCII string to keep leading zeros.
+The grouping combines full-width and ASCII digits and uses [Unicode Normalization Form C](https://www.unicode.org/reports/tr15/) for the surrounding kana.
+The cited `sample` keeps the source spelling.
+Use `concordance` for more examples.
+
+Check the number of distinct pages and inspect the scan.
+A date, quantity, or label can appear inside a phrase.
+A frequent substitution can be wrong on another page.
+The `revision_patterns` and `digit_contexts` tools each support up to 50,000 distinct groups.
+
 ## Recover from a failed call
 
 A failed call provides no match count.
