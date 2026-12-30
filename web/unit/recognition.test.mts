@@ -23,3 +23,17 @@ test("keeps particles common words and measurements out of suggestions", () => {
 		"サービスへログイン。八キロ。マイクロホンとサービス",
 	);
 });
+
+test("separates list markers and item numbers from damaged body text", () => {
+	assert.equal(findings("共有する\n　□ 公開範囲\n□ ご注意").unreadable, 0);
+	assert.equal(findings("日本語の文□本読み").unreadable, 1);
+	assert.equal(findings("日本語の文 □ 本読み").unreadable, 1);
+	assert.equal(
+		findings("「1）例」「a）例」「補足2）」「定義（通常）」").bracket,
+		0,
+	);
+	assert.equal(findings("「見出し』").bracket, 1);
+	assert.equal(findings("「文中の）").bracket, 1);
+	assert.equal(findings("「例1）と別例』").bracket, 1);
+	assert.equal(findings(" \n ").empty, 1);
+});

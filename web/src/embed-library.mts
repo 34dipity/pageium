@@ -4,7 +4,6 @@ import { setPriority } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { EmbeddedPages, pageKey } from "./embedded-pages.mts";
-import { fold } from "./page-text.mts";
 import { PreparedText } from "./prepared-text.mts";
 import { findings } from "./recognition.mts";
 import { dimensions, splitPassages } from "./related-pages.mts";
@@ -77,7 +76,7 @@ function checkPages(path: string, text: PreparedText): void {
 			if (previous.get(book)?.revision === revision) continue;
 			remove.run(book);
 			for (const [index, page] of snapshot.pages().entries())
-				for (const [kind, count] of Object.entries(findings(fold(page))))
+				for (const [kind, count] of Object.entries(findings(page)))
 					if (count) insert.run(book, index + 1, kind, count);
 			checked.run(book, revision);
 		}
