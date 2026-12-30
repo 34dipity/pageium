@@ -3,6 +3,7 @@ import type { Page } from "./corpus.mts";
 import { matches, phrase } from "./matches.mts";
 import { tokens } from "./terms.mts";
 
+import { InputError } from "./tool.mts";
 export function rank(
 	pages: Page[],
 	query: string,
@@ -12,7 +13,7 @@ export function rank(
 ) {
 	const wanted = new Set(tokens(query, width));
 	if (!wanted.size || wanted.size > 40)
-		throw new Error("Use 1 to 40 distinct query terms");
+		throw new InputError("Use 1 to 40 distinct query terms");
 	let documents = 0,
 		total = 0;
 	const df = new Map<string, number>();

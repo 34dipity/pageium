@@ -34,3 +34,26 @@ test("dispatches named read operations and bounds output without reflecting priv
 	assert(!bad.ok);
 	assert(!bad.text.includes("secret"));
 });
+
+test("tells the caller when the ranking query has no usable terms or too many", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const source = {
+		base: "https://host/",
+		books: async () => [],
+		text: async () => null,
+	};
+	const signal = new AbortController().signal;
+	for (const args of [
+		{ query: "a", width: 5 },
+		{
+			query: Array.from({ length: 42 }, (_, i) =>
+				String.fromCodePoint(0x4000 + i),
+			).join(""),
+			width: 2,
+		},
+		{ query: "海".repeat(2), width: 6 },
+	]) {
+		const result = await execute("rank_pages", args, source, signal);
+		assert.deepEqual(result, { ok: false, text: "Check the tool arguments." });
+	}
+});
