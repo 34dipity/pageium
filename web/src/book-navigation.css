@@ -94,7 +94,8 @@
 .book-outline li > ul {
 	border-inline-start: 1px solid var(--muted);
 }
-.book-outline a {
+.book-outline a,
+.book-section {
 	display: inline-flex;
 	align-items: center;
 	min-height: 48px;
@@ -104,6 +105,69 @@
 	text-underline-offset: 0.18em;
 }
 
+.book-section {
+	color: CanvasText;
+	background: Canvas;
+	border: 1px solid currentColor;
+	padding-inline: 0.75rem;
+	margin-block: 0.25rem;
+	cursor: pointer;
+	font: inherit;
+	font-size: 1.125rem;
+	line-height: 1.75;
+	text-align: start;
+}
+.book-find:not([hidden]) {
+	max-block-size: calc(100dvh - 3rem);
+	overflow: auto;
+}
+.book-reading {
+	grid-column: 1 / -1;
+	min-inline-size: 0;
+	max-inline-size: 40em;
+	font-size: 1.125rem;
+	line-height: 1.75;
+	overflow-wrap: anywhere;
+}
+.book-reading[open] {
+	inline-size: min(40em, calc(100vw - 5rem));
+	max-inline-size: 100%;
+}
+.book-reading summary,
+.page-reading a {
+	min-block-size: 48px;
+	padding-block: 0.5rem;
+	cursor: pointer;
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.page-reading {
+	color: CanvasText;
+	background-color: Canvas;
+	padding: 1em;
+	line-height: 1.8;
+	max-inline-size: 40ic;
+	font-size: 1.125rem;
+	overflow-wrap: anywhere;
+}
+.page-reading p {
+	white-space: pre-wrap;
+}
+.page-reading a {
+	display: inline-flex;
+	align-items: center;
+	color: inherit;
+}
+.page-reading details,
+.page-reading a {
+	margin-block-start: 1em;
+}
+.page-reading mark {
+	color: Canvas;
+	background-color: CanvasText;
+	font-weight: 600;
+	scroll-margin: 2em;
+}
 @media (max-width: 30rem) {
 	.book-find:not([hidden]) {
 		grid-template-columns: 1fr 1fr auto;
