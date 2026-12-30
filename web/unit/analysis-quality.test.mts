@@ -25,3 +25,24 @@ test("identifies hidden controls without marking ordinary line breaks or guessin
 	assert.equal(controls.items[0]?.match, "\0");
 	assert(!("replacement" in (controls.items[0] ?? {})));
 });
+
+test("locates normalized recognition findings in the original page text", async () => {
+	const { quality } = await import("../src/analysis/quality.mts");
+	for (const [kind, text, match] of [
+		["bracket", "𠮷「資料】", "】"],
+		["doubled", "朝、\n 、昼", "、\n 、"],
+		["unreadable", "□ 見出し\n東京の□はどこ", "□"],
+		["lookalike", "あが\nア口マ", "口"],
+		["number", "㍍ ２ Ｏ ３", "Ｏ"],
+	] as const) {
+		const { items } = quality(
+			[{ book: "a", url: "page", page: 1, text }],
+			kind,
+			0,
+			1,
+		);
+		assert.equal(items[0]?.match, match);
+		assert.equal(items[0]?.start, text.lastIndexOf(match));
+		assert.equal(items[0]?.end, text.lastIndexOf(match) + match.length);
+	}
+});
