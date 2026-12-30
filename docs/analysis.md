@@ -108,12 +108,17 @@ Preparation reads the visible collection and reports counts.
 The `missing` count covers books without a text response.
 Pages with identical normalized text share an entry.
 For an update, pass an unused destination and supply the previous index as the last argument.
-The command reuses matching vectors and leaves the previous index intact.
+The command reuses valid matching vectors and leaves the previous index intact.
+It rebuilds a page when a stored entry has the wrong type, length, or vector norm.
+A database read error stops preparation.
 An interrupted run can leave a partial index.
 Use it as input for another run and select the completed file in `PAGEIUM_ANALYSIS_INDEX`.
 Restart the local server after changing its environment.
 
 Each query reads current text and looks up the selected pages in the index.
+A damaged entry for a selected page causes an index error.
+Run preparation with the previous file to repair individual entries.
+Build from scratch if the database itself is unreadable.
 Check `analysis.indexed`, `analysis.blank`, and `analysis.unindexed` before interpreting the results.
 A query covers up to 100,000 indexed passages.
 Rebuild the index after a text change or search the current text with `rank_pages`.
@@ -121,7 +126,7 @@ Rebuild the index after a text change or search the current text with `rank_page
 The model compares the question with passages of up to 400 normalized characters, with 64 characters of overlap.
 Each passage receives a `score` based on cosine `similarity` and shared terms.
 
-The default `hybrid` ranking keeps passages that meet the similarity threshold.
+The default `hybrid` ranking applies the similarity threshold before choosing the highest score on each page.
 The threshold depends on the query and shared terms.
 For a broader search, set `ranking` to `nearest`.
 Each indexed page contributes its closest passage by cosine similarity.

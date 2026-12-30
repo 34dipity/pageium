@@ -181,6 +181,12 @@ For `nearest`, confirm that every indexed page contributes one passage and check
 Compare the returned passages with a word search and inspect the source at each cited offset.
 A passage can score highly when it shares the topic but gives a different answer.
 Use a damaged copy of the index or model to verify the error message without exposing file paths.
+Replace a single vector row in a test copy with a string or an incomplete array.
+Confirm that preparation rebuilds the affected page and reuses the valid entries.
+The reader skips damaged rows and keeps results for the other pages.
+A regression test puts two passages on one page.
+A passage with more shared terms falls below the threshold.
+The search returns the qualifying passage.
 
 ## Check a prepared library
 
