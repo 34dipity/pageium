@@ -94,3 +94,19 @@ test("validates plain and compressed pages and preserves their source citations"
 	await assert.rejects(read());
 	await assert.rejects(library.text("../secret", new AbortController().signal));
 });
+
+test("rejects oversized pages and broken Unicode before building offsets", async (t) => {
+	const { Library } = await import("../src/analysis/library.mts");
+	const library = new Library("https://host/");
+	const read = () => library.text("b".repeat(64), new AbortController().signal);
+	let body: unknown;
+	t.mock.method(globalThis, "fetch", async () => Response.json(body));
+	for (const malformed of ["\udc00", "a".repeat(262145)]) {
+		body = { pages: [malformed], citations: [11] };
+		await assert.rejects(read());
+		body = { pages: ["ok"], originals: { "1": malformed }, citations: [11] };
+		await assert.rejects(read());
+	}
+	body = { pages: ["𠮷".repeat(131072)], citations: [3] };
+	assert.equal((await read())?.pages[0]?.length, 262144);
+});

@@ -37,6 +37,9 @@ export async function readData(
 	}
 }
 
+const validPage = (text: string) =>
+	text.length <= 262144 && !/\p{Cs}/u.test(text);
+
 export interface Title {
 	id: string;
 	title: string;
@@ -74,7 +77,9 @@ export class Library {
 		const value = await readData(response, 32 * 1024 * 1024);
 		assert(isRecord(value) && isStrings(value.pages));
 		const { pages, citations, originals } = value;
-		assert(pages.length > 0 && pages.length <= 100000);
+		assert(
+			pages.length > 0 && pages.length <= 100000 && pages.every(validPage),
+		);
 		const result: PageText = { pages };
 		if (
 			response.headers.get("content-type")?.split(";")[0] === "application/gzip"
@@ -96,7 +101,8 @@ export class Library {
 				assert(
 					/^[1-9]\d*$/.test(page) &&
 						Number(page) <= pages.length &&
-						typeof source === "string",
+						typeof source === "string" &&
+						validPage(source),
 				);
 				result.originals[page] = source;
 			}
