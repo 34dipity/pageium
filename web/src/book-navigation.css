@@ -121,6 +121,63 @@
 	max-block-size: calc(100dvh - 3rem);
 	overflow: auto;
 }
+.text-reader {
+	margin-inline: auto;
+	max-inline-size: 42em;
+	min-block-size: 100dvh;
+	padding: clamp(1rem, 4vw, 2rem);
+	background: Canvas;
+	color: CanvasText;
+	font-size: 1.125rem;
+	line-height: 1.75;
+	overflow-wrap: anywhere;
+}
+.text-reader :is(h1, h2) {
+	font-weight: 600;
+	font-size: 1.375rem;
+	margin-block: 1em 0.5em;
+}
+.text-reader h1 {
+	font-size: 1.625rem;
+}
+.text-reader .page-reading {
+	padding: 0;
+}
+.text-reader nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+}
+.text-reader :is(.library-link, button) {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 48px;
+	min-inline-size: 48px;
+	max-inline-size: 100%;
+	padding: 0.5rem 1rem;
+	background: Canvas;
+	color: CanvasText;
+	border: 1px solid currentColor;
+	border-radius: 0.5rem;
+	box-shadow: none;
+	cursor: pointer;
+	font: inherit;
+}
+.text-reader button:disabled {
+	border-style: dashed;
+	color: GrayText;
+	cursor: default;
+}
+.text-reader :is(button:enabled, .library-link):hover,
+.book-section:hover {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.text-reader :is(button:enabled, .library-link):active,
+.book-section:active {
+	background: CanvasText;
+	color: Canvas;
+}
 .book-reading {
 	grid-column: 1 / -1;
 	min-inline-size: 0;
