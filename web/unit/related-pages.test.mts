@@ -338,3 +338,54 @@ test("tracks the winning passage position in normalized Unicode code points", as
 	assert.equal(hit.character, 336);
 	assert.equal(hit.passage, Array.from(text).slice(336).join(""));
 });
+
+test("recovers malformed vector rows during preparation without losing intact pages", async () => {
+	const { prepare } = await import("../src/analysis/prepare-vectors.mts");
+	const { lookup } = await import("../src/analysis/vectors.mts");
+	const path = join(root, "damaged-rows.sqlite3");
+	const store = new EmbeddedPages(path, false);
+	const texts = ["空", "雲", "星", "海"];
+	for (const t of texts) store.add(pageKey(t), vectorAt(1));
+	const raw = new DatabaseSync(path);
+	raw
+		.prepare("UPDATE embedded_pages SET vectors='bad' WHERE page=?")
+		.run(pageKey("空"));
+	raw
+		.prepare("UPDATE embedded_pages SET vectors=x'0001' WHERE page=?")
+		.run(pageKey("雲"));
+	raw
+		.prepare(
+			"UPDATE embedded_pages SET vectors=9223372036854775807 WHERE page=?",
+		)
+		.run(pageKey("星"));
+	raw.close();
+	const pages = texts.map((text, i) => ({
+		text,
+		book: "b",
+		url: "u",
+		page: i + 1,
+	}));
+	const library = new LibraryText();
+	library.add("b", texts);
+	const rebuilt = new Map<string, Float32Array>();
+	try {
+		const result = await prepare(
+			pages,
+			{ add: (k, v) => rebuilt.set(k, v) },
+			store,
+			async () => vectorAt(0.5),
+		).catch(() => null);
+		assert.deepEqual(result, { embedded: 3, reused: 1, passages: 4 });
+		assert.equal(rebuilt.size, 4);
+		assert(library.embed(store));
+		assert.deepEqual(
+			library
+				.relate({ query: "海", books: ["b"], limit: 4, offset: 0 }, vectorAt(1))
+				.map((h) => h.page),
+			[4],
+		);
+		for (const p of pages.slice(0, 3)) assert.throws(() => lookup([p], store));
+	} finally {
+		store.close();
+	}
+});

@@ -33,7 +33,7 @@ export function lookup(pages: Page[], store: Pick<EmbeddedPages, "get">) {
 			blank++;
 			continue;
 		}
-		const vectors = store.get(pageKey(page.text));
+		const vectors = store.get(pageKey(page.text), "reject");
 		if (!vectors) {
 			unindexed++;
 			continue;
