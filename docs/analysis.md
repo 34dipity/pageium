@@ -190,6 +190,40 @@ Frequencies and nearby pairs use tokens of up to 120 code units that contain let
 A longer token breaks the window.
 The dictionary worker accepts up to 64 KiB of UTF-8 text per selected page.
 
+## Reuse word analysis
+
+Repeated searches can reuse [word boundaries and dictionary fields](adr/reuse-word-analysis-for-exact-readings.md).
+Prepare a separate [SQLite](https://nodejs.org/api/sqlite.html) file for each library on the analysis machine.
+Choose an unused path in a private directory.
+Keep the file as private as the books.
+The sequence of entries can reveal names and phrases.
+
+```sh
+umask 077
+mkdir -p "$PWD/.local"
+export PAGEIUM_ANALYSIS_WORDS="$PWD/.local/words.sqlite3"
+mise x -- node web/src/analysis/index-words.mts "$LIBRARY" "$PAGEIUM_ANALYSIS_WORDS"
+printf '%s\n' '{"part":"名詞","take":5}' |
+    mise x -- just analyze "$LIBRARY" word_forms
+```
+
+Preparation reads the visible books and stores word data once for each distinct nonblank reading.
+The initial token count covers distinct readings.
+Query counts include every selected occurrence.
+All word tools read the current catalog and selected books on each call.
+A page can reuse offsets when its entire text, dictionary rules, and runtime versions match.
+The tool takes the spelling, page number, and citation from the current response.
+Changes to whitespace invalidate a match.
+
+Check `analysis.reused` for matching pages and `analysis.analyzed` for pages handled directly, including empty pages.
+The tools use the dictionary if the index is missing or invalid.
+[SHA-256 checksums](https://nodejs.org/api/crypto.html#cryptocreatehashalgorithm-options) can detect accidental damage.
+Use files from a trusted source because a writer can also change the checksums.
+
+Choose another unused path to rebuild the index.
+Point `PAGEIUM_ANALYSIS_WORDS` at the completed file and restart any local MCP session.
+Unset the variable for direct analysis.
+
 ## Find words in one sentence
 
 Use `find_passages` to locate two to six distinct words in any order.
