@@ -1,6 +1,6 @@
 import { fold, readTerms } from "../page-text.mts";
+import { aligned } from "./alignment.mts";
 import { query } from "./fields.mts";
-import { clusters } from "./pages.mts";
 
 export type Mode = "verbatim" | "normalized" | "variants";
 
@@ -19,7 +19,7 @@ type Phrase = ReturnType<typeof phrase>;
 
 export function* matches(text: string, { project, pattern }: Phrase) {
 	const folded = project(text);
-	const parts = clusters.segment(text)[Symbol.iterator]();
+	const parts = aligned(text, project !== fold);
 	let offset = 0;
 	for (const match of folded.matchAll(pattern)) {
 		const stop = match.index + match[0].length;

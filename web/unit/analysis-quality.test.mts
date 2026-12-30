@@ -59,3 +59,22 @@ test("ignores partial method calls in quotations while preserving surrounding er
 	assert.equal(found.items[0]?.start, pages[1]?.text.lastIndexOf("」"));
 	assert.equal(found.items[1]?.match, "】");
 });
+
+test("maps composed syllables and expanded marks back to whole source clusters", async () => {
+	const { quality } = await import("../src/analysis/quality.mts");
+	const { matches, phrase } = await import("../src/analysis/matches.mts");
+	const text = "𠮷 \u3131\u314f㍍\n、、次";
+	const page = { text, page: 1, book: "a", url: "p" };
+	const expected = { start: text.indexOf("、"), end: text.indexOf("次") };
+	const [first] = quality([page], "doubled", 0, 1).items;
+	assert.equal(first?.match, "、、");
+	assert.equal(first?.start, expected.start);
+	const hit = (q: string) => Array.from(matches(text, phrase(q, "normalized")));
+	assert.deepEqual(hit("、、"), [expected]);
+	assert.deepEqual(hit("\uac00"), [{ start: 3, end: 5 }]);
+	assert.deepEqual(hit("メートル"), [{ start: 5, end: 6 }]);
+	assert.deepEqual(hit("メー"), []);
+	assert.deepEqual(Array.from(matches(text, phrase("\u3131", "verbatim"))), [
+		{ start: 3, end: 4 },
+	]);
+});

@@ -1,8 +1,9 @@
 import { fold } from "../page-text.mts";
 import { findings, firstFinding } from "../recognition.mts";
+import { sourceSpan } from "./alignment.mts";
 import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
-import { cite, clusters } from "./pages.mts";
+import { cite } from "./pages.mts";
 
 const controls = /(?![\n\r\t\f])\p{Cc}/gu;
 const direction = /\p{Bidi_Control}/gu;
@@ -14,16 +15,7 @@ function locate(text: string, kind: string) {
 		return hit ? { start: hit.index, end: hit.index + hit[0].length } : null;
 	}
 	const hit = firstFinding(text, kind);
-	if (!hit) return null;
-	let offset = 0,
-		start: number | undefined;
-	for (const { segment, index } of clusters.segment(text)) {
-		offset += fold(segment).length;
-		if (offset > hit.start) start ??= index;
-		if (offset >= hit.end && start !== undefined)
-			return { start, end: index + segment.length };
-	}
-	return null;
+	return hit ? sourceSpan(text, hit, fold) : null;
 }
 
 export function quality(
