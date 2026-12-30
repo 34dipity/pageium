@@ -184,6 +184,46 @@ test("records page problems during preparation without storing excerpts", async 
 	db.close();
 });
 
+test("checks an existing text database without a model or an extractor revision", async () => {
+	const text = join(root, "offline.sqlite3");
+	const db = new DatabaseSync(text);
+	db.exec(
+		"CREATE TABLE book_pages(book TEXT PRIMARY KEY, extractor TEXT NOT NULL, body BLOB)",
+	);
+	const add = db.prepare("INSERT INTO book_pages VALUES(?,?,?)");
+	for (const [book, page] of [
+		["a", "本文。。"],
+		["b", "判読〓能"],
+	] as const)
+		add.run(book, book, gzipSync(JSON.stringify({ pages: [page] })));
+	add.run("locked", "a", null);
+	const books = db.prepare("SELECT * FROM book_pages ORDER BY book").all();
+	const check = await run(process.execPath, [
+		fileURLToPath(new URL("../src/embed-library.mts", import.meta.url)),
+		text,
+		"--check-only",
+	]).then(
+		() => true,
+		() => false,
+	);
+	assert.equal(check, true);
+	assert.deepEqual(
+		db.prepare("SELECT * FROM book_pages ORDER BY book").all(),
+		books,
+	);
+	assert.deepEqual(
+		db
+			.prepare("SELECT book, kind FROM page_findings ORDER BY book")
+			.all()
+			.map(({ book, kind }) => [book, kind]),
+		[
+			["a", "doubled"],
+			["b", "unreadable"],
+		],
+	);
+	db.close();
+});
+
 test("rechecks only books whose prepared text has changed", async () => {
 	const text = join(root, "replace.sqlite3");
 	const db = new DatabaseSync(text);

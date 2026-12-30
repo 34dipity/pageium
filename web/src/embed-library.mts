@@ -13,7 +13,12 @@ import { dimensions, splitPassages } from "./related-pages.mts";
 setPriority(0, 19);
 
 const [textPath, extractor, pagesPath, model, scope] = process.argv.slice(2);
-if (!textPath || !extractor || !pagesPath || !model)
+const checkOnly = extractor === "--check-only";
+if (
+	!textPath ||
+	!extractor ||
+	(checkOnly ? pagesPath !== undefined : !pagesPath || !model)
+)
 	throw new Error("Missing text database, revision, page database, or model");
 
 async function embedPages(
@@ -66,12 +71,12 @@ function checkPages(path: string, text: PreparedText): void {
 		);
 		const insert = db.prepare("INSERT INTO page_findings VALUES(?,?,?,?)");
 		for (const book of books) {
-			const digest = text.digest(book);
-			if (!digest) continue;
-			const revision = rules + digest;
+			const snapshot = text.snapshot(book);
+			if (!snapshot) continue;
+			const revision = rules + snapshot.digest;
 			if (previous.get(book)?.revision === revision) continue;
 			remove.run(book);
-			for (const [index, page] of text.pages(book).entries())
+			for (const [index, page] of snapshot.pages().entries())
 				for (const [kind, count] of Object.entries(findings(fold(page))))
 					if (count) insert.run(book, index + 1, kind, count);
 			checked.run(book, revision);
@@ -82,9 +87,9 @@ function checkPages(path: string, text: PreparedText): void {
 	}
 }
 
-const text = new PreparedText(textPath, extractor);
+const text = new PreparedText(textPath, checkOnly ? null : extractor);
 checkPages(textPath, text);
-if (existsSync(join(model, "model.onnx"))) {
+if (pagesPath && model && existsSync(join(model, "model.onnx"))) {
 	const store = new EmbeddedPages(pagesPath, false);
 	const stored = store.keys();
 	const current = new Set<string>();

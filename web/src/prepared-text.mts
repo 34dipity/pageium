@@ -13,20 +13,20 @@ export function isStrings(value: unknown): value is string[] {
 }
 
 export class PreparedText {
-	readonly #extractor: string;
+	readonly #extractor: string | null;
 	readonly #version;
 	readonly #books;
 	readonly #body;
 
-	constructor(path: string, extractor: string) {
+	constructor(path: string, extractor: string | null) {
 		this.#extractor = extractor;
 		const db = new DatabaseSync(path, { readOnly: true, timeout: 3000 });
 		this.#version = db.prepare("PRAGMA data_version");
 		this.#books = db.prepare(
-			"SELECT book FROM book_pages WHERE extractor=? AND body IS NOT NULL",
+			"SELECT book FROM book_pages WHERE extractor=coalesce(?,extractor) AND body IS NOT NULL",
 		);
 		this.#body = db.prepare(
-			"SELECT body FROM book_pages WHERE book=? AND extractor=?",
+			"SELECT body FROM book_pages WHERE book=? AND extractor=coalesce(?,extractor)",
 		);
 	}
 
@@ -48,10 +48,6 @@ export class PreparedText {
 			digest: createHash("sha256").update(bytes).digest("hex"),
 			pages: () => this.#decode(bytes),
 		};
-	}
-
-	digest(book: string): string | null {
-		return this.snapshot(book)?.digest ?? null;
 	}
 
 	pages(book: string): string[] {
