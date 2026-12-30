@@ -249,6 +249,12 @@ export function bookUrl(id: string): string {
 	return `./api/books/${encodeURIComponent(id)}`;
 }
 
+export function pdfUrl(id: string, part?: number): string {
+	if (part === undefined) return `${bookUrl(id)}/pdf`;
+	if (!isPage(part)) throw new Error("Invalid file part");
+	return `${bookUrl(id)}/parts/${part}`;
+}
+
 export function previewUrl(id: string, page: number): string {
 	return `${bookUrl(id)}/preview/${page}`;
 }
@@ -314,6 +320,10 @@ export class Volume<Page> {
 
 	get numPages() {
 		return this.sheets.length;
+	}
+
+	get pagesMapper() {
+		return { pagesNumber: this.numPages };
 	}
 
 	get sections() {

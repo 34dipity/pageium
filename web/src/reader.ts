@@ -1,9 +1,4 @@
-import type {
-	PDFDocumentLoadingTask,
-	PDFDocumentProxy,
-	PDFPageProxy,
-	RenderTask,
-} from "pdfjs-dist";
+import type { PDFPageProxy, RenderTask } from "pdfjs-dist";
 import {
 	type Book,
 	type Position,
@@ -17,11 +12,13 @@ import { backToShelf, type ShelfLocation, type Visit } from "./location";
 import {
 	clearCanvas,
 	coversView,
+	type LoadingBook,
 	pageBacking,
 	pageRaster,
 	paintPage,
 	pdfLoader,
 	type Raster,
+	type ReadingDocument,
 	visibleReadingArea,
 } from "./pdf";
 import type { PagePoint } from "./pdf-destinations";
@@ -118,8 +115,8 @@ export class Reader {
 	);
 	#label = element("span", "page-position");
 	#notice = element("span", "save-notice");
-	#loading: PDFDocumentLoadingTask | null = null;
-	#document: PDFDocumentProxy | null = null;
+	#loading: LoadingBook | null = null;
+	#document: ReadingDocument | null = null;
 	#navigation: BookNavigation | null = null;
 	#slots: PageSlot[] = [];
 	#near = new Set<PageSlot>();
@@ -257,7 +254,7 @@ export class Reader {
 		try {
 			const load = await pdfLoader();
 			if (this.#closed) return;
-			this.#loading = load(this.book.id, this.#askPassword);
+			this.#loading = load(this.book, this.#askPassword);
 			const pdf = await this.#loading.promise;
 			if (this.#closed) return;
 			const start = Math.min(pdf.numPages, this.#resume.number);
@@ -926,7 +923,7 @@ export class Reader {
 	}
 
 	async #renderPage(
-		pdf: PDFDocumentProxy,
+		pdf: ReadingDocument,
 		area: ReadingArea,
 		paint: PagePaint,
 		requested: Raster,

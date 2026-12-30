@@ -58,3 +58,20 @@ test("groups consecutive sheets by source for the contents panel", () => {
 		{ first: 4, last: 4 },
 	]);
 });
+
+test("maps viewer page counts and part URLs to the whole volume", () => {
+	const sheets = [
+		{ part: 2, page: 17, citation: 25 },
+		{ part: 3, page: 1, citation: 26 },
+	];
+	const volume = new catalog.Volume(sheets, () => {
+		throw new Error("Not opened");
+	});
+	assert.equal(volume.pagesMapper?.pagesNumber, 2);
+	assert.equal(
+		catalog.pdfUrl("book", sheets[1]?.part),
+		"./api/books/book/parts/3",
+	);
+	assert.equal(catalog.pdfUrl("book"), "./api/books/book/pdf");
+	assert.throws(() => catalog.pdfUrl("book", 0));
+});
