@@ -48,6 +48,27 @@ test("lists exact spellings before other spellings in the requested book order",
 	);
 });
 
+test("matches historical spellings after exact hits and respects quotes", () => {
+	const library = new LibraryText();
+	library.add("a", ["炭坑のマラリヤ", "炭鉱のマラリア", "炭鉱のマラリヤ"]);
+	const search = (query: string) =>
+		library.search({ query, books: ["a"], offset: 0, limit: 10 }).hits;
+	assert.deepEqual(
+		search("炭鉱のマラリア").map(({ page, match }) => [page, match]),
+		[
+			[2, "炭鉱のマラリア"],
+			[1, "炭坑のマラリヤ"],
+			[3, "炭鉱のマラリヤ"],
+		],
+	);
+	assert.deepEqual(
+		search("炭坑のマラリヤ").map(({ page }) => page),
+		[1, 2, 3],
+	);
+	assert.equal(search("「炭鉱のマラリア」").length, 1);
+	assert.equal(search("炭[鉱坑]").length, 0);
+});
+
 test("finds misread katakana while keeping the spelling on the page", () => {
 	const library = new LibraryText();
 	library.add("a", [

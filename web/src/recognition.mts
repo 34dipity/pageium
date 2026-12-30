@@ -1,15 +1,14 @@
-import { findTerm, type Terms } from "./page-text.mts";
+import { findTerm, fold, type Terms } from "./page-text.mts";
 
 const similar = new Map(
-	Array.from("力口二卜夕工八へ一", (character, index) => [
+	Array.from("力口二卜夕工八一", (character, index) => [
 		character,
-		"カロニトタエハヘー".charAt(index),
+		"カロニトタエハー".charAt(index),
 	]),
 );
 
-const inside = /(?<=[ァ-ヺー])[力口二卜夕工八へ一](?=[ァ-ヺー])/gu;
-const initial =
-	/(?<![\p{Ideographic}ァ-ヺー])[力口二卜夕工八](?=[ァ-ヺー]{2})/gu;
+const lookalikes =
+	/(?!口コミ|力コブ|[一二八](?:キロ|メートル|トン|ヘクタール|ドル|センチ|ミリ|グラム|リットル|パーセント))(?:(?<=[ァ-ヺー])[力口二卜夕工八一](?=[ァ-ヺー])|(?<![\p{Ideographic}ァ-ヺー])[力口二卜夕工八](?=[ァ-ヺー]{2}))/gu;
 
 const doubled = /(?<!。)。。(?!。)|(?<!、)、、(?!、)/gu;
 const missingGlyph =
@@ -19,21 +18,30 @@ function bracketMismatches(text: string): number {
 	const pairs = "「」『』〈〉《》【】〔〕()[]";
 	const expected: string[] = [];
 	let count = 0;
-	for (const mark of text) {
+	for (let offset = 0; offset < text.length; offset++) {
+		const mark = text.charAt(offset);
 		const index = pairs.indexOf(mark);
 		if (index < 0) continue;
+		if (
+			mark === ")" &&
+			expected.at(-1) !== ")" &&
+			(/[0-9]$/u.test(text.charAt(offset - 1)) ||
+				/[「『][a-z]$/u.test(text.slice(Math.max(0, offset - 2), offset)))
+		)
+			continue;
 		if (index % 2 === 0) expected.push(pairs.charAt(index + 1));
 		else if (expected.length && expected.pop() !== mark) count++;
 	}
 	return count;
 }
 
-export function findings(folded: string): Record<string, number> {
+export function findings(text: string): Record<string, number> {
+	const folded = fold(text.replace(/^[^\S\r\n]*□/gmu, "•"));
 	const count = (pattern: RegExp) => folded.match(pattern)?.length ?? 0;
 	return {
 		empty: Number(!folded),
 		doubled: count(doubled),
-		lookalike: count(inside) + count(initial),
+		lookalike: count(lookalikes),
 		unreadable: count(missingGlyph),
 		bracket: bracketMismatches(folded),
 		number: count(/(?<=[0-9])[o〇](?=[0-9])/gu),
@@ -49,8 +57,7 @@ export function checkReading(folded: string): Reading | null {
 	const kana = (letter: string) => similar.get(letter) ?? letter;
 	const removed: number[] = [];
 	const text = folded
-		.replace(inside, kana)
-		.replace(initial, kana)
+		.replace(lookalikes, kana)
 		.replace(doubled, (pair: string, offset: number) => {
 			removed.push(offset - removed.length);
 			return pair.charAt(0);

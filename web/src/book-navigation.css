@@ -94,7 +94,8 @@
 .book-outline li > ul {
 	border-inline-start: 1px solid var(--muted);
 }
-.book-outline a {
+.book-outline a,
+.book-section {
 	display: inline-flex;
 	align-items: center;
 	min-height: 48px;
@@ -104,6 +105,126 @@
 	text-underline-offset: 0.18em;
 }
 
+.book-section {
+	color: CanvasText;
+	background: Canvas;
+	border: 1px solid currentColor;
+	padding-inline: 0.75rem;
+	margin-block: 0.25rem;
+	cursor: pointer;
+	font: inherit;
+	font-size: 1.125rem;
+	line-height: 1.75;
+	text-align: start;
+}
+.book-find:not([hidden]) {
+	max-block-size: calc(100dvh - 3rem);
+	overflow: auto;
+}
+.text-reader {
+	margin-inline: auto;
+	max-inline-size: 42em;
+	min-block-size: 100dvh;
+	padding: clamp(1rem, 4vw, 2rem);
+	background: Canvas;
+	color: CanvasText;
+	font-size: 1.125rem;
+	line-height: 1.75;
+	overflow-wrap: anywhere;
+}
+.text-reader :is(h1, h2) {
+	font-weight: 600;
+	font-size: 1.375rem;
+	margin-block: 1em 0.5em;
+}
+.text-reader h1 {
+	font-size: 1.625rem;
+}
+.text-reader .page-reading {
+	padding: 0;
+}
+.text-reader nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+}
+.text-reader :is(.library-link, button) {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 48px;
+	min-inline-size: 48px;
+	max-inline-size: 100%;
+	padding: 0.5rem 1rem;
+	background: Canvas;
+	color: CanvasText;
+	border: 1px solid currentColor;
+	border-radius: 0.5rem;
+	box-shadow: none;
+	cursor: pointer;
+	font: inherit;
+}
+.text-reader button:disabled {
+	border-style: dashed;
+	color: GrayText;
+	cursor: default;
+}
+.text-reader :is(button:enabled, .library-link):hover,
+.book-section:hover {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.text-reader :is(button:enabled, .library-link):active,
+.book-section:active {
+	background: CanvasText;
+	color: Canvas;
+}
+.book-reading {
+	grid-column: 1 / -1;
+	min-inline-size: 0;
+	max-inline-size: 40em;
+	font-size: 1.125rem;
+	line-height: 1.75;
+	overflow-wrap: anywhere;
+}
+.book-reading[open] {
+	inline-size: min(40em, calc(100vw - 5rem));
+	max-inline-size: 100%;
+}
+.book-reading summary,
+.page-reading a {
+	min-block-size: 48px;
+	padding-block: 0.5rem;
+	cursor: pointer;
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.page-reading {
+	color: CanvasText;
+	background-color: Canvas;
+	padding: 1em;
+	line-height: 1.8;
+	max-inline-size: 40ic;
+	font-size: 1.125rem;
+	overflow-wrap: anywhere;
+}
+.page-reading p {
+	white-space: pre-wrap;
+}
+.page-reading a {
+	display: inline-flex;
+	align-items: center;
+	color: inherit;
+}
+.page-reading details,
+.page-reading a {
+	margin-block-start: 1em;
+}
+.page-reading mark {
+	color: Canvas;
+	background-color: CanvasText;
+	font-weight: 600;
+	scroll-margin: 2em;
+}
 @media (max-width: 30rem) {
 	.book-find:not([hidden]) {
 		grid-template-columns: 1fr 1fr auto;

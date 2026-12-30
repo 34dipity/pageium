@@ -1,4 +1,5 @@
-import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
+import { type PDFDocumentProxy, type PDFPageProxy, version } from "pdfjs-dist";
+import { bookText, ReadingRequest, readPage, Volume } from "./api";
 import type { BookFind, FindAction } from "./book-find";
 import { element, icon } from "./dom";
 import { PageContent } from "./page-content";
@@ -8,6 +9,7 @@ import {
 	type PagePoint,
 	resolveDestination,
 } from "./pdf-destinations";
+import { pageReading } from "./transcript";
 import "./book-navigation.css";
 
 type Outline = NonNullable<Awaited<ReturnType<PDFDocumentProxy["getOutline"]>>>;
@@ -40,11 +42,17 @@ export class BookNavigation {
 	readonly #previous = action("Previous match", "↑");
 	readonly #next = action("Next match", "↓");
 	readonly #status = element("span");
+	readonly #request = new ReadingRequest();
+	readonly #reading = element("details", "book-reading");
+	readonly #label = element("summary");
+	readonly #body = element("div");
 	readonly #pageNotice = element("span");
 	readonly #contents = element("nav", "book-contents");
 	readonly #outline = element("div", "book-outline");
 	readonly #linkNotice = element("div", "book-link-notice");
 	readonly #pages = new Map<number, PageContent>();
+	readonly #abort = new AbortController();
+	readonly #source: ReturnType<typeof bookText>;
 	#find: BookFind | null = null;
 	#query = "";
 	#composing = false;
@@ -56,7 +64,7 @@ export class BookNavigation {
 	#closed = false;
 
 	constructor(
-		readonly pdf: PDFDocumentProxy,
+		readonly pdf: PDFDocumentProxy | Volume<PDFPageProxy>,
 		readonly bookId: string,
 		readonly currentPage: () => number,
 		readonly goTo: (
@@ -67,6 +75,12 @@ export class BookNavigation {
 		readonly hideHeader: () => void,
 		readonly focusPage: () => void,
 	) {
+		this.#source = bookText(
+			bookId,
+			pdf instanceof Volume ? pdf.sheets.map((s) => s.citation) : pdf.numPages,
+			version,
+			this.#abort.signal,
+		);
 		this.#input.type = "search";
 		this.#input.setAttribute("aria-label", "Find in book");
 		this.#input.placeholder = "Find in book";
@@ -112,6 +126,8 @@ export class BookNavigation {
 		this.#contents.setAttribute("aria-label", "Contents");
 		const heading = element("h2", undefined, "Contents");
 		this.#contents.tabIndex = -1;
+		this.#reading.append(this.#label, this.#body);
+		this.#reading.addEventListener("toggle", () => this.#refresh());
 		this.#contents.append(heading, this.#closeButton(), this.#outline);
 		this.#linkNotice.setAttribute("role", "status");
 		for (const [button, panel] of [
@@ -142,6 +158,7 @@ export class BookNavigation {
 		this.hideHeader();
 		panel.hidden = false;
 		if (panel === this.#findPanel) {
+			this.#findPanel.append(this.#reading);
 			this.#findButton.setAttribute("aria-expanded", "true");
 			this.#input.focus({ preventScroll: true });
 			this.#input.select();
@@ -150,6 +167,8 @@ export class BookNavigation {
 		} else {
 			this.#contentsButton.setAttribute("aria-expanded", "true");
 			this.#contents.focus({ preventScroll: true });
+			this.#outline.before(this.#reading);
+			this.#refresh();
 			void this.#loadOutline();
 		}
 	}
@@ -158,6 +177,8 @@ export class BookNavigation {
 		if (!this.#findPanel.hidden) this.#find?.hide();
 		this.#searchRequest++;
 		this.#destinationRequest++;
+		this.#reading.open = false;
+		this.#request.close();
 		this.#revealPage = 0;
 		this.#composing = false;
 		this.#linkNotice.textContent = "";
@@ -199,6 +220,7 @@ export class BookNavigation {
 	}
 
 	cite(text: string): void {
+		this.#findPanel.append(this.#reading);
 		this.#input.value = text;
 		this.#findPanel.hidden = false;
 		this.#findButton.setAttribute("aria-expanded", "true");
@@ -222,11 +244,14 @@ export class BookNavigation {
 		if (action !== "resume") this.#status.textContent = "Searching…";
 		try {
 			if (!this.#find) {
-				const { BookFind } = await import("./book-find");
+				const [{ BookFind }, text] = await Promise.all([
+					import("./book-find"),
+					this.#source(),
+				]);
 				if (this.#searchRequest !== request) return;
 				this.#find = new BookFind(
 					this.pdf,
-					this.bookId,
+					text,
 					this.currentPage,
 					(number) => {
 						if (this.#findPanel.hidden || !this.#query) return;
@@ -285,14 +310,70 @@ export class BookNavigation {
 				y: (match.top - paper.top) / paper.height,
 			});
 		}
-		const notice = this.#pages.get(this.currentPage())?.textNotice ?? "";
+		const page = this.currentPage();
+		const label = `Page text · ${page}`;
+		if (this.#label.textContent !== label) this.#label.textContent = label;
+		if (this.#reading.open) void this.#read(page);
+		else this.#request.close();
+		const notice = this.#find?.text?.pages[page - 1]?.trim()
+			? ""
+			: (this.#pages.get(page)?.textNotice ?? "");
 		if (this.#pageNotice.textContent !== notice)
 			this.#pageNotice.textContent = notice;
+	}
+
+	async #read(page: number) {
+		const find = this.#findPanel.hidden ? null : this.#find;
+		const selection = find?.selection(page);
+		const match = find && selection ? { ...selection, text: find.text } : null;
+		const signal = this.#request.begin(page, match);
+		if (!signal) return;
+		const status = element("span");
+		status.setAttribute("role", "status");
+		this.#body.replaceChildren(status);
+		status.textContent = "Loading page text…";
+		try {
+			const result = await readPage(
+				page,
+				this.#source,
+				async () => {
+					const pdfPage = await this.pdf.getPage(page);
+					return (await pdfPage.getTextContent({ disableNormalization: true }))
+						.items;
+				},
+				signal,
+				match,
+			);
+			if (signal.aborted) return;
+			this.#body.replaceChildren(pageReading(result));
+			this.#body.querySelector("mark")?.scrollIntoView({ block: "nearest" });
+		} catch {
+			if (!signal.aborted)
+				status.textContent = "Text unavailable. Reopen page text to retry.";
+		}
 	}
 
 	async #loadOutline(): Promise<void> {
 		if (this.#outlineLoaded) return;
 		this.#outlineLoaded = true;
+		if (this.pdf instanceof Volume) {
+			const list = element("ul");
+			for (const { first, last } of this.pdf.sections) {
+				const row = element("li");
+				const label =
+					first === last ? `Page ${first}` : `Pages ${first}–${last}`;
+				const button = element("button", "book-section", label);
+				button.type = "button";
+				button.addEventListener("click", () => {
+					this.#dismiss();
+					this.goTo(first);
+				});
+				row.append(button);
+				list.append(row);
+			}
+			this.#outline.replaceChildren(list);
+			return;
+		}
 		this.#outline.textContent = "Loading contents…";
 		try {
 			const items = await this.pdf.getOutline();
@@ -322,6 +403,7 @@ export class BookNavigation {
 	#follow = async (dest: Destination): Promise<void> => {
 		const request = ++this.#destinationRequest;
 		try {
+			if (this.pdf instanceof Volume) throw new Error("File-local link");
 			const { page, point } = await resolveDestination(this.pdf, dest);
 			if (request !== this.#destinationRequest) return;
 			this.#dismiss();
@@ -334,6 +416,7 @@ export class BookNavigation {
 
 	close(): void {
 		this.#closed = true;
+		this.#abort.abort();
 		this.#hide();
 		this.#find?.close();
 		this.#find = null;

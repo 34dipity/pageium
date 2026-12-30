@@ -240,6 +240,20 @@ h1:focus {
 }
 
 .shelf-more,
+.shelf-catalog {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-block-size: 48px;
+	color: inherit;
+	font-size: 1.125rem;
+	text-decoration: none;
+}
+
+.shelf-catalog span:last-child {
+	text-decoration: underline;
+}
+
 .shelf-rescan {
 	display: inline-flex;
 	align-items: center;

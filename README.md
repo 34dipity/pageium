@@ -32,6 +32,53 @@ It leaves the PDF, the extracted text, and your reading position intact.
 An image without text needs optical character recognition before you can search it.
 See [how to inspect the page checks](docs/verification.md#check-a-prepared-library).
 
+## Compare a reading with a scan
+
+Open **Page text** in **Contents** or **Find in book** to read a page alongside the scan.
+Open **Imported text** on a corrected page to compare the readings.
+The PDF keeps its original text layer.
+
+Back up the prepared state and work on a private copy before publishing corrections.
+Supply a JSON array on standard input with one object per page.
+Use the 64-character book identifier from the reader URL for `book` and a page number starting at 1 for `page`.
+Set `before` to the lowercase SHA-256 digest of the current page text in UTF-8, including whitespace.
+Set `text` to the complete replacement.
+A duplicate page, stale digest, or missing book cancels the entire batch.
+
+```sh
+mise x -- node web/src/review.mts .local/prepared/book-text.sqlite3 < readings.json
+mise x -- node web/src/embed-library.mts .local/prepared/book-text.sqlite3 --check-only
+mise x -- cargo run --locked -- --books /path/to/books --state .local/prepared --prepare only
+```
+
+The second command refreshes recognition checks.
+The last command prepares the search index for the revised pages.
+To undo a correction, submit the first reading from `originals` with the digest of the current reading.
+Keep a copy of the batch and database before replacing a PDF or changing extractors.
+
+## Connect a catalog
+
+Serve `web/dist` from a directory URL ending in a slash.
+Pageium resolves assets and requests relative to that directory.
+The [client](web/src/api.ts) defines the response types and validation rules.
+Check permissions on the server for every request, including byte ranges, previews, page records, and search results.
+
+Return `managed: true` from `GET api/library` to replace scanning with a **Catalog** link to `catalog`.
+The link carries the search phrase and selected collection as `q` and `series`.
+Return a book with an ordered `sheets` array from `GET api/books/{id}`.
+Each sheet identifies a PDF `part`, a `page` within that file, and a unique `citation` for the page record.
+Number pages from 1 throughout the API.
+
+Serve PDF ranges at `api/books/{id}/parts/{part}` and the cover at `api/books/{id}/preview/1`.
+Return JSON from `api/books/{id}/text` with aligned `pages` and `citations` arrays and optional `originals` keyed by volume page number.
+Link each citation to `pages/{citation}`.
+Check the volume page, total, and citation on every `PUT api/books/{id}/progress`.
+For readers with access to the text alone, return `text_only: true`, omit `sheets`, set `progress` to `null`, and deny file and position requests.
+
+Return matches from `api/library/passages`.
+A host can include `suggest` on a miss to pass the authorized scope to `related(query, scope, signal)` in `reader-assets/search.js`.
+The reader validates the returned matches before displaying them.
+
 ## License
 
 Licensed under the [Apache License, Version 2.0](LICENSE-APACHE) or the [Massachusetts Institute of Technology (MIT) license](LICENSE-MIT), at your option.

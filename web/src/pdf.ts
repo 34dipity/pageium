@@ -1,34 +1,46 @@
-import type {
-	PDFDocumentLoadingTask,
-	PDFPageProxy,
-	RenderTask,
-} from "pdfjs-dist";
+import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.mjs?url";
-import { bookUrl } from "./api";
+import { type Book, pdfUrl, Volume } from "./api";
+
+export type ReadingDocument = PDFDocumentProxy | Volume<PDFPageProxy>;
+export interface LoadingBook {
+	promise: Promise<ReadingDocument>;
+	destroy(): Promise<void>;
+}
 
 export async function pdfLoader(): Promise<
 	(
-		id: string,
+		book: Book,
 		ask: (submit: (password: string) => void, incorrect: boolean) => void,
-	) => PDFDocumentLoadingTask
+	) => LoadingBook
 > {
 	const { getDocument, GlobalWorkerOptions, PasswordResponses } = await import(
 		"pdfjs-dist"
 	);
 	GlobalWorkerOptions.workerSrc = workerUrl;
-	return (id, ask) => {
-		const task = getDocument({
-			url: `${bookUrl(id)}/pdf`,
-			cMapUrl: "/pdfjs/cmaps/",
-			iccUrl: "/pdfjs/iccs/",
-			standardFontDataUrl: "/pdfjs/standard_fonts/",
-			wasmUrl: "/pdfjs/wasm/",
-			disableAutoFetch: true,
-			disableStream: true,
-		});
-		task.onPassword = (submit: (password: string) => void, reason: number) =>
-			ask(submit, reason === PasswordResponses.INCORRECT_PASSWORD);
-		return task;
+	const assets = (name: string) =>
+		new URL(`pdfjs/${name}/`, document.baseURI).href;
+	return (book, ask) => {
+		const open = (part?: number) => {
+			const task = getDocument({
+				url: pdfUrl(book.id, part),
+				cMapUrl: assets("cmaps"),
+				iccUrl: assets("iccs"),
+				standardFontDataUrl: assets("standard_fonts"),
+				wasmUrl: assets("wasm"),
+				disableAutoFetch: true,
+				disableStream: true,
+			});
+			task.onPassword = (submit: (password: string) => void, reason: number) =>
+				ask(submit, reason === PasswordResponses.INCORRECT_PASSWORD);
+			return task;
+		};
+		if (!book.sheets) return open();
+		const volume = new Volume<PDFPageProxy>(book.sheets, open);
+		return {
+			promise: Promise.resolve(volume),
+			destroy: () => volume.destroy(),
+		};
 	};
 }
 

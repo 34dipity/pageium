@@ -1,6 +1,8 @@
 import {
 	type Book,
+	canPreview,
 	type FolderLink,
+	folderLabel,
 	type Position,
 	positionLabel,
 } from "./api";
@@ -145,18 +147,12 @@ export class ShelfGrid {
 			cover.setAttribute("aria-hidden", "true");
 			cover.append(icon("book"));
 			card.append(cover, element("span", "book-title", book.title));
-			if (
-				location.query.trim() &&
-				(book.folder_id !== location.folder || book.duplicate_title)
-			) {
-				card.append(
-					element("span", "book-meta", book.folder || "Books folder"),
-				);
-			}
+			const label = folderLabel(book, location);
+			if (label) card.append(element("span", "book-meta", label));
 			this.#progress(card, book);
 			item.append(card);
 			list.append(item);
-			this.#covers.watch(cover, book.id);
+			if (canPreview(book, 1)) this.#covers.watch(cover, book.id);
 		}
 		batch.mounted = true;
 		batch.host.style.blockSize = "";
