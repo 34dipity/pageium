@@ -172,6 +172,15 @@ Run `find_passages` with two known words and confirm their offsets with `read_pa
 Compare the number of sentences with the number of distinct matching pages.
 Check a failed request for the stage of failure and the absence of private details.
 
+For [search by meaning](analysis.md#find-a-passage-by-meaning), prepare two books and remove one from the test catalog.
+Change one page in the remaining book.
+Check that the removed book has no hits and that the changed page counts as unindexed.
+Rebuild with the previous file and check the counts of reused and newly embedded pages.
+Try a paraphrase and an unrelated question.
+Compare the returned passages with a word search and inspect the source at each cited offset.
+A passage can score highly when it shares the topic but gives a different answer.
+Use a damaged copy of the index or model to verify the error message without exposing file paths.
+
 ## Check a prepared library
 
 Preparation records possible recognition errors by book and page.
