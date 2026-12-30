@@ -380,3 +380,26 @@ test("uses the host ranking for empty searches and rejects stale suggestions", a
 	assert.equal(exact.related, false);
 	assert.equal(calls, 1);
 });
+
+test("distinguishes matching book titles by collection before a search", async () => {
+	const { folderLabel } = await import("../src/api.ts");
+	assert.equal(typeof folderLabel, "function");
+	const scope = { folder: "", query: "" };
+	const book = {
+		folder_id: "a".repeat(64),
+		folder: "Archive",
+		duplicate_title: true,
+	};
+	assert.equal(folderLabel(book, scope), "Archive");
+	assert.equal(
+		folderLabel({ ...book, folder: "", folder_id: "" }, scope),
+		"Books folder",
+	);
+	const unique = { ...book, duplicate_title: false };
+	assert.equal(folderLabel(unique, scope), null);
+	assert.equal(folderLabel(unique, { ...scope, query: "Letters" }), "Archive");
+	assert.equal(
+		folderLabel(unique, { folder: book.folder_id, query: "Letters" }),
+		null,
+	);
+});

@@ -91,7 +91,7 @@ test("reads a shared page without requesting scans or writing progress", async (
 			folder: "Archive",
 			folder_id: "a".repeat(64),
 			progress: null,
-			duplicate_title: false,
+			duplicate_title: true,
 			text_only: true,
 		};
 		const extra: string[] = [];
@@ -132,7 +132,7 @@ test("reads a shared page without requesting scans or writing progress", async (
 			"href",
 			"./catalog",
 		);
-		await page.getByRole("link", { name: "Letters" }).click();
+		await page.getByRole("link", { name: "Letters Archive" }).click();
 		await page.getByRole("button", { name: "Next" }).click();
 		await expect(
 			page.getByRole("heading", { name: "Page 2 of 2" }),

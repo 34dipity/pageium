@@ -552,6 +552,18 @@ export async function savePosition(
 	}
 }
 
+export function folderLabel(
+	book: Pick<Book, "folder_id" | "folder" | "duplicate_title">,
+	location: ShelfLocation,
+): string | null {
+	if (
+		book.duplicate_title ||
+		(location.query.trim() && book.folder_id !== location.folder)
+	)
+		return book.folder || "Books folder";
+	return null;
+}
+
 export function positionLabel({ page, total }: Position): string {
 	return `Page ${page} of ${total}`;
 }
