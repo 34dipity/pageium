@@ -1,5 +1,6 @@
 import type { Page } from "./corpus.mts";
 import { analyze, type Word, withDictionary } from "./morphology.mts";
+import { openWords } from "./open-words.mts";
 import { AnalysisError } from "./problems.mts";
 import { dictionary } from "./word-identity.mts";
 
@@ -14,18 +15,35 @@ export function scan(
 		unknown = 0,
 		oversized = 0;
 	for (const p of pages) checkSize(p.text);
-	withDictionary((t) => {
-		for (const p of pages) {
-			const words = analyze(t, p.text);
-			tokens += words.length;
-			for (const w of words) {
-				if (w.unknown) unknown++;
-				if (w.surface.length > 120) oversized++;
+	let reused = 0;
+	const saved = pages.length
+		? openWords(process.env.PAGEIUM_ANALYSIS_WORDS)
+		: undefined;
+	try {
+		withDictionary((t) => {
+			for (const p of pages) {
+				const hit = saved?.get(p.text);
+				if (hit) reused++;
+				const words = hit ?? analyze(t, p.text);
+				tokens += words.length;
+				for (const w of words) {
+					if (w.unknown) unknown++;
+					if (w.surface.length > 120) oversized++;
+				}
+				visit(p, words);
 			}
-			visit(p, words);
-		}
-	});
-	return { ...dictionary, tokens, unknown, oversized };
+		});
+	} finally {
+		saved?.close();
+	}
+	return {
+		...dictionary,
+		tokens,
+		unknown,
+		oversized,
+		reused,
+		analyzed: pages.length - reused,
+	};
 }
 export function display(w: Word) {
 	return { ...w, surface: w.surface.length > 120 ? null : w.surface };
