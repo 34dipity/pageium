@@ -16,7 +16,10 @@ const missingGlyph =
 
 const mixedNumber = /(?<=[0-9])[o〇](?=[0-9])/gu;
 const visible = (text: string) => fold(text.replace(/^[^\S\r\n]*□/gmu, "•"));
-function bracketMismatches(text: string) {
+function bracketMismatches(input: string) {
+	const text = input.replace(/「[^「」]{1,240}」/gu, (quote) =>
+		/[a-z_$]\w*\.\w+\(/u.test(quote) ? quote.replace(/[()]/gu, " ") : quote,
+	);
 	let first: number | undefined;
 	const pairs = "「」『』〈〉《》【】〔〕()[]";
 	const expected: string[] = [];

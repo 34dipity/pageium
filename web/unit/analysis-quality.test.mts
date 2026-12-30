@@ -46,3 +46,16 @@ test("locates normalized recognition findings in the original page text", async 
 		assert.equal(items[0]?.end, text.lastIndexOf(match) + match.length);
 	}
 });
+
+test("ignores partial method calls in quotations while preserving surrounding errors", async () => {
+	const { quality } = await import("../src/analysis/quality.mts");
+	const body = "「app.show（...」と「bar.click('x',fn() {」";
+	const pages = [body, `${body}。「引用（途中」`, `${body}。「本】`].map(
+		(text, page) => ({ text, page, book: "a", url: "p" }),
+	);
+	const found = quality(pages, "bracket", 0, 5);
+	assert.equal(found.total, 2);
+	assert.equal(found.items[0]?.match, "」");
+	assert.equal(found.items[0]?.start, pages[1]?.text.lastIndexOf("」"));
+	assert.equal(found.items[1]?.match, "】");
+});
