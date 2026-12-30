@@ -351,6 +351,38 @@ export function transcript(
 	};
 }
 
+export async function readPage(
+	page: number,
+	load: () => Promise<PageText | null>,
+	fromPDF: () => Promise<unknown[]>,
+	signal: AbortSignal,
+	match: Match | null = null,
+) {
+	const text = await load();
+	signal.throwIfAborted();
+	if (text) {
+		const reading = transcript(text, page, match);
+		if (!reading) throw new Error("Missing page");
+		return reading;
+	}
+	const items = await fromPDF();
+	signal.throwIfAborted();
+	const before = items
+		.map((item) =>
+			isObject(item) && typeof item.str === "string"
+				? item.str + (item.hasEOL ? "\n" : "")
+				: "",
+		)
+		.join("");
+	return {
+		before,
+		match: "",
+		after: "",
+		original: undefined,
+		citation: undefined,
+	};
+}
+
 export function sourceMatch(
 	text: PageText | null,
 	page: number,

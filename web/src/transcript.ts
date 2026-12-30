@@ -1,6 +1,5 @@
-import { type PageText, transcript } from "./api";
+import type { transcript } from "./api";
 import { element } from "./dom";
-import type { TextMatch } from "./page-content";
 
 function paragraph(text: string) {
 	const p = element("p", undefined, text);
@@ -9,15 +8,9 @@ function paragraph(text: string) {
 	return p;
 }
 
-export function pageReading(
-	text: PageText,
-	page: number,
-	match: TextMatch | null,
-) {
+export function pageReading(line: NonNullable<ReturnType<typeof transcript>>) {
 	const section = element("div", "page-reading");
-	const line = transcript(text, page, match);
-	if (!line) return section;
-	const p = paragraph(text.pages[page - 1] ?? "");
+	const p = paragraph(line.before + line.match + line.after);
 	if (line.match)
 		p.replaceChildren(
 			line.before,

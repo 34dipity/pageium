@@ -210,3 +210,29 @@ test("shows matches and their original readings across printed lines", async () 
 	assert.equal(api.transcript(data, 2, null), null);
 	assert.equal(api.transcript(data, 1, null)?.before, data.pages[0]);
 });
+
+test("loads a single page on demand and ignores a closed reading", async () => {
+	const api = await import("../src/api.ts");
+	assert.equal(typeof api.readPage, "function");
+	let calls = 0;
+	const fromPDF = async () => {
+		calls++;
+		return [
+			{ str: "A", hasEOL: true },
+			{ type: "beginMarkedContent" },
+			{ str: "B" },
+		];
+	};
+	const c = new AbortController();
+	const book = { pages: ["one", "two"] };
+	const prepared = await api.readPage(2, async () => book, fromPDF, c.signal);
+	assert.equal(prepared.before, "two");
+	assert.equal(calls, 0);
+	const local = await api.readPage(2, async () => null, fromPDF, c.signal);
+	assert.equal(local.before, "A\nB");
+	await assert.rejects(api.readPage(3, async () => book, fromPDF, c.signal));
+	const loading = api.readPage(1, async () => null, fromPDF, c.signal);
+	c.abort();
+	await assert.rejects(loading);
+	assert.equal(calls, 1);
+});
