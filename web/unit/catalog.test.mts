@@ -256,3 +256,26 @@ test("prevents a late transcript from replacing the current page or match", asyn
 	assert.ok(other.aborted);
 	assert.ok(requests.begin(3, { start: 4, length: 1 }));
 });
+
+test("opens a shared passage under its citation without a document request", async (t) => {
+	const api = await import("../src/api.ts");
+	assert.equal(typeof api.openTranscript, "function");
+	const paths: string[] = [];
+	const id = "b".repeat(64);
+	t.mock.method(globalThis, "fetch", async (url: string) => {
+		paths.push(url);
+		return Response.json({
+			pages: ["one", "second\nline"],
+			citations: [94, 97],
+		});
+	});
+	const signal = new AbortController().signal;
+	const read = await api.openTranscript(id, signal);
+	assert.equal(read.total, 2);
+	const line = read.page(2, "second\nline");
+	assert.equal(line?.match, "second\nline");
+	assert.equal(line?.citation, 97);
+	assert.equal(read.page(1, "two")?.before, "one");
+	assert.equal(read.page(3, ""), null);
+	assert.deepEqual(paths, [`./api/books/${id}/text`]);
+});

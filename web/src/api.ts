@@ -351,6 +351,25 @@ export function transcript(
 	};
 }
 
+export async function openTranscript(id: string, signal: AbortSignal) {
+	const text = await getPageText(id, undefined, "", signal);
+	if (!text?.citations) throw new Error("Book text unavailable");
+	return {
+		total: text.pages.length,
+		page(page: number, find: string) {
+			const query = find.replaceAll("\n", "");
+			const start = query
+				? (text.pages[page - 1]?.replaceAll("\n", "").indexOf(query) ?? -1)
+				: -1;
+			return transcript(
+				text,
+				page,
+				start < 0 ? null : { start, length: query.length },
+			);
+		},
+	};
+}
+
 export class ReadingRequest {
 	#key = "";
 	#controller: AbortController | undefined;

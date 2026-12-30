@@ -57,7 +57,7 @@ class App {
 			this.#shelf.pause();
 			this.#lastBook = key;
 			this.#showReaderMessage(
-				"Opening PDF",
+				"Opening book",
 				"Loading the document.",
 				"scan",
 				location,
@@ -101,12 +101,14 @@ class App {
 				...lookup.book,
 				progress: pending?.position ?? lookup.book.progress,
 			};
-			const reader = new Reader(
-				book,
-				location ?? { folder: book.folder_id, query: "" },
-				pending?.saved,
-				visit,
-			);
+			const shelf = location ?? { folder: book.folder_id, query: "" };
+			if (book.text_only) {
+				const { showText } = await import("./text-reader");
+				if (!signal.aborted)
+					await showText(this.root, book, shelf, signal, visit);
+				return;
+			}
+			const reader = new Reader(book, shelf, pending?.saved, visit);
 			this.#reader = reader;
 			document.title = `${book.title} · Pageium`;
 			this.root.replaceChildren(reader.view);
