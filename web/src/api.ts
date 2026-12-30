@@ -385,11 +385,16 @@ export function transcript(
 	};
 }
 
-export async function openTranscript(id: string, signal: AbortSignal) {
+export async function openTranscript(
+	id: string,
+	signal: AbortSignal,
+	requested = 1,
+) {
 	const text = await getPageText(id, undefined, "", signal);
 	if (!text?.citations) throw new Error("Book text unavailable");
 	return {
 		total: text.pages.length,
+		first: Math.max(1, Math.min(requested, text.pages.length)),
 		page(page: number, find: string) {
 			const query = find.replaceAll("\n", "");
 			const start = query

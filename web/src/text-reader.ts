@@ -16,7 +16,7 @@ export async function showText(
 	signal: AbortSignal,
 	visit?: Visit,
 ) {
-	const reading = await openTranscript(book.id, signal);
+	const reading = await openTranscript(book.id, signal, visit?.page);
 	if (signal.aborted) return;
 	const main = element("main", "text-reader");
 	const title = element("h1", undefined, book.title);
@@ -46,5 +46,5 @@ export async function showText(
 	}
 	document.title = `${book.title} · Pageium`;
 	root.replaceChildren(main);
-	show(visit?.page ?? 1, visit?.find);
+	show(reading.first, visit?.find);
 }

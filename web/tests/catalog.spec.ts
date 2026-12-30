@@ -143,6 +143,8 @@ test("reads a shared page without requesting scans or writing progress", async (
 		await expect(
 			page.getByRole("link", { name: "Page record" }),
 		).toHaveAttribute("href", "./pages/22");
+		await page.goto(`${url}/#book=${id}&folder=&page=3`);
+		await expect(page).toHaveURL(/page=2$/);
 		await page.reload();
 		await expect(
 			page.getByRole("heading", { name: "Page 2 of 2" }),

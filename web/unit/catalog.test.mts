@@ -445,3 +445,21 @@ test("keeps a search selection with the text that supplied the offsets", async (
 	assert.equal((await readPage(1, load, pdf, signal)).before, "Xcat");
 	assert.equal(fetches, 1);
 });
+
+test("bounds shared book links to the current visible page count", async (t) => {
+	const { openTranscript } = await import("../src/api.ts");
+	const signal = new AbortController().signal;
+	t.mock.method(globalThis, "fetch", async () =>
+		Response.json({ pages: ["A", "B"], citations: [7, 8] }),
+	);
+	for (const [request, want] of [
+		[3, 2],
+		[2, 2],
+		[1, 1],
+		[0, 1],
+	] as const) {
+		const reading = await openTranscript("a".repeat(64), signal, request);
+		assert.equal(reading.first, want);
+		assert.equal(reading.page(reading.first, "")?.citation, 6 + want);
+	}
+});
