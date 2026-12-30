@@ -42,7 +42,9 @@ export function readTerms(query: string): Terms | null {
 	if (phrase !== undefined) return { exact, spellings: null };
 	const pattern = exact
 		.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")
-		.replace(katakanaWord, "$1ー?");
+		.replace(katakanaWord, "$1ー?")
+		.replace(/炭[鉱坑]/gu, "炭[鉱坑]")
+		.replace(/マラリ[アヤ]/gu, "マラリ[アヤ]");
 	return { exact, spellings: new RegExp(pattern) };
 }
 
