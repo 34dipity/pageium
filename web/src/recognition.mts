@@ -14,7 +14,13 @@ const doubled = /(?<!。)。。(?!。)|(?<!、)、、(?!、)/gu;
 const missingGlyph =
 	/[〓\ufffd]|(?<=[\p{Ideographic}ぁ-ゖァ-ヺー]{3})□(?=[\p{Ideographic}ぁ-ゖァ-ヺー]{3})/gu;
 
-function bracketMismatches(text: string): number {
+const mixedNumber = /(?<=[0-9])[o〇](?=[0-9])/gu;
+const visible = (text: string) => fold(text.replace(/^[^\S\r\n]*□/gmu, "•"));
+function bracketMismatches(input: string) {
+	const text = input.replace(/「[^「」]{1,240}」/gu, (quote) =>
+		/[a-z_$]\w*\.\w+\(/u.test(quote) ? quote.replace(/[()]/gu, " ") : quote,
+	);
+	let first: number | undefined;
 	const pairs = "「」『』〈〉《》【】〔〕()[]";
 	const expected: string[] = [];
 	let count = 0;
@@ -30,21 +36,41 @@ function bracketMismatches(text: string): number {
 		)
 			continue;
 		if (index % 2 === 0) expected.push(pairs.charAt(index + 1));
-		else if (expected.length && expected.pop() !== mark) count++;
+		else if (expected.length && expected.pop() !== mark) {
+			first ??= offset;
+			count++;
+		}
 	}
-	return count;
+	return { first, count };
+}
+
+export function firstFinding(text: string, kind: string) {
+	const folded = visible(text);
+	if (kind === "bracket") {
+		const start = bracketMismatches(folded).first;
+		return start === undefined ? null : { start, end: start + 1 };
+	}
+	const patterns: Record<string, RegExp> = {
+		number: mixedNumber,
+		unreadable: missingGlyph,
+		lookalike: lookalikes,
+		doubled,
+	};
+	const pattern = patterns[kind];
+	const hit = pattern ? folded.matchAll(pattern).next().value : null;
+	return hit ? { start: hit.index, end: hit.index + hit[0].length } : null;
 }
 
 export function findings(text: string): Record<string, number> {
-	const folded = fold(text.replace(/^[^\S\r\n]*□/gmu, "•"));
+	const folded = visible(text);
 	const count = (pattern: RegExp) => folded.match(pattern)?.length ?? 0;
 	return {
 		empty: Number(!folded),
 		doubled: count(doubled),
 		lookalike: count(lookalikes),
 		unreadable: count(missingGlyph),
-		bracket: bracketMismatches(folded),
-		number: count(/(?<=[0-9])[o〇](?=[0-9])/gu),
+		bracket: bracketMismatches(folded).count,
+		number: count(mixedNumber),
 	};
 }
 

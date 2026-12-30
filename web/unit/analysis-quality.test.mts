@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+test("identifies hidden controls without marking ordinary line breaks or guessing a replacement", async () => {
+	const api = await import("../src/analysis/quality.mts").catch(() => null);
+	assert(api);
+	const pages = [
+		"例\n二\r\n三\t四",
+		"先\0次\u0003",
+		"本文。。",
+		"",
+		"末\u202e尾",
+	].map((text, i) => ({ book: "a", url: "page", page: i + 1, text }));
+	const report = api.quality(pages, undefined, 0, 2);
+	assert.equal(report.total, 4);
+	assert.equal(report.counts.control, 2);
+	assert.equal(report.counts.direction, 1);
+	assert.equal(report.counts.empty, 1);
+	assert.equal(report.counts.doubled, 1);
+	assert.equal(report.next, 2);
+	const controls = api.quality(pages, "control", 0, 10);
+	assert.equal(controls.total, 1);
+	assert.equal(controls.items[0]?.page, 2);
+	assert.equal(controls.items[0]?.start, 1);
+	assert.equal(controls.items[0]?.match, "\0");
+	assert(!("replacement" in (controls.items[0] ?? {})));
+});
+
+test("locates normalized recognition findings in the original page text", async () => {
+	const { quality } = await import("../src/analysis/quality.mts");
+	for (const [kind, text, match] of [
+		["bracket", "𠮷「資料】", "】"],
+		["doubled", "朝、\n 、昼", "、\n 、"],
+		["unreadable", "□ 見出し\n東京の□はどこ", "□"],
+		["lookalike", "あが\nア口マ", "口"],
+		["number", "㍍ ２ Ｏ ３", "Ｏ"],
+	] as const) {
+		const { items } = quality(
+			[{ book: "a", url: "page", page: 1, text }],
+			kind,
+			0,
+			1,
+		);
+		assert.equal(items[0]?.match, match);
+		assert.equal(items[0]?.start, text.lastIndexOf(match));
+		assert.equal(items[0]?.end, text.lastIndexOf(match) + match.length);
+	}
+});
+
+test("ignores partial method calls in quotations while preserving surrounding errors", async () => {
+	const { quality } = await import("../src/analysis/quality.mts");
+	const body = "「app.show（...」と「bar.click('x',fn() {」";
+	const pages = [body, `${body}。「引用（途中」`, `${body}。「本】`].map(
+		(text, page) => ({ text, page, book: "a", url: "p" }),
+	);
+	const found = quality(pages, "bracket", 0, 5);
+	assert.equal(found.total, 2);
+	assert.equal(found.items[0]?.match, "」");
+	assert.equal(found.items[0]?.start, pages[1]?.text.lastIndexOf("」"));
+	assert.equal(found.items[1]?.match, "】");
+});
+
+test("maps composed syllables and expanded marks back to whole source clusters", async () => {
+	const { quality } = await import("../src/analysis/quality.mts");
+	const { matches, phrase } = await import("../src/analysis/matches.mts");
+	const text = "𠮷 \u3131\u314f㍍\n、、次";
+	const page = { text, page: 1, book: "a", url: "p" };
+	const expected = { start: text.indexOf("、"), end: text.indexOf("次") };
+	const [first] = quality([page], "doubled", 0, 1).items;
+	assert.equal(first?.match, "、、");
+	assert.equal(first?.start, expected.start);
+	const hit = (q: string) => Array.from(matches(text, phrase(q, "normalized")));
+	assert.deepEqual(hit("、、"), [expected]);
+	assert.deepEqual(hit("\uac00"), [{ start: 3, end: 5 }]);
+	assert.deepEqual(hit("メートル"), [{ start: 5, end: 6 }]);
+	assert.deepEqual(hit("メー"), []);
+	assert.deepEqual(Array.from(matches(text, phrase("\u3131", "verbatim"))), [
+		{ start: 3, end: 4 },
+	]);
+});

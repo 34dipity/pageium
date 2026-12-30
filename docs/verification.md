@@ -145,6 +145,21 @@ The mutation campaign runs the Rust test suite on each server mutation.
 The report separates mutations that tests catch from compiler rejections and inconclusive runs.
 [Cargo Mutants](https://mutants.rs/)
 
+## Verify a local analysis
+
+The command tests start a loopback library and run the [analysis tools](analysis.md) in a separate process.
+The library serves compressed pages and a volume with page records.
+The second request withdraws access to one book.
+The test checks the cited matches and the exact sequence of read requests.
+Other tests cover invalid replies, input limits, cancellations, and original readings.
+
+For a local comparison, select a phrase with complete graphemes and run `concordance` in `verbatim` mode.
+Count non-overlapping occurrences in each current page of a private copy.
+Compare the sum with `total` and the number of matching pages with `pages`.
+For each sample, read the cited page and compare its text from `start` up to `end` with the reported match.
+Check `coverage` before comparing two groups.
+Keep library addresses, book names, and page text out of shared logs.
+
 ## Check a prepared library
 
 Preparation records possible recognition errors by book and page.
