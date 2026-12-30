@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import { type Tokenizer, TokenizerBuilder } from "lindera-wasm-ipadic-nodejs";
+
+export function withDictionary<T>(run: (tokenizer: Tokenizer) => T): T {
+	const b = new TokenizerBuilder();
+	b.setDictionary("embedded://ipadic");
+	b.setMode("normal");
+	const tokenizer = b.build();
+	try {
+		return run(tokenizer);
+	} finally {
+		tokenizer.free();
+	}
+}
+export function analyze(tokenizer: Tokenizer, text: string) {
+	const bytes = Buffer.from(text);
+	const list = tokenizer.tokenize(text);
+	let cursor = 0,
+		offset = 0;
+	try {
+		const words = list.map((token) => {
+			const { byte_start, byte_end, surface, is_unknown: unknown } = token;
+			const gap = bytes.toString("utf8", cursor, byte_start);
+			assert(
+				byte_start >= cursor &&
+					byte_end > byte_start &&
+					byte_end <= bytes.length &&
+					!gap.trim(),
+			);
+			const start = offset + gap.length,
+				end = start + surface.length;
+			assert(
+				text.slice(start, end) === surface &&
+					Buffer.byteLength(surface) === byte_end - byte_start,
+			);
+			cursor = byte_end;
+			offset = end;
+			const detail = (index: number) => {
+				const value = unknown ? undefined : token.getDetail(index);
+				return value && value !== "*" ? value : null;
+			};
+			return {
+				start,
+				end,
+				surface,
+				unknown,
+				part: detail(0),
+				subtype: detail(1),
+				conjugation: detail(4),
+				form: detail(5),
+				lemma: detail(6),
+				reading: detail(7),
+			};
+		});
+		assert(!text.slice(offset).trim());
+		return words;
+	} finally {
+		for (const token of list) token.free();
+	}
+}
+export type Word = ReturnType<typeof analyze>[number];
