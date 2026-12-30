@@ -27,3 +27,30 @@ test("counts words and overlapping character groups with book and page coverage"
 		2,
 	);
 });
+
+test("ranks terms by frequency or concentration with separate corpus denominators", async () => {
+	const api = await import("../src/analysis/vocabulary.mts").catch(() => null);
+	assert(api);
+	const a = [{ book: "a", page: 1, url: "a", text: "red red blue blue gold" }];
+	const b = [
+		{
+			book: "b",
+			page: 1,
+			url: "b",
+			text: "blue blue red green green green green green green green",
+		},
+	];
+	const vocab = api.vocabulary(a, 1, 2, 0, 1);
+	assert.equal(vocab.tokens, 5);
+	assert.equal(vocab.distinct, 3);
+	assert.equal(vocab.terms[0]?.term, "blue");
+	assert.equal(vocab.next, 1);
+	const diff = api.compare(a, b, 1, 2, 0, 3);
+	assert.equal(diff.referenceTokens, 10);
+	assert.equal(diff.terms[0]?.term, "red");
+	assert.equal(diff.terms[0]?.reference, 1);
+	assert.equal(diff.terms[0]?.perMillion, 400000);
+	assert.equal(diff.terms[0]?.referencePerMillion, 100000);
+	assert.equal(diff.terms[0]?.sample.url, "a");
+	assert.throws(() => api.compare(a, [], 1, 1, 0, 1));
+});
