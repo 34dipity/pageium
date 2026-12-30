@@ -100,6 +100,8 @@ export function rankPages(
 		let best: RelatedPage | undefined;
 		for (const [at, { text, folded }] of page.passages.entries()) {
 			const meaning = similarity(vector, page.vectors, at * dimensions);
+			if (question !== null && !isRelated(question, { meaning, mentioned }))
+				continue;
 			const score = meaning + 0.2 * coverage(folded) + 0.12 * mentioned;
 			if (best && best.score >= score) continue;
 			const term = terms.find(({ terms }) => findTerm(folded, terms));

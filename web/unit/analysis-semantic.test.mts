@@ -60,3 +60,32 @@ test("separates unfiltered neighbors from thresholded semantic matches", async (
 		null,
 	);
 });
+
+test("keeps a qualifying passage when shared terms boost a weaker passage", async () => {
+	const { semantic } = await import("../src/analysis/semantic.mts");
+	const { lookup } = await import("../src/analysis/vectors.mts");
+	const { LibraryText } = await import("../src/library-text.mts");
+	const text = `ocean currents ${"w".repeat(396)} channel`;
+	const row = new Float32Array(768);
+	row[0] = 0.8;
+	row[1] = 0.6;
+	row[384] = 0.9;
+	row[385] = Math.sqrt(0.19);
+	const store = { get: () => row };
+	const { indexed } = lookup([{ book: "b", url: "u", page: 1, text }], store);
+	const vector = new Float32Array(384);
+	vector[0] = 1;
+	const query = "ocean currents";
+	for (const mode of ["hybrid", "nearest"] as const) {
+		const result = semantic(indexed, query, vector, 0, 3, mode);
+		assert.equal(result.hits[0]?.context.start, 336);
+		assert.equal(result.hits[0]?.meetsThreshold, true);
+	}
+	const library = new LibraryText();
+	library.add("b", [text]);
+	assert(library.embed(store));
+	assert.equal(
+		library.relate({ query, books: ["b"], offset: 0, limit: 5 }, vector).length,
+		1,
+	);
+});

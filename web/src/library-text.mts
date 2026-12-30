@@ -11,7 +11,6 @@ import { checkQuery, checkReading, type Reading } from "./recognition.mts";
 import {
 	dimensions,
 	type EmbeddedPage,
-	isRelated,
 	rankPages,
 	splitPassages,
 } from "./related-pages.mts";
@@ -159,7 +158,6 @@ export class LibraryText {
 				pages.push(embedded);
 			}
 		return rankPages(query, vector, pages)
-			.filter((page) => isRelated(query, page))
 			.slice(0, relatedLimit)
 			.flatMap(({ index, passage, term }) => {
 				const place = places[index];

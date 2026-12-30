@@ -16,9 +16,7 @@ export function semantic(
 ) {
 	checkVectors(vector, 1);
 	const nearest = ranking === "nearest";
-	const ranked = rankPages(nearest ? null : question, vector, pages).filter(
-		(hit) => nearest || isRelated(question, hit),
-	);
+	const ranked = rankPages(nearest ? null : question, vector, pages);
 	const end = skip + take;
 	const hits = ranked.slice(skip, end).map((hit) => {
 		const row = pages[hit.index];
