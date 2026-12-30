@@ -1,6 +1,11 @@
 import { InputError, type Source } from "./tool.mts";
 
 const messages = {
+	settings:
+		"Set the local model and vector index settings before a semantic search.",
+	index: "Could not read valid page vectors. Check the local index.",
+	model:
+		"Could not run the local language model. Check the model files and runtime.",
 	scanning: "The catalog scan is in progress. Retry after it finishes.",
 	unavailable: "The catalog is unavailable. Check the library and try again.",
 	dictionary:
