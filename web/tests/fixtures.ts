@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
 import { type APIRequestContext, expect } from "@playwright/test";
@@ -10,6 +11,10 @@ const web = fileURLToPath(new URL("../dist", import.meta.url));
 const executable = fileURLToPath(
 	new URL("../../target/debug/pageium", import.meta.url),
 );
+
+export function preparedDatabase(path: string) {
+	return new DatabaseSync(path, { readOnly: true, timeout: 3000 });
+}
 
 export function fixturePdf({
 	pages = 8,

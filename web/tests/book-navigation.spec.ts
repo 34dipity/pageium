@@ -1,12 +1,12 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { gunzipSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
 import {
 	annotatedBook,
 	firstBookId,
 	fixturePdf,
+	preparedDatabase,
 	withLibrary,
 } from "./fixtures";
 
@@ -453,9 +453,7 @@ test("invalidates prepared text when a PDF is replaced", async ({
 			gunzipSync(await (await request.get(fresh)).body()).toString(),
 		);
 		expect(payload.pages).toHaveLength(3);
-		const db = new DatabaseSync(join(books, "../state/book-text.sqlite3"), {
-			readOnly: true,
-		});
+		const db = preparedDatabase(join(books, "../state/book-text.sqlite3"));
 		try {
 			expect(db.prepare("SELECT book FROM book_pages").all()).toEqual([
 				{ book: replacement },
