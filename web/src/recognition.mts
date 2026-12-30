@@ -12,6 +12,21 @@ const initial =
 	/(?<![\p{Ideographic}ァ-ヺー])[力口二卜夕工八](?=[ァ-ヺー]{2})/gu;
 
 const doubled = /(?<!。)。。(?!。)|(?<!、)、、(?!、)/gu;
+const missingGlyph =
+	/[〓\ufffd]|(?<=[\p{Ideographic}ぁ-ゖァ-ヺー]{3})□(?=[\p{Ideographic}ぁ-ゖァ-ヺー]{3})/gu;
+
+function bracketMismatches(text: string): number {
+	const pairs = "「」『』〈〉《》【】〔〕()[]";
+	const expected: string[] = [];
+	let count = 0;
+	for (const mark of text) {
+		const index = pairs.indexOf(mark);
+		if (index < 0) continue;
+		if (index % 2 === 0) expected.push(pairs.charAt(index + 1));
+		else if (expected.length && expected.pop() !== mark) count++;
+	}
+	return count;
+}
 
 export function findings(folded: string): Record<string, number> {
 	const count = (pattern: RegExp) => folded.match(pattern)?.length ?? 0;
@@ -19,7 +34,8 @@ export function findings(folded: string): Record<string, number> {
 		empty: Number(!folded),
 		doubled: count(doubled),
 		lookalike: count(inside) + count(initial),
-		unreadable: count(/[〓\ufffd]/gu),
+		unreadable: count(missingGlyph),
+		bracket: bracketMismatches(folded),
 		number: count(/(?<=[0-9])[o〇](?=[0-9])/gu),
 	};
 }

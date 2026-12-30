@@ -141,6 +141,10 @@ test("records page problems during preparation without storing excerpts", async 
 		"判読〓能",
 		"説明。。。",
 		"電力会社",
+		"「国立国□図書館』",
+		"【「第一部」】□確認□次の欄",
+		"続き」次の「引用は次ページ",
+		"『資料（索引〕』",
 	];
 	db.prepare("INSERT INTO book_pages VALUES('book','current',?)").run(
 		gzipSync(JSON.stringify({ pages })),
@@ -169,6 +173,9 @@ test("records page problems during preparation without storing excerpts", async 
 			{ book: "book", page: 1, kind: "lookalike", occurrences: 1 },
 			{ book: "book", page: 2, kind: "empty", occurrences: 1 },
 			{ book: "book", page: 3, kind: "unreadable", occurrences: 1 },
+			{ book: "book", page: 6, kind: "bracket", occurrences: 1 },
+			{ book: "book", page: 6, kind: "unreadable", occurrences: 1 },
+			{ book: "book", page: 9, kind: "bracket", occurrences: 1 },
 		],
 	);
 	db.exec("UPDATE book_pages SET extractor='obsolete'");
