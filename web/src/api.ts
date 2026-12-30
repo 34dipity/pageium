@@ -317,6 +317,33 @@ export async function getPageText(
 	}
 }
 
+interface Match {
+	start: number;
+	length: number;
+}
+
+export function sourceMatch(
+	text: PageText | null,
+	page: number,
+	match: Match,
+): Match | null {
+	if (text?.citations) return null;
+	const source = text?.originals?.[page];
+	const reviewed = text?.pages[page - 1];
+	if (source === undefined || reviewed === undefined) return match;
+	const before = source.replaceAll("\n", "");
+	const after = reviewed.replaceAll("\n", "");
+	const { start, length } = match;
+	if (
+		before.length === after.length ||
+		before.startsWith(after.slice(0, start + length))
+	)
+		return match;
+	if (before.endsWith(after.slice(start)))
+		return { start: start + before.length - after.length, length };
+	return null;
+}
+
 export function bookText(
 	id: string,
 	expected: number | number[],

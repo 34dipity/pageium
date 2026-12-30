@@ -5,7 +5,7 @@ import {
 	PDFFindController,
 	PDFLinkService,
 } from "pdfjs-dist/legacy/web/pdf_viewer.mjs";
-import type { PageText } from "./api";
+import { type PageText, sourceMatch } from "./api";
 import type { TextMatch } from "./page-content";
 
 export type FindAction = "query" | "next" | "previous" | "resume";
@@ -121,6 +121,10 @@ export class BookFind {
 	}
 
 	match(page: number): TextMatch | null {
+		const match = this.selection(page);
+		return match && sourceMatch(this.text, page, match);
+	}
+	selection(page: number): TextMatch | null {
 		const selection = this.#controller.selected;
 		if (
 			!this.#controller.highlightMatches ||

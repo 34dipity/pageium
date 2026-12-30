@@ -162,3 +162,25 @@ test("binds a volume position to the original scan citation", async (t) => {
 	await assert.rejects(savePosition(id, position, sheets.slice(1)));
 	assert.equal(writes.length, 2);
 });
+
+test("maps reviewed matches to the original PDF glyphs without shifting highlights", async () => {
+	const api = await import("../src/api.ts");
+	assert.equal(typeof api.sourceMatch, "function");
+	const data = {
+		pages: ["先頭\n本文です", "始め正しい"],
+		originals: { "1": "先頭\n欠落本文です", "2": "始め�しい" },
+	};
+	const match = { start: 2, length: 2 };
+	assert.deepEqual(api.sourceMatch(data, 1, match), { start: 4, length: 2 });
+	assert.deepEqual(api.sourceMatch(data, 1, { start: 0, length: 2 }), {
+		start: 0,
+		length: 2,
+	});
+	assert.equal(api.sourceMatch(data, 1, { start: 1, length: 3 }), null);
+	assert.deepEqual(api.sourceMatch(data, 2, match), match);
+	assert.equal(
+		api.sourceMatch({ pages: ["本文"], citations: [4] }, 1, match),
+		null,
+	);
+	assert.deepEqual(api.sourceMatch(null, 1, match), match);
+});
