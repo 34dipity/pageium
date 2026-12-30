@@ -2,6 +2,41 @@ import assert from "node:assert/strict";
 import { isBookId } from "../api.ts";
 import { isRecord } from "../prepared-text.mts";
 
+export async function readData(
+	response: Response,
+	limit: number,
+): Promise<unknown> {
+	const { body } = response;
+	const mime = response.headers.get("content-type")?.split(";")[0];
+	if (
+		!response.ok ||
+		!body ||
+		(mime !== "application/json" && mime !== "application/gzip")
+	) {
+		await body?.cancel();
+		throw new Error("Library data unavailable");
+	}
+	const reader = (
+		mime === "application/gzip"
+			? body.pipeThrough(new DecompressionStream("gzip"))
+			: body
+	).getReader();
+	const decode = new TextDecoder("utf-8", { fatal: true });
+	let json = "";
+	try {
+		for (;;) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			limit -= value.byteLength;
+			if (limit < 0) throw new Error("Library response too large");
+			json += decode.decode(value, { stream: true });
+		}
+		return JSON.parse(json + decode.decode());
+	} finally {
+		await reader.cancel();
+	}
+}
+
 export interface Title {
 	id: string;
 	title: string;
@@ -31,8 +66,7 @@ export class Library {
 
 	async books(signal: AbortSignal): Promise<Title[]> {
 		const response = await this.#get("library", signal);
-		assert(response.ok);
-		const data: unknown = await response.json();
+		const data = await readData(response, 4 * 1024 * 1024);
 		assert(
 			isRecord(data) && data.status === "ready" && Array.isArray(data.books),
 		);

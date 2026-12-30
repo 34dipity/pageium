@@ -29,3 +29,32 @@ test("reads fresh visible book identifiers under the configured library path", a
 	for (books of [[book, book], [{ ...book, id: "../other" }], [null]])
 		await assert.rejects(lib.books(signal));
 });
+
+test("bounds decompressed text and cancels incomplete or invalid responses", async () => {
+	const { readData } = await import("../src/analysis/library.mts");
+	const { gzipSync } = await import("node:zlib");
+	assert.equal(typeof readData, "function");
+	const packed = () =>
+		new Response(gzipSync(JSON.stringify(["魚"])), {
+			headers: { "content-type": "application/gzip" },
+		});
+	assert.deepEqual(await readData(packed(), 7), ["魚"]);
+	await assert.rejects(readData(packed(), 6));
+	await assert.rejects(readData(new Response("[]"), 10));
+	await assert.rejects(readData(Response.json([], { status: 403 }), 10));
+	const headers = { "content-type": "application/json" };
+	await assert.rejects(
+		readData(new Response(Uint8Array.of(34, 254, 34), { headers }), 10),
+	);
+	let stopped = false;
+	const stream = new ReadableStream({
+		pull(c) {
+			c.enqueue(new Uint8Array(4));
+		},
+		cancel() {
+			stopped = true;
+		},
+	});
+	await assert.rejects(readData(new Response(stream, { headers }), 7));
+	assert(stopped);
+});
