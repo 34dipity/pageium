@@ -163,6 +163,6 @@ An empty page can be intentional.
 
 Search can recover one missing or repeated character inside a Japanese phrase of 7 to 40 characters.
 The phrase needs three intact characters on each side of the gap.
-The gap check excludes digits and common kanji numerals.
-It never skips `無`, `不`, `非`, `未`, or `否`.
+The gap check never skips `無`, `不`, `非`, `未`, or `否`.
+Search excludes possible recognition errors when the query contains digits or common kanji numerals.
 Quoted searches still ignore spacing, case, and character width.
