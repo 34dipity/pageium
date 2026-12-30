@@ -3,6 +3,7 @@ import { findTerm, fold, readTerms, type Terms } from "./page-text.mts";
 export const dimensions = 384;
 const passageLength = 400;
 const shared = 64;
+const stride = passageLength - shared;
 export const passageRule = `${passageLength} characters, ${shared} shared`;
 
 export interface EmbeddedPage {
@@ -13,6 +14,7 @@ export interface EmbeddedPage {
 
 export interface RelatedPage {
 	index: number;
+	character: number;
 	passage: string;
 	term: Terms | null;
 	meaning: number;
@@ -44,7 +46,7 @@ export function splitPassages(text: string): string[] {
 		const end = start + passageLength;
 		passages.push(characters.slice(start, end).join(""));
 		if (end >= characters.length) break;
-		start = end - shared;
+		start += stride;
 	}
 	return passages;
 }
@@ -78,12 +80,21 @@ export function similarity(
 	return sum;
 }
 
+export function validVectors(vectors: Float32Array, count: number): boolean {
+	if (vectors.length !== count * dimensions) return false;
+	for (let i = 0; i < vectors.length; i += dimensions) {
+		const v = vectors.subarray(i, i + dimensions);
+		if (!(Math.abs(similarity(v, v) - 1) < 0.001)) return false;
+	}
+	return true;
+}
+
 export function rankPages(
-	question: string,
+	question: string | null,
 	vector: Float32Array,
 	pages: readonly EmbeddedPage[],
 ): RelatedPage[] {
-	const terms = termsOf(question, pages);
+	const terms = question === null ? [] : termsOf(question, pages);
 	const total = terms.reduce((sum, { weight }) => sum + weight, 0);
 	const coverage = (folded: string) =>
 		total
@@ -98,11 +109,14 @@ export function rankPages(
 		let best: RelatedPage | undefined;
 		for (const [at, { text, folded }] of page.passages.entries()) {
 			const meaning = similarity(vector, page.vectors, at * dimensions);
+			if (question !== null && !isRelated(question, { meaning, mentioned }))
+				continue;
 			const score = meaning + 0.2 * coverage(folded) + 0.12 * mentioned;
 			if (best && best.score >= score) continue;
 			const term = terms.find(({ terms }) => findTerm(folded, terms));
 			best = {
 				index,
+				character: at * stride,
 				passage: text,
 				term: term?.terms ?? null,
 				meaning,

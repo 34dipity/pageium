@@ -85,6 +85,67 @@ Use `similar_pages` with a `book` and `page` in scope to compare distinct term s
 Use `repetitions` for recurring normalized sentences or lines across pages.
 A recurring heading can score highly without implying related subject matter.
 
+## Find a passage by meaning
+
+Use `semantic_search` when you can describe a topic but lack an exact quotation.
+The [local model](adr/rank-visible-pages-with-local-embeddings.md) needs the [pinned model files](raspberry-pi.md#find-related-pages) and a private index for each library.
+Keep the index outside shared directories.
+Vectors and text digests can reveal information about the books.
+
+Prepare an unused path on the computer that runs the command.
+Use a separate shell or client configuration for each library.
+
+```sh
+umask 077
+export PAGEIUM_ANALYSIS_MODEL="$PWD/.local/prepared/semantic"
+export PAGEIUM_ANALYSIS_INDEX="$PWD/.local/passages.sqlite3"
+mise x -- node web/src/analysis/prepare.mts "$LIBRARY" "$PAGEIUM_ANALYSIS_INDEX"
+printf '%s\n' '{"query":"How do plants survive a dry summer?","take":3}' |
+    mise x -- just analyze "$LIBRARY" semantic_search
+```
+
+Preparation reads the visible collection and reports counts.
+The `missing` count covers books without a text response.
+Pages with identical normalized text share an entry.
+For an update, pass an unused destination and supply the previous index as the last argument.
+The command reuses valid matching vectors and leaves the previous index intact.
+It rebuilds a page when a stored entry has the wrong type, length, or vector norm.
+A database read error stops preparation.
+An interrupted run can leave a partial index.
+Use it as input for another run and select the completed file in `PAGEIUM_ANALYSIS_INDEX`.
+Restart the local server after changing its environment.
+
+Each query reads current text and looks up the selected pages in the index.
+A damaged entry for a selected page causes an index error.
+Run preparation with the previous file to repair individual entries.
+Build from scratch if the database itself is unreadable.
+Check `analysis.indexed`, `analysis.blank`, and `analysis.unindexed` before interpreting the results.
+A query covers up to 100,000 indexed passages.
+Rebuild the index after a text change or search the current text with `rank_pages`.
+
+The model compares the question with passages of up to 400 normalized characters, with 64 characters of overlap.
+Each passage receives a `score` based on cosine `similarity` and shared terms.
+
+The default `hybrid` ranking applies the similarity threshold before choosing the highest score on each page.
+The threshold depends on the query and shared terms.
+For a broader search, set `ranking` to `nearest`.
+Each indexed page contributes its closest passage by cosine similarity.
+The tool skips the term bonus and returns suggestions even for unrelated questions.
+In this mode, `total` counts indexed pages.
+Check `analysis.filtered` and each passage's `meetsThreshold` flag.
+The flag uses the threshold for similarity alone in `nearest` mode.
+
+```sh
+printf '%s\n' '{"query":"How do plants survive a dry summer?","ranking":"nearest","take":3}' |
+    mise x -- just analyze "$LIBRARY" semantic_search
+```
+
+The threshold can omit relevant pages and admit unrelated ones.
+The tool returns the highest score per page.
+The scores don't measure the probability of a correct answer.
+Compare each `context` with the page before quoting it.
+Use `read_page` at `context.start` when a match exceeds 512 source units.
+
 ## Trace an inflection
 
 Use [local dictionary analysis](adr/analyze-japanese-word-forms-in-the-local-worker.md) for inflections and nearby words.

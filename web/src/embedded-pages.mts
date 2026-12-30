@@ -20,15 +20,28 @@ export class EmbeddedPages {
 				 CREATE TABLE IF NOT EXISTS embedded_pages(page TEXT PRIMARY KEY, source TEXT NOT NULL, vectors BLOB NOT NULL)`,
 			);
 		this.#vectors = this.#db.prepare(
-			"SELECT vectors FROM embedded_pages WHERE page=? AND source=?",
+			"SELECT CASE WHEN typeof(vectors)='blob' THEN vectors END AS vectors FROM embedded_pages WHERE page=? AND source=?",
 		);
 	}
 
-	get(page: string): Float32Array | null {
-		const vectors = this.#vectors.get(page, source)?.vectors;
-		return vectors instanceof Uint8Array
-			? new Float32Array(Uint8Array.from(vectors).buffer)
-			: null;
+	close(): void {
+		this.#db.close();
+	}
+
+	get(
+		page: string,
+		malformed: "skip" | "reject" = "skip",
+	): Float32Array | null {
+		const row = this.#vectors.get(page, source);
+		if (!row) return null;
+		if (
+			!(row.vectors instanceof Uint8Array) ||
+			row.vectors.byteLength % Float32Array.BYTES_PER_ELEMENT !== 0
+		) {
+			if (malformed === "reject") throw new Error("Invalid vector storage");
+			return null;
+		}
+		return new Float32Array(Uint8Array.from(row.vectors).buffer);
 	}
 
 	add(page: string, vectors: Float32Array): void {

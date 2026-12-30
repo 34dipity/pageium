@@ -257,3 +257,55 @@ test("finds a compact quoted passage for several terms with coverage and paginat
 	])
 		assert(!(await run(terms)).ok);
 });
+
+test("keeps semantic index paths outside tool arguments and checks visibility before use", async () => {
+	const { execute, definitions } = await import("../src/analysis/dispatch.mts");
+	const id = "a".repeat(64);
+	const source = {
+		base: "https://reader/",
+		books: async () => [],
+		text: async () => null,
+	};
+	const run = (args: object) =>
+		execute(
+			"semantic_search",
+			{ query: "海", ...args },
+			source,
+			new AbortController().signal,
+		);
+	const tool = definitions.find((t) => t.name === "semantic_search");
+	assert(tool?.annotations.readOnlyHint);
+	assert(!("index" in tool.inputSchema.properties));
+	assert.equal(
+		(await run({ index: "secret" })).text,
+		"Check the tool arguments.",
+	);
+	const result = await run({ books: [id] });
+	assert(!result.ok);
+	assert.match(result.text, /visible catalog/);
+	assert(!result.text.includes(id));
+});
+
+test("offers nearest neighbors as a separate ranking and keeps the hybrid default", async () => {
+	const { definitions, execute } = await import("../src/analysis/dispatch.mts");
+	const tool = definitions.find((t) => t.name === "semantic_search");
+	assert(tool);
+	const field = tool.inputSchema.properties.ranking;
+	assert(field);
+	assert.equal(field.default, "hybrid");
+	assert.deepEqual(field.enum, ["hybrid", "nearest"]);
+	const source = {
+		base: "https://reader/",
+		books: async () => [],
+		text: async () => null,
+	};
+	const run = (ranking: string) =>
+		execute(
+			"semantic_search",
+			{ query: "海", ranking, books: ["a".repeat(64)] },
+			source,
+			new AbortController().signal,
+		);
+	assert.match((await run("nearest")).text, /visible catalog/);
+	assert.match((await run("other")).text, /tool arguments/);
+});

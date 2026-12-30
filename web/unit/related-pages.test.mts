@@ -326,3 +326,86 @@ test("starts the runtime without its telemetry", async () => {
 	assert.doesNotMatch(stderr, /telemetry/i);
 	assert.deepEqual(readdirSync(home), []);
 });
+
+test("tracks the winning passage position in normalized Unicode code points", async () => {
+	const { rankPages } = await import("../src/related-pages.mts");
+	const text = "𠮷".repeat(510);
+	const passages = splitPassages(text).map((t) => ({ text: t, folded: t }));
+	const [hit] = rankPages("山", vectorAt(1), [
+		{ folded: text, passages, vectors: vectorAt(0.4, 0.95) },
+	]);
+	assert(hit && "character" in hit);
+	assert.equal(hit.character, 336);
+	assert.equal(hit.passage, Array.from(text).slice(336).join(""));
+});
+
+test("recovers malformed vector rows during preparation without losing intact pages", async () => {
+	const { prepare } = await import("../src/analysis/prepare-vectors.mts");
+	const { lookup } = await import("../src/analysis/vectors.mts");
+	const path = join(root, "damaged-rows.sqlite3");
+	const store = new EmbeddedPages(path, false);
+	const texts = ["空", "雲", "星", "海"];
+	for (const t of texts) store.add(pageKey(t), vectorAt(1));
+	const raw = new DatabaseSync(path);
+	raw
+		.prepare("UPDATE embedded_pages SET vectors='bad' WHERE page=?")
+		.run(pageKey("空"));
+	raw
+		.prepare("UPDATE embedded_pages SET vectors=x'0001' WHERE page=?")
+		.run(pageKey("雲"));
+	raw
+		.prepare(
+			"UPDATE embedded_pages SET vectors=9223372036854775807 WHERE page=?",
+		)
+		.run(pageKey("星"));
+	raw.close();
+	const pages = texts.map((text, i) => ({
+		text,
+		book: "b",
+		url: "u",
+		page: i + 1,
+	}));
+	const library = new LibraryText();
+	library.add("b", texts);
+	const rebuilt = new Map<string, Float32Array>();
+	try {
+		const result = await prepare(
+			pages,
+			{ add: (k, v) => rebuilt.set(k, v) },
+			store,
+			async () => vectorAt(0.5),
+		).catch(() => null);
+		assert.deepEqual(result, { embedded: 3, reused: 1, passages: 4 });
+		assert.equal(rebuilt.size, 4);
+		assert(library.embed(store));
+		assert.deepEqual(
+			library
+				.relate({ query: "海", books: ["b"], limit: 4, offset: 0 }, vectorAt(1))
+				.map((h) => h.page),
+			[4],
+		);
+		for (const p of pages.slice(0, 3)) assert.throws(() => lookup([p], store));
+	} finally {
+		store.close();
+	}
+});
+
+test("prevents damaged embeddings from displacing a valid reader result", () => {
+	const library = new LibraryText();
+	const pages = ["森", "林", "山", "土", "海"];
+	library.add("b", pages);
+	const rows = [
+		vectorAt(1).map(() => NaN),
+		vectorAt(1).map((v) => 2 * v),
+		vectorAt(1, 1),
+		vectorAt(1).map(() => Infinity),
+		vectorAt(0.93),
+	];
+	assert(library.embed({ get: () => rows.shift() ?? null }));
+	const query = { query: "青", books: ["b"], limit: 8, offset: 0 };
+	assert.deepEqual(
+		library.relate(query, vectorAt(1)).map((hit) => hit.page),
+		[5],
+	);
+	assert.equal(library.search({ ...query, query: "林" }).total, 1);
+});

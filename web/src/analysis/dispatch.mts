@@ -10,7 +10,13 @@ import {
 import { contrast, frequency, pairs } from "./metrics.mts";
 import { guarded, problem } from "./problems.mts";
 import { changes, issues, repeated } from "./review.mts";
-import { find, forms, rankPages, similarPages } from "./search.mts";
+import {
+	find,
+	forms,
+	rankPages,
+	semanticSearch,
+	similarPages,
+} from "./search.mts";
 import type { Source } from "./tool.mts";
 
 const tools = [
@@ -19,6 +25,7 @@ const tools = [
 	find,
 	forms,
 	rankPages,
+	semanticSearch,
 	similarPages,
 	frequency,
 	pairs,

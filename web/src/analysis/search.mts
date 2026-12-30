@@ -46,3 +46,17 @@ export const similarPages = onPages(
 	{ ...location, width: integer(1, 5, 3), min: integer(1, 100000, 3) },
 	(pages, a) => similar(pages, a, a.width, a.min, a.skip, a.take),
 );
+
+export const semanticSearch = onPages(
+	"semantic_search",
+	"Rank visible pages by meaning and shared words. Use nearest for unfiltered suggestions by similarity, even when no page is relevant. Check coverage and verify cited passages.",
+	{ query, ranking: choice(["hybrid", "nearest"], "hybrid") },
+	async (pages, a) => {
+		const { infer } = await import("./inference.mts");
+		return infer(pages, a.query, a.skip, a.take, {
+			index: process.env.PAGEIUM_ANALYSIS_INDEX,
+			ranking: a.ranking,
+			model: process.env.PAGEIUM_ANALYSIS_MODEL,
+		});
+	},
+);
