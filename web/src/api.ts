@@ -103,8 +103,12 @@ function isBook(value: unknown): value is Book {
 				Array.isArray(value.sheets) &&
 				value.sheets.length > 0 &&
 				value.sheets.length <= 100_000 &&
-				value.sheets.every(isSheet))) &&
-		(value.progress === null || isPosition(value.progress))
+				value.sheets.every(isSheet) &&
+				new Set(value.sheets.map((sheet) => sheet.citation)).size ===
+					value.sheets.length)) &&
+		(value.progress === null ||
+			(isPosition(value.progress) &&
+				(!value.sheets || value.sheets.length === value.progress.total)))
 	);
 }
 

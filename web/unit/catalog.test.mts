@@ -292,3 +292,26 @@ test("avoids requesting restricted pages or uncached scan previews", async () =>
 	assert.equal(api.canPreview({ sheets }, 2), false);
 	assert.equal(api.canPreview({}, 2), true);
 });
+
+test("rejects duplicated citations or progress for a different volume size", async (t) => {
+	const id = "a".repeat(64);
+	const sheet = { citation: 4, page: 2, part: 8 };
+	const book = {
+		id,
+		title: "Letters",
+		folder: "Archive",
+		folder_id: "f".repeat(64),
+		progress: null,
+		duplicate_title: false,
+	};
+	let result: unknown = { ...book, sheets: [sheet, { ...sheet, page: 3 }] };
+	t.mock.method(globalThis, "fetch", async () =>
+		Response.json({ status: "ready", book: result }),
+	);
+	const read = () => getBook(id, new AbortController().signal);
+	await assert.rejects(read());
+	result = { ...book, sheets: [sheet], progress: { page: 2, total: 2 } };
+	await assert.rejects(read());
+	result = { ...book, sheets: [sheet] };
+	assert.deepEqual(await read(), { status: "ready", book: result });
+});
