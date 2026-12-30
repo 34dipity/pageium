@@ -1,0 +1,48 @@
+import { location } from "./catalog.mts";
+import { concordance } from "./concordance.mts";
+import { choice, integer, optional, query } from "./fields.mts";
+import { rank } from "./ranking.mts";
+import { onPages } from "./scope.mts";
+import { similar } from "./similar.mts";
+import { spellings } from "./spellings.mts";
+import { InputError } from "./tool.mts";
+
+export { InputError };
+export const mode = choice(
+	["verbatim", "normalized", "variants"],
+	"normalized",
+);
+export const width = integer(1, 5, 1);
+export const find = onPages(
+	"concordance",
+	"Find non-overlapping matches. Set near and a UTF-16 gap or exclude pages with a phrase.",
+	{
+		query,
+		mode,
+		near: optional(query),
+		exclude: optional(query),
+		distance: optional(integer(0, 10000)),
+	},
+	(pages, args) => {
+		if (args.distance !== undefined && !args.near) throw new InputError();
+		return concordance(pages, args, args.skip, args.take);
+	},
+);
+export const forms = onPages(
+	"spellings",
+	"Count observed variants and separately sample possible recognition errors for review.",
+	{ query },
+	(pages, a) => spellings(pages, a.query, a.skip, a.take),
+);
+export const rankPages = onPages(
+	"rank_pages",
+	"Rank pages by BM25. Use width 1 for words or 2 to 5 for character groups.",
+	{ query, width },
+	(pages, a) => rank(pages, a.query, a.width, a.skip, a.take),
+);
+export const similarPages = onPages(
+	"similar_pages",
+	"Find pages sharing at least min terms with a page in scope. Rank by Jaccard similarity.",
+	{ ...location, width: integer(1, 5, 3), min: integer(1, 100000, 3) },
+	(pages, a) => similar(pages, a, a.width, a.min, a.skip, a.take),
+);
