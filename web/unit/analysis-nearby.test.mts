@@ -28,3 +28,28 @@ test("counts directed word pairs within a page and stops at sentence boundaries"
 		"と",
 	);
 });
+
+test("keeps wrapped lines together and separates paragraphs across newline conventions", async () => {
+	const { nearby } = await import("../src/analysis/nearby.mts");
+	const pages = [
+		"\r\n\r\n",
+		"\r\n \t\r\n",
+		"\n\n",
+		"\r\r",
+		"\u2029",
+		"x".repeat(150),
+		"\n",
+		"\r\n",
+		"、",
+	].map((gap, i) => ({
+		text: `海${gap}山`,
+		page: i + 1,
+		url: "u",
+		book: "b",
+	}));
+	const result = nearby(pages, { query: "海", field: "lemma" }, 2, 1, 0, 2);
+	assert.equal(result.matches, 9);
+	assert.equal(result.terms[0]?.term, "山");
+	assert.equal(result.terms[0]?.right, 3);
+	assert.equal(result.terms[0]?.sample.page, 7);
+});

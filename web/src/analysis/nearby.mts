@@ -14,7 +14,8 @@ function pair(p: Page, w: Word, anchor: Word) {
 		count: 0,
 	};
 }
-const stops = /[。｡.!?！？．]|\r?\n\s*\r?\n/u;
+const stops =
+	/[。｡.!?！？．\u2029]|(?:[\n\u2028]|\r(?!\n))\s*(?:[\n\u2028]|\r(?!\n))/u;
 export function nearby(
 	pages: Page[],
 	target: Target,
@@ -51,8 +52,14 @@ export function nearby(
 		}
 		let last = 0;
 		for (const word of words) {
-			if (stops.test(page.text.slice(last, word.end))) visit();
-			if (lexical(word)) sentence.push(word);
+			if (word.surface.length > 120) {
+				visit();
+				last = word.end;
+				continue;
+			}
+			if (!lexical(word)) continue;
+			if (stops.test(page.text.slice(last, word.start))) visit();
+			sentence.push(word);
 			last = word.end;
 		}
 		visit();
