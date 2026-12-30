@@ -28,7 +28,7 @@ export function onPages<S extends Shape, T extends object>(
 				({ page }) => page >= range.from && page <= range.through,
 			);
 			return {
-				...run(selected, args),
+				...(await run(selected, args)),
 				coverage: { ...coverage, selected: selected.length },
 			};
 		},

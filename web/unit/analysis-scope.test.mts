@@ -36,3 +36,24 @@ test("keeps coverage for missing books and scopes results by printed position", 
 	await assert.rejects(call({ books: [] }));
 	await assert.rejects(call({ books: ["c".repeat(64)] }));
 });
+
+test("awaits local page analysis before adding the selected scope", async () => {
+	const { onPages } = await import("../src/analysis/scope.mts");
+	const tool = onPages(
+		"page_report",
+		"Inspect visible pages.",
+		{},
+		async (pages) => ({ tokens: pages.length + 42 }),
+	);
+	const source = {
+		base: "https://host/",
+		books: async () => [],
+		text: async () => null,
+	};
+	const r = await tool.run({}, source, new AbortController().signal);
+	assert.deepEqual(
+		{ ...r, coverage: undefined },
+		{ tokens: 42, coverage: undefined },
+	);
+	assert.equal(r.coverage.selected, 0);
+});
