@@ -1,8 +1,11 @@
 import { existsSync } from "node:fs";
 import { setPriority } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { EmbeddedPages, pageKey } from "./embedded-pages.mts";
+import { fold } from "./page-text.mts";
 import { PreparedText } from "./prepared-text.mts";
+import { findings } from "./recognition.mts";
 import { dimensions, splitPassages } from "./related-pages.mts";
 
 // Threads inherit the priority of the thread that starts them.
@@ -27,8 +30,29 @@ async function embedPages(
 	}
 }
 
+function checkPages(path: string, text: PreparedText): void {
+	const db = new DatabaseSync(path, { timeout: 3000 });
+	try {
+		db.exec(`BEGIN IMMEDIATE;
+			CREATE TABLE IF NOT EXISTS page_findings(
+				book TEXT NOT NULL, page INTEGER NOT NULL, kind TEXT NOT NULL,
+				occurrences INTEGER NOT NULL, PRIMARY KEY(book, page, kind)
+			) STRICT;
+			DELETE FROM page_findings`);
+		const insert = db.prepare("INSERT INTO page_findings VALUES(?,?,?,?)");
+		for (const book of text.books())
+			for (const [index, page] of text.pages(book).entries())
+				for (const [kind, count] of Object.entries(findings(fold(page))))
+					if (count) insert.run(book, index + 1, kind, count);
+		db.exec("COMMIT");
+	} finally {
+		db.close();
+	}
+}
+
+const text = new PreparedText(textPath, extractor);
+checkPages(textPath, text);
 if (existsSync(join(model, "model.onnx"))) {
-	const text = new PreparedText(textPath, extractor);
 	const store = new EmbeddedPages(pagesPath, false);
 	const stored = store.keys();
 	const current = new Set<string>();

@@ -13,6 +13,17 @@ const initial =
 
 const doubled = /(?<!。)。。(?!。)|(?<!、)、、(?!、)/gu;
 
+export function findings(folded: string): Record<string, number> {
+	const count = (pattern: RegExp) => folded.match(pattern)?.length ?? 0;
+	return {
+		empty: Number(!folded),
+		doubled: count(doubled),
+		lookalike: count(inside) + count(initial),
+		unreadable: count(/[〓\ufffd]/gu),
+		number: count(/(?<=[0-9])[o〇](?=[0-9])/gu),
+	};
+}
+
 export interface Reading {
 	text: string;
 	source: (start: number, end: number) => string;

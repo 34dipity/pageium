@@ -129,6 +129,54 @@ test("keeps the embeddings of unchanged text and removes the rest", () => {
 	assert.deepEqual(new EmbeddedPages(path, true).get(kept), stored);
 });
 
+test("records page problems during preparation without storing excerpts", async () => {
+	const text = join(root, "proofread.sqlite3");
+	const db = new DatabaseSync(text);
+	db.exec(
+		"CREATE TABLE book_pages(book TEXT PRIMARY KEY, extractor TEXT NOT NULL, body BLOB)",
+	);
+	const pages = [
+		"文中のマイク口ホン、、次の行。。",
+		"",
+		"判読〓能",
+		"説明。。。",
+		"電力会社",
+	];
+	db.prepare("INSERT INTO book_pages VALUES('book','current',?)").run(
+		gzipSync(JSON.stringify({ pages })),
+	);
+	const check = () =>
+		run(process.execPath, [
+			fileURLToPath(new URL("../src/embed-library.mts", import.meta.url)),
+			text,
+			"current",
+			join(root, "unused.sqlite3"),
+			join(root, "no-model"),
+			"complete",
+		]);
+	const { stdout, stderr } = await check();
+	assert.equal(stdout + stderr, "");
+	assert.ok(
+		db
+			.prepare("SELECT name FROM sqlite_schema WHERE name='page_findings'")
+			.get(),
+	);
+	const report = db.prepare("SELECT * FROM page_findings ORDER BY page, kind");
+	assert.deepEqual(
+		report.all().map((row) => ({ ...row })),
+		[
+			{ book: "book", page: 1, kind: "doubled", occurrences: 2 },
+			{ book: "book", page: 1, kind: "lookalike", occurrences: 1 },
+			{ book: "book", page: 2, kind: "empty", occurrences: 1 },
+			{ book: "book", page: 3, kind: "unreadable", occurrences: 1 },
+		],
+	);
+	db.exec("UPDATE book_pages SET extractor='obsolete'");
+	await check();
+	assert.deepEqual(report.all(), []);
+	db.close();
+});
+
 test("embeds nothing without a model and keeps stored pages with a damaged one", async () => {
 	const text = join(root, "book-text.sqlite3");
 	const db = new DatabaseSync(text);
