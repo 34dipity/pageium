@@ -1,11 +1,12 @@
 import { fold, readTerms } from "../page-text.mts";
+import { query } from "./fields.mts";
 import { clusters } from "./pages.mts";
 
 export type Mode = "verbatim" | "normalized" | "variants";
 
 export function phrase(input: string, mode: Mode) {
 	const terms = readTerms(input);
-	if (!terms || input.length > 120)
+	if (!terms || !query.accepts(input))
 		throw new Error("Enter a phrase of up to 120 characters");
 	const project = mode === "verbatim" ? (s: string) => s : fold;
 	const plain = mode === "variants" ? terms.exact : project(input);

@@ -57,3 +57,21 @@ test("tells the caller when the ranking query has no usable terms or too many", 
 		assert.deepEqual(result, { ok: false, text: "Check the tool arguments." });
 	}
 });
+
+test("counts query length in code points across schema and phrase checks", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const id = "a".repeat(64),
+		query = "𠮷".repeat(120);
+	const source = {
+		base: "https://host/",
+		books: async () => [{ id, title: "title", folder: "" }],
+		text: async () => ({ pages: [query] }),
+	};
+	const call = (query: string) =>
+		execute("concordance", { query }, source, new AbortController().signal);
+	const result = await call(query);
+	assert(result.ok);
+	assert.equal(JSON.parse(result.text).hits[0].end, 240);
+	for (const s of [`${query}a`, "\u200b", "\ud800"])
+		assert.equal((await call(s)).text, "Check the tool arguments.");
+});

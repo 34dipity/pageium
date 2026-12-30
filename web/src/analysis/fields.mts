@@ -1,4 +1,5 @@
 import { isBookId } from "../api.ts";
+import { fold } from "../page-text.mts";
 
 export interface Field<T> {
 	schema: Record<string, unknown>;
@@ -41,8 +42,9 @@ export const query: Field<string> = {
 	schema: { type: "string", minLength: 1, maxLength: 120, pattern: "\\S" },
 	accepts: (v): v is string =>
 		typeof v === "string" &&
-		v.length <= 120 &&
-		!!v.trim() &&
+		v.length <= 240 &&
+		Array.from(v).length <= 120 &&
+		!!fold(v) &&
 		!/\p{Cs}/u.test(v),
 };
 export const book: Field<string> = {

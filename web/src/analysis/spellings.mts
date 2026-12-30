@@ -2,6 +2,7 @@ import { fold, readTerms } from "../page-text.mts";
 import { checkQuery, checkReading } from "../recognition.mts";
 import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
+import { query as validQuery } from "./fields.mts";
 import { matches, phrase } from "./matches.mts";
 
 type Sample = ReturnType<typeof excerpt>;
@@ -44,7 +45,7 @@ export function spellings(
 		if (!check) continue;
 		const text = fold(page.text);
 		const guess = check(text, checkReading(text));
-		if (!guess || seen.has(guess) || guess.length > 120) continue;
+		if (!guess || seen.has(guess) || !validQuery.accepts(guess)) continue;
 		const hit = matches(page.text, phrase(guess, "normalized")).next().value;
 		if (hit && suspectPages++ >= skip && suspects.length < take)
 			suspects.push(excerpt(page, hit.start, hit.end));
