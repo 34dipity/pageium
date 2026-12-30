@@ -32,6 +32,12 @@ It leaves the PDF, the extracted text, and your reading position intact.
 An image without text needs optical character recognition before you can search it.
 See [how to inspect the page checks](docs/verification.md#check-a-prepared-library).
 
+## Analyze pages locally
+
+Use [the analysis tools](docs/analysis.md) to inspect cited passages, compare vocabulary, and check readings.
+Run `mise x -- just analyze --list` to inspect the commands.
+An assistant can use the same tools through a read-only Model Context Protocol (MCP) server.
+
 ## Compare a reading with a scan
 
 Open **Page text** in **Contents** or **Find in book** to read a page alongside the scan.
