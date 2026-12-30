@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Page } from "./corpus.mts";
 
+import { AnalysisError } from "./problems.mts";
 export const clusters = new Intl.Segmenter("ja", { granularity: "grapheme" });
 
 export function cite({ book, page, url, record, original }: Page) {
@@ -15,15 +16,14 @@ export function readPage(
 	imported: boolean,
 ) {
 	const page = pages.find((value) => value.page === number);
-	if (!page) throw new Error("Page unavailable");
+	if (!page) throw new AnalysisError("page");
 	const text = imported ? page.original : page.text;
-	if (text === undefined) throw new Error("Original unavailable");
+	if (text === undefined) throw new AnalysisError("original");
 	const parts = clusters.segment(text);
 	if (start !== text.length && parts.containing(start)?.index !== start)
-		throw new Error("Use a character boundary");
+		throw new AnalysisError("boundary");
 	const end = parts.containing(start + size)?.index ?? text.length;
-	if (end === start && start < text.length)
-		throw new Error("Increase the excerpt size");
+	if (end === start && start < text.length) throw new AnalysisError("size");
 	return {
 		...cite(page),
 		source: imported ? "original" : "current",

@@ -160,3 +160,31 @@ test("reports the failed read stage without disclosing an address or a title", a
 	assert.match(first.text, /catalog/);
 	assert.match(second.text, /book text/);
 });
+
+test("separates unavailable books and page sources from invalid excerpt boundaries", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const book = "a".repeat(64);
+	const source = {
+		base: "https://private/",
+		books: async () => [{ id: book, folder: "", title: "private" }],
+		text: async () => ({ pages: ["𠮷"] }),
+	};
+	const call = (args: object) =>
+		execute(
+			"read_page",
+			{ book, page: 1, ...args },
+			source,
+			new AbortController().signal,
+		);
+	for (const [args, kind] of [
+		[{ book: "b".repeat(64) }, /catalog/],
+		[{ page: 2 }, /page/],
+		[{ source: "original" }, /imported/],
+		[{ start: 1 }, /boundary/],
+	] as const) {
+		const r = await call(args);
+		assert(!r.ok);
+		assert.match(r.text, kind);
+		assert(!r.text.includes("private"));
+	}
+});

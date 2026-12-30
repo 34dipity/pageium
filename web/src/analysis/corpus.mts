@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import type { Library } from "./library.mts";
 
+import { AnalysisError } from "./problems.mts";
 export interface Page {
 	book: string;
 	page: number;
@@ -20,10 +21,11 @@ export async function collect(
 	const catalog = await library.books(signal);
 	const found = new Map(catalog.map((item) => [item.id, item]));
 	const scope = ids ?? Array.from(found.keys());
-	assert(scope.length <= 256 && new Set(scope).size === scope.length);
+	if (scope.length > 256) throw new AnalysisError("scope");
+	assert(new Set(scope).size === scope.length);
 	const books = scope.map((id) => {
 		const title = found.get(id);
-		if (!title) throw new Error("Book unavailable");
+		if (!title) throw new AnalysisError("missing");
 		return title;
 	});
 	const pages: Page[] = [];
@@ -45,7 +47,7 @@ export async function collect(
 				original = data.originals?.[page];
 			size += text.length + (original?.length ?? 0);
 			if (size > 32_000_000 || pages.length >= 100_000)
-				throw new Error("Select fewer books");
+				throw new AnalysisError("scope");
 			if (!text.trim()) empty++;
 			if (original !== undefined) reviewed++;
 			const record = citation ? `${library.base}pages/${citation}` : undefined;

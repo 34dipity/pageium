@@ -1,6 +1,14 @@
 import { InputError, type Source } from "./tool.mts";
 
 const messages = {
+	missing:
+		"The selection includes a book outside the visible catalog. Refresh list_books.",
+	page: "The requested page has no available text. Check the page number and coverage.",
+	original: "The page has no separate imported reading. Use the current text.",
+	boundary:
+		"Start at a character boundary within the page or use the next offset.",
+	size: "Increase size to include the first complete character.",
+	scope: "The selection exceeds the analysis limit. Choose fewer books.",
 	invalid:
 		"The library returned invalid data. Check the reader version and address.",
 	payload:
