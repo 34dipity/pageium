@@ -377,3 +377,81 @@ test("follows a literal substitution to later occurrences without treating coars
 	assert.equal((await read({ imported: "" })).total, 1);
 	assert.equal((await read({ imported: "１１" })).total, 0);
 });
+
+test("checks current visibility before reusing word spans and observes later corrections", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const { prepareWords } = await import("../src/analysis/prepare-words.mts");
+	const { saveWords } = await import("../src/analysis/save-words.mts");
+	const { mkdtempSync, rmSync } = await import("node:fs");
+	const { tmpdir } = await import("node:os");
+	const { join } = await import("node:path");
+	const { DatabaseSync } = await import("node:sqlite");
+	const prev = process.env.PAGEIUM_ANALYSIS_WORDS;
+	const dir = mkdtempSync(join(tmpdir(), "pageium-visibility-"));
+	const path = join(dir, "words.sqlite3");
+	const book = "c".repeat(64),
+		old = "海を渡った。",
+		page = { book, page: 1, url: "private", text: old };
+	try {
+		saveWords(path, prepareWords([page]));
+		process.env.PAGEIUM_ANALYSIS_WORDS = path;
+		let text = old,
+			visible = true,
+			reads = 0,
+			catalogs = 0;
+		const source = {
+			base: "https://books.invalid/",
+			books: async () => {
+				catalogs++;
+				return visible ? [{ id: book, title: "a", folder: "" }] : [];
+			},
+			text: async () => {
+				reads++;
+				return { pages: [text], citations: [7] };
+			},
+		};
+		const call = () =>
+			execute(
+				"lemma_search",
+				{ books: [book], query: "渡る" },
+				source,
+				new AbortController().signal,
+			);
+		const read = async () => {
+			const r = await call();
+			assert(r.ok);
+			return JSON.parse(r.text);
+		};
+		const found = await read();
+		assert.equal(found.total, 1);
+		assert.equal(found.analysis.reused, 1);
+		assert.equal(found.hits[0].context.record, "https://books.invalid/pages/7");
+		visible = false;
+		const denied = await call();
+		assert(!denied.ok);
+		assert(!denied.text.includes("渡") && !denied.text.includes(book));
+		assert.equal(reads, 1);
+		visible = true;
+		text = "山を登った。";
+		const changed = await read();
+		assert.equal(changed.total, 0);
+		assert.equal(changed.analysis.reused, 0);
+		text = old;
+		const db = new DatabaseSync(path);
+		try {
+			db.exec("UPDATE words SET digest=hex(zeroblob(32))");
+		} finally {
+			db.close();
+		}
+		const again = await read();
+		assert.equal(again.analysis.analyzed, 1);
+		assert.equal(again.analysis.reused, 0);
+		assert.deepEqual(again.hits, found.hits);
+		assert.equal(catalogs, 4);
+		assert.equal(reads, 3);
+	} finally {
+		if (prev === undefined) delete process.env.PAGEIUM_ANALYSIS_WORDS;
+		else process.env.PAGEIUM_ANALYSIS_WORDS = prev;
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
