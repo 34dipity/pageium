@@ -120,6 +120,21 @@ Rebuild the index after a text change or search the current text with `rank_page
 
 The model compares the question with passages of up to 400 normalized characters, with 64 characters of overlap.
 Each passage receives a `score` based on cosine `similarity` and shared terms.
+
+The default `hybrid` ranking keeps passages that meet the similarity threshold.
+The threshold depends on the query and shared terms.
+For a broader search, set `ranking` to `nearest`.
+Each indexed page contributes its closest passage by cosine similarity.
+The tool skips the term bonus and returns suggestions even for unrelated questions.
+In this mode, `total` counts indexed pages.
+Check `analysis.filtered` and each passage's `meetsThreshold` flag.
+The flag uses the threshold for similarity alone in `nearest` mode.
+
+```sh
+printf '%s\n' '{"query":"How do plants survive a dry summer?","ranking":"nearest","take":3}' |
+    mise x -- just analyze "$LIBRARY" semantic_search
+```
+
 The threshold can omit relevant pages and admit unrelated ones.
 The tool returns the highest score per page.
 The scores don't measure the probability of a correct answer.
