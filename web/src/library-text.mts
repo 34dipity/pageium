@@ -9,10 +9,10 @@ import {
 } from "./page-text.mts";
 import { checkQuery, checkReading, type Reading } from "./recognition.mts";
 import {
-	dimensions,
 	type EmbeddedPage,
 	rankPages,
 	splitPassages,
+	validVectors,
 } from "./related-pages.mts";
 
 export interface LibraryQuery {
@@ -55,7 +55,7 @@ function readEmbedded(
 		text,
 		folded: fold(text),
 	}));
-	return vectors.length === passages.length * dimensions
+	return validVectors(vectors, passages.length)
 		? { folded: page.folded, passages, vectors }
 		: null;
 }

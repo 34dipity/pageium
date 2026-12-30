@@ -389,3 +389,23 @@ test("recovers malformed vector rows during preparation without losing intact pa
 		store.close();
 	}
 });
+
+test("prevents damaged embeddings from displacing a valid reader result", () => {
+	const library = new LibraryText();
+	const pages = ["森", "林", "山", "土", "海"];
+	library.add("b", pages);
+	const rows = [
+		vectorAt(1).map(() => NaN),
+		vectorAt(1).map((v) => 2 * v),
+		vectorAt(1, 1),
+		vectorAt(1).map(() => Infinity),
+		vectorAt(0.93),
+	];
+	assert(library.embed({ get: () => rows.shift() ?? null }));
+	const query = { query: "青", books: ["b"], limit: 8, offset: 0 };
+	assert.deepEqual(
+		library.relate(query, vectorAt(1)).map((hit) => hit.page),
+		[5],
+	);
+	assert.equal(library.search({ ...query, query: "林" }).total, 1);
+});
