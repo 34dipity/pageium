@@ -26,3 +26,26 @@ test("scores distinct query terms with page length and document frequency", asyn
 	assert.equal(api.rank(pages, "other", 1, 0, 10).total, 0);
 	assert.throws(() => api.rank(pages, "   ", 1, 0, 3));
 });
+
+test("anchors rank and similarity excerpts to counted words and uninterrupted clusters", async () => {
+	const { rank } = await import("../src/analysis/ranking.mts");
+	const { similar } = await import("../src/analysis/similar.mts");
+	for (const [text, q, width, expected] of [
+		["concatenate the cat", "cat", 1, "cat"],
+		["a b ＡＢ", "ab", 2, "ＡＢ"],
+		["\u3131\u314f ㍍", "メー", 2, "㍍"],
+		["𠮷 山 𠮷山", "𠮷山", 2, "𠮷山"],
+	] as const) {
+		const p = { url: "page", text, book: "a", page: 1 };
+		const anchor = { ...p, page: 2, text: q };
+		for (const hit of [
+			rank([p], q, width, 0, 1).hits[0],
+			similar([anchor, p], anchor, width, 1, 0, 1).hits[0],
+		]) {
+			assert(hit);
+			assert.equal(hit.start, text.lastIndexOf(expected));
+			assert.equal(hit.match, expected);
+			assert.equal(hit.end, hit.start + expected.length);
+		}
+	}
+});

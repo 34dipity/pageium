@@ -1,7 +1,6 @@
 import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
-import { matches, phrase } from "./matches.mts";
-import { tokens } from "./terms.mts";
+import { firstToken, tokens } from "./terms.mts";
 
 import { InputError } from "./tool.mts";
 export function rank(
@@ -47,10 +46,9 @@ export function rank(
 	ranked.sort((a, b) => b.score - a.score);
 	const end = skip + take;
 	const hits = ranked.slice(skip, end).map(({ page, matched, score }) => {
-		const first = matched[0] ?? "";
-		const hit = matches(page.text, phrase(first, "normalized")).next().value;
+		const hit = firstToken(page.text, width, matched[0]);
 		return {
-			...excerpt(page, hit?.start ?? 0, hit?.end ?? 0, 88),
+			...excerpt(page, hit.start, hit.end, 88),
 			matched,
 			score,
 		};

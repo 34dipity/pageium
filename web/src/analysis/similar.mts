@@ -1,8 +1,7 @@
 import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
-import { matches, phrase } from "./matches.mts";
 import { cite } from "./pages.mts";
-import { tokens } from "./terms.mts";
+import { firstToken, tokens } from "./terms.mts";
 
 export function similar(
 	pages: Page[],
@@ -41,10 +40,9 @@ export function similar(
 	const hits = candidates
 		.slice(skip, end)
 		.map(({ page, example, shared, jaccard }) => {
-			const hit = matches(page.text, phrase(example, "normalized")).next()
-				.value;
+			const hit = firstToken(page.text, width, example);
 			return {
-				...excerpt(page, hit?.start ?? 0, hit?.end ?? 0),
+				...excerpt(page, hit.start, hit.end),
 				example,
 				shared,
 				jaccard,
