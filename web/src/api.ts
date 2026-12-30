@@ -249,6 +249,74 @@ export function bookUrl(id: string): string {
 	return `./api/books/${encodeURIComponent(id)}`;
 }
 
+export interface PageText {
+	pages: string[];
+	version?: string;
+	citations?: number[];
+	originals?: Record<string, string>;
+}
+
+export async function getPageText(
+	id: string,
+	expected: number | number[] | undefined,
+	version: string,
+	signal: AbortSignal,
+): Promise<PageText | null> {
+	try {
+		const response = await fetch(`${bookUrl(id)}/text`, {
+			signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+		});
+		if (!response.ok || !response.body) return null;
+		const local = typeof expected === "number";
+		const mime = response.headers.get("content-type")?.split(";")[0];
+		if (mime !== (local ? "application/gzip" : "application/json")) return null;
+		const json = local
+			? new Response(response.body.pipeThrough(new DecompressionStream("gzip")))
+			: response;
+		const value: unknown = await json.json();
+		if (!isObject(value)) return null;
+		const { pages, citations, originals } = value;
+		if (
+			!Array.isArray(pages) ||
+			!pages.length ||
+			!pages.every((p: unknown) => typeof p === "string")
+		)
+			return null;
+		if (local) {
+			if (
+				pages.length !== expected ||
+				value.version !== version ||
+				citations !== undefined
+			)
+				return null;
+		} else if (
+			value.version !== undefined ||
+			!Array.isArray(citations) ||
+			citations.length !== pages.length ||
+			!citations.every(isPage) ||
+			new Set(citations).size !== pages.length ||
+			(expected &&
+				(expected.length !== pages.length ||
+					!expected.every((id, i) => citations[i] === id)))
+		)
+			return null;
+		if (
+			originals !== undefined &&
+			(!isObject(originals) ||
+				!Object.entries(originals).every(
+					([key, text]) =>
+						/^[1-9]\d*$/.test(key) &&
+						Number(key) <= pages.length &&
+						typeof text === "string",
+				))
+		)
+			return null;
+		return value as unknown as PageText;
+	} catch {
+		return null;
+	}
+}
+
 export function pdfUrl(id: string, part?: number): string {
 	if (part === undefined) return `${bookUrl(id)}/pdf`;
 	if (!isPage(part)) throw new Error("Invalid file part");

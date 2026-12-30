@@ -78,3 +78,40 @@ test("recognizes a hosted catalog and validates every scan reference", async (t)
 		await assert.rejects(getBook(id, signal));
 	}
 });
+
+test("checks page text against the PDF version or the host citations", async (t) => {
+	const api = await import("../src/api.ts");
+	assert.equal(typeof api.getPageText, "function");
+	const id = "a".repeat(64);
+	const pages = ["one", "two"];
+	const citations = [32, 14];
+	const hosted = { pages, citations };
+	const local = { version: "1", pages, originals: { "1": "ore" } };
+	const { gzipSync } = await import("node:zlib");
+	const signal = new AbortController().signal;
+	let response = Response.json(hosted);
+	t.mock.method(globalThis, "fetch", async () => response.clone());
+	const read = (expected: number | number[] | undefined) =>
+		api.getPageText(id, expected, "1", signal);
+	assert.deepEqual(await read(citations), hosted);
+	assert.deepEqual(await read(undefined), hosted);
+	assert.equal(await read([14, 32]), null);
+	assert.equal(await read(2), null);
+	for (const invalid of [[0, 2], [32], [12, 12]]) {
+		response = Response.json({ pages, citations: invalid });
+		assert.equal(await read(undefined), null);
+	}
+	function compressed(value: unknown) {
+		return new Response(new Uint8Array(gzipSync(JSON.stringify(value))), {
+			headers: { "content-type": "application/gzip" },
+		});
+	}
+	response = compressed(local);
+	assert.deepEqual(await read(2), local);
+	assert.equal(await read(3), null);
+	assert.equal(await read(undefined), null);
+	response = compressed({ ...local, version: "2" });
+	assert.equal(await read(2), null);
+	response = compressed({ ...local, originals: { 3: "lost" } });
+	assert.equal(await read(2), null);
+});
