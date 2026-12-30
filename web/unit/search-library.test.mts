@@ -48,6 +48,31 @@ test("lists exact spellings before other spellings in the requested book order",
 	);
 });
 
+test("finds misread katakana while keeping the spelling on the page", () => {
+	const library = new LibraryText();
+	library.add("a", [
+		"文中のマイク口ホン",
+		"マイクロホン",
+		"電力タログ",
+		"力タログ",
+	]);
+	const search = (query: string) =>
+		library.search({ query, books: ["a"], offset: 0, limit: 10 }).hits;
+	assert.deepEqual(
+		search("マイクロホン").map(({ page, match }) => [page, match]),
+		[
+			[2, "マイクロホン"],
+			[1, "マイク口ホン"],
+		],
+	);
+	assert.deepEqual(
+		search("カタログ").map(({ page }) => page),
+		[4],
+	);
+	assert.equal(search("「マイクロホン」").length, 1);
+	assert.equal(search("ロホ").length, 1);
+});
+
 test("follows books that the server prepares, replaces, and removes", async () => {
 	const root = mkdtempSync(join(tmpdir(), "pageium-library-"));
 	const path = join(root, "book-text.sqlite3");

@@ -5,7 +5,9 @@ import {
 	type Passage,
 	passageAt,
 	readTerms,
+	type Terms,
 } from "./page-text.mts";
+import { checkReading } from "./recognition.mts";
 import {
 	dimensions,
 	type EmbeddedPage,
@@ -36,6 +38,7 @@ export interface LibraryMatches {
 interface Page {
 	text: string;
 	folded: string;
+	reading: string | null;
 	key?: string;
 	embedded?: EmbeddedPage | null;
 }
@@ -68,7 +71,10 @@ export class LibraryText {
 	add(book: string, pages: readonly string[]): void {
 		this.#books.set(
 			book,
-			pages.map((text) => ({ text, folded: fold(text) })),
+			pages.map((text) => {
+				const folded = fold(text);
+				return { text, folded, reading: checkReading(folded) };
+			}),
 		);
 	}
 
@@ -89,33 +95,52 @@ export class LibraryText {
 
 	search({ query, books, offset, limit }: LibraryQuery): LibraryMatches {
 		const terms = readTerms(query);
-		const exact: { book: string; page: number; text: string }[] = [];
+		const exact: { book: string; page: number; text: string; source: Terms }[] =
+			[];
 		const respelled: typeof exact = [];
+		const suspected: typeof exact = [];
+		const check = terms?.spellings && Array.from(terms.exact).length >= 3;
 		let searched = 0;
 		for (const book of books) {
 			const pages = this.#books.get(book) ?? [];
 			if (pages.some(({ folded }) => folded)) searched++;
 			if (!terms) continue;
-			for (const [index, { text, folded }] of pages.entries()) {
+			for (const [index, { text, folded, reading }] of pages.entries()) {
 				const found = findTerm(folded, terms);
 				if (found)
 					(found.exact ? exact : respelled).push({
 						book,
 						page: index + 1,
 						text,
+						source: terms,
 					});
+				else if (check && reading) {
+					const candidate = findTerm(reading, terms);
+					if (!candidate) continue;
+					suspected.push({
+						book,
+						page: index + 1,
+						text,
+						source: {
+							exact: folded.slice(candidate.start, candidate.end),
+							spellings: null,
+						},
+					});
+				}
 			}
 		}
-		const found = [...exact, ...respelled];
+		const found = [...exact, ...respelled, ...suspected];
 		return {
 			searched,
 			total: found.length,
 			related: false,
-			hits: found.slice(offset, offset + limit).map(({ book, page, text }) => ({
-				book,
-				page,
-				...passageAt(text, terms),
-			})),
+			hits: found
+				.slice(offset, offset + limit)
+				.map(({ book, page, text, source }) => ({
+					book,
+					page,
+					...passageAt(text, source),
+				})),
 		};
 	}
 
