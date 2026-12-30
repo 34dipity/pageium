@@ -1,6 +1,10 @@
 import { InputError, type Source } from "./tool.mts";
 
 const messages = {
+	invalid:
+		"The library returned invalid data. Check the reader version and address.",
+	payload:
+		"The library response exceeds the size limit. Check the catalog or book size.",
 	catalog: "Could not read the catalog. Check the library address and access.",
 	text: "Could not read the book text. Refresh the catalog and check access.",
 };

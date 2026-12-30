@@ -2,19 +2,20 @@ import assert from "node:assert/strict";
 import { isBookId, type PageText } from "../api.ts";
 import { isRecord, isStrings } from "../prepared-text.mts";
 
+import { AnalysisError } from "./problems.mts";
 export async function readData(
 	response: Response,
 	limit: number,
 ): Promise<unknown> {
 	const { body } = response;
 	const mime = response.headers.get("content-type")?.split(";")[0];
-	if (
-		!response.ok ||
-		!body ||
-		(mime !== "application/json" && mime !== "application/gzip")
-	) {
+	if (!response.ok) {
 		await body?.cancel();
 		throw new Error("Library data unavailable");
+	}
+	if (!body || (mime !== "application/json" && mime !== "application/gzip")) {
+		await body?.cancel();
+		throw new AnalysisError("invalid");
 	}
 	const reader = (
 		mime === "application/gzip"
@@ -28,10 +29,14 @@ export async function readData(
 			const { done, value } = await reader.read();
 			if (done) break;
 			limit -= value.byteLength;
-			if (limit < 0) throw new Error("Library response too large");
+			if (limit < 0) throw new AnalysisError("payload");
 			json += decode.decode(value, { stream: true });
 		}
 		return JSON.parse(json + decode.decode());
+	} catch (error) {
+		if (error instanceof SyntaxError || error instanceof TypeError)
+			throw new AnalysisError("invalid");
+		throw error;
 	} finally {
 		await reader.cancel();
 	}
