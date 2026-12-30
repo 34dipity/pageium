@@ -32,18 +32,37 @@ export function example(edit: Difference) {
 	};
 }
 
-export function revisionSpans(pages: Page[], skip: number, take: number) {
+export function revisionSpans(
+	pages: Page[],
+	skip: number,
+	take: number,
+	imported?: string,
+	replacement?: string,
+) {
 	let total = 0,
 		coarse = 0,
 		changed = 0;
 	let previous: Page | undefined;
 	const items = [];
 	for (const edit of differences(pages)) {
+		if (edit.coarse) {
+			coarse++;
+			if (imported !== undefined || replacement !== undefined) continue;
+		}
+		if (
+			imported !== undefined &&
+			edit.original.slice(edit.originalStart, edit.originalEnd) !== imported
+		)
+			continue;
+		if (
+			replacement !== undefined &&
+			edit.page.text.slice(edit.start, edit.end) !== replacement
+		)
+			continue;
 		if (previous !== edit.page) {
 			changed++;
 			previous = edit.page;
 		}
-		if (edit.coarse) coarse++;
 		if (total++ < skip || items.length >= take) continue;
 		items.push(example(edit));
 	}

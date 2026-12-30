@@ -40,7 +40,7 @@ export const repeated = onPages(
 	(pages, a) => repetitions(pages, a.unit, a.length, a.min, a.skip, a.take),
 );
 
-const imported: Field<string> = {
+const literal: Field<string> = {
 	schema: { type: "string", maxLength: 32 },
 	accepts: (v): v is string =>
 		typeof v === "string" &&
@@ -59,14 +59,14 @@ const digits: Field<string> = {
 };
 export const spans = onPages(
 	"revision_spans",
-	"Compare all changes on reviewed pages with original and current UTF-16 offsets. A coarse range can contain unchanged text.",
-	{},
-	(pages, a) => revisionSpans(pages, a.skip, a.take),
+	"Compare all changes on reviewed pages with original and current UTF-16 offsets. Literal filters on either side skip coarse ranges. Use empty strings for insertions or deletions.",
+	{ imported: optional(literal), replacement: optional(literal) },
+	(pages, a) => revisionSpans(pages, a.skip, a.take, a.imported, a.replacement),
 );
 export const patterns = onPages(
 	"revision_patterns",
 	"Group short changes by both readings. Filter by the exact imported text, including an empty string for insertions. Counts exclude coarse and long ranges.",
-	{ imported: optional(imported) },
+	{ imported: optional(literal) },
 	(pages, a) => revisionPatterns(pages, a.imported, a.skip, a.take),
 );
 export const digitsInKana = onPages(

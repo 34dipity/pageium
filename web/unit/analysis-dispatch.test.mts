@@ -346,3 +346,34 @@ test("limits revision and digit tools to selected visible pages and literal filt
 	}
 	assert(!(await run("revision_spans", { books: ["a".repeat(64)] })).ok);
 });
+
+test("follows a literal substitution to later occurrences without treating coarse ranges as edits", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const id = "b".repeat(64);
+	const source = {
+		base: "https://host/",
+		books: async () => [{ id, title: "t", folder: "" }],
+		text: async () => ({
+			pages: ["あにいーうに", "器", "海", "光".repeat(200)],
+			originals: { "1": "あ11い11う11", "2": "器、", "3": "", "4": "" },
+		}),
+	};
+	const read = async (args: object) => {
+		const r = await execute(
+			"revision_spans",
+			args,
+			source,
+			new AbortController().signal,
+		);
+		assert(r.ok);
+		return JSON.parse(r.text);
+	};
+	const arg = { imported: "11", replacement: "に", take: 1 };
+	const r = await read(arg);
+	assert.deepEqual([r.total, r.pages, r.next, r.coarse], [2, 1, 1, 1]);
+	const next = await read({ ...arg, skip: r.next });
+	assert.equal(next.items[0].original.start, 7);
+	assert.equal((await read({ replacement: "" })).items[0].original.match, "、");
+	assert.equal((await read({ imported: "" })).total, 1);
+	assert.equal((await read({ imported: "１１" })).total, 0);
+});
