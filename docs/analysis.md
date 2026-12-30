@@ -85,6 +85,62 @@ Use `similar_pages` with a `book` and `page` in scope to compare distinct term s
 Use `repetitions` for recurring normalized sentences or lines across pages.
 A recurring heading can score highly without implying related subject matter.
 
+## Trace an inflection
+
+Use [local dictionary analysis](adr/analyze-japanese-word-forms-in-the-local-worker.md) for inflections and nearby words.
+For example, search for forms of the verb `渡る` or inspect the words within three positions of it.
+
+```sh
+printf '%s\n' '{"query":"渡る","part":"動詞"}' |
+    mise x -- just analyze "$LIBRARY" lemma_search
+printf '%s\n' '{"query":"渡る","distance":3}' |
+    mise x -- just analyze "$LIBRARY" nearby_terms
+```
+
+Use `morphology` with a `book`, a `page`, and an optional `start` offset to inspect individual words.
+Set `source` to `original` for the imported text of a reviewed page.
+Each item keeps the printed form separate from the [IPADIC fields](https://lindera.github.io/lindera/lindera-ipadic/dictionary_format.html).
+The reading is a dictionary estimate.
+Check the source for historical spellings, names, and dialect forms.
+
+Use `lemma_search` for a single word.
+The default `field` is `lemma`.
+Choose `surface` to search the text of a whole token, including unknown words.
+Choose `reading` for kana.
+The search treats common hiragana and katakana forms alike.
+Matching ignores character width and case.
+Use the Japanese `part` and `subtype` from `morphology` to narrow a search.
+The `surfaces` summary includes the ten most frequent spellings in the full selection.
+Use `concordance` for phrases or to check what the dictionary missed.
+
+Use `word_forms` to count base forms by part of speech and subtype.
+Unknown words keep their spelling.
+Set `status` to `unknown` or `known` to count one group.
+The tool reports rates per million words after filtering and before applying `min`.
+Use `nearby_terms` for directed pairs within 1 to 12 words of a match.
+Counts include each pair, even when one neighbor appears within range of two matches.
+The window stops at page boundaries, paragraph breaks, and sentence punctuation.
+A window can span a single line break.
+
+The `analysis` object identifies the package version.
+Its counts include punctuation, unknown tokens, and tokens over 120 UTF-16 code units.
+Long tokens have a null surface in results.
+Frequencies and nearby pairs use tokens of up to 120 code units that contain letters or numbers.
+A longer token breaks the window.
+The dictionary worker accepts up to 64 KiB of UTF-8 text per selected page.
+
+## Compare a possible omission
+
+Use `context_variants` with phrases in `left` and `right`.
+Within each page, each left phrase pairs with the nearest right phrase within `gap` normalized text units.
+A unit preserves a complete source grapheme and any adjacent characters that normalize together.
+The default is three units.
+Choose a gap from zero to twelve.
+The tool ranks observed forms by distinct page count and then by occurrences.
+An empty form can represent adjacent phrases or intervening whitespace.
+Check the cited `sample` to distinguish them.
+A common form can still be wrong for a particular passage.
+
 ## Connect an assistant
 
 Configure a [standard input and output client](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) to run the following command from the project directory.

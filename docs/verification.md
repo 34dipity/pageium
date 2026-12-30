@@ -160,6 +160,14 @@ For each sample, read the cited page and compare its text from `start` up to `en
 Check `coverage` before comparing two groups.
 Keep library addresses, book names, and page text out of shared logs.
 
+Dictionary tests map byte positions to UTF-16 offsets and compare each token with its source.
+They cover unknown words, combining marks, wrapped lines, and paragraph boundaries.
+For a live check, run `lemma_search` and pass a result's book, page, and start offset to `morphology`.
+Compare the surface with `read_page` and verify the link.
+Repeat with `source` set to `original` on a reviewed page.
+Use the same selection for `nearby_terms` and check the matched word count.
+Use a known phrase pair to check `context_variants`, including gaps that contain whitespace.
+
 ## Check a prepared library
 
 Preparation records possible recognition errors by book and page.
