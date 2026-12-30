@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+test("identifies hidden controls without marking ordinary line breaks or guessing a replacement", async () => {
+	const api = await import("../src/analysis/quality.mts").catch(() => null);
+	assert(api);
+	const pages = [
+		"例\n二\r\n三\t四",
+		"先\0次\u0003",
+		"本文。。",
+		"",
+		"末\u202e尾",
+	].map((text, i) => ({ book: "a", url: "page", page: i + 1, text }));
+	const report = api.quality(pages, undefined, 0, 2);
+	assert.equal(report.total, 4);
+	assert.equal(report.counts.control, 2);
+	assert.equal(report.counts.direction, 1);
+	assert.equal(report.counts.empty, 1);
+	assert.equal(report.counts.doubled, 1);
+	assert.equal(report.next, 2);
+	const controls = api.quality(pages, "control", 0, 10);
+	assert.equal(controls.total, 1);
+	assert.equal(controls.items[0]?.page, 2);
+	assert.equal(controls.items[0]?.start, 1);
+	assert.equal(controls.items[0]?.match, "\0");
+	assert(!("replacement" in (controls.items[0] ?? {})));
+});
