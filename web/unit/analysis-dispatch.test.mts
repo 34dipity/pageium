@@ -188,3 +188,30 @@ test("separates unavailable books and page sources from invalid excerpt boundari
 		assert(!r.text.includes("private"));
 	}
 });
+
+test("identifies the dictionary page limit without returning page content", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const book = "a".repeat(64);
+	const source = {
+		base: "https://private/",
+		books: async () => [{ id: book, title: "private", folder: "" }],
+		text: async () => ({ pages: ["海".repeat(22000)] }),
+	};
+	for (const name of [
+		"morphology",
+		"word_forms",
+		"lemma_search",
+		"nearby_terms",
+	]) {
+		const args =
+			name === "morphology"
+				? { book, page: 1 }
+				: name === "word_forms"
+					? {}
+					: { query: "海" };
+		const r = await execute(name, args, source, new AbortController().signal);
+		assert(!r.ok);
+		assert.match(r.text, /64 KiB/);
+		assert(!r.text.includes("海"));
+	}
+});

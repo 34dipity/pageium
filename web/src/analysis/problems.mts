@@ -1,6 +1,10 @@
 import { InputError, type Source } from "./tool.mts";
 
 const messages = {
+	dictionary:
+		"Could not load the Japanese dictionary. Check the local installation.",
+	longPage:
+		"Dictionary analysis supports up to 64 KiB of UTF-8 per page. Select shorter pages or use concordance.",
 	missing:
 		"The selection includes a book outside the visible catalog. Refresh list_books.",
 	page: "The requested page has no available text. Check the page number and coverage.",
