@@ -5,6 +5,13 @@ export interface Position {
 	total: number;
 }
 
+export interface Sheet {
+	part: number;
+	page: number;
+	citation: number;
+	frame?: number;
+}
+
 export interface Book {
 	id: string;
 	title: string;
@@ -12,6 +19,8 @@ export interface Book {
 	folder_id: string;
 	progress: Position | null;
 	duplicate_title: boolean;
+	sheets?: Sheet[];
+	text_only?: boolean;
 }
 
 type Pending = { status: "scanning" } | { status: "unavailable" };
@@ -33,6 +42,7 @@ export type Library =
 	| { status: "missing" }
 	| {
 			status: "ready";
+			managed: boolean;
 			books: Book[];
 			directory: Directory;
 			recent: string | null;
@@ -69,6 +79,16 @@ function isPosition(value: unknown): value is Position {
 	);
 }
 
+function isSheet(value: unknown): value is Sheet {
+	return (
+		isObject(value) &&
+		isPage(value.part) &&
+		isPage(value.page) &&
+		isPage(value.citation) &&
+		(value.frame === undefined || isPage(value.frame))
+	);
+}
+
 function isBook(value: unknown): value is Book {
 	return (
 		isObject(value) &&
@@ -77,6 +97,13 @@ function isBook(value: unknown): value is Book {
 		typeof value.folder === "string" &&
 		(value.folder_id === "" || isBookId(value.folder_id)) &&
 		typeof value.duplicate_title === "boolean" &&
+		(value.text_only === undefined || typeof value.text_only === "boolean") &&
+		(value.sheets === undefined ||
+			(!value.text_only &&
+				Array.isArray(value.sheets) &&
+				value.sheets.length > 0 &&
+				value.sheets.length <= 100_000 &&
+				value.sheets.every(isSheet))) &&
 		(value.progress === null || isPosition(value.progress))
 	);
 }
@@ -120,6 +147,7 @@ function parseLibrary(value: unknown): Library {
 	) {
 		return {
 			status: "ready",
+			managed: value.managed === true,
 			books: value.books,
 			directory: value.directory,
 			recent: value.recent,

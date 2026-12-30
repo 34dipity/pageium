@@ -26,6 +26,7 @@ export class Shelf {
 	#trail = element("nav", "folder-path");
 	#resumeLink = element("a", "resume-link");
 	#rescan = element("button", "shelf-rescan");
+	#catalog = element("a", "shelf-catalog");
 	#scanStatus = element("p", "shelf-scan-status");
 	#scanning = false;
 	#tools = element("div", "shelf-tools");
@@ -65,6 +66,7 @@ export class Shelf {
 		brand.append(icon("book"), element("span", undefined, "Pageium"));
 		this.#rescan.type = "button";
 		this.#rescan.append(icon("scan"), "Rescan library");
+		this.#catalog.append(icon("book"), element("span", undefined, "Catalog"));
 		this.#rescan.addEventListener("click", () => {
 			void this.#refresh();
 		});
@@ -315,6 +317,14 @@ export class Shelf {
 		const query = this.#location.query.trim();
 		this.#tools.hidden = !library.total && !folders && !query;
 		if (library.page === 1) {
+			if (library.managed) {
+				const params = new URLSearchParams();
+				if (query) params.set("q", query);
+				const series = library.directory.path.at(-1)?.name;
+				if (series) params.set("series", series);
+				this.#catalog.href = params.size ? `./catalog?${params}` : "./catalog";
+				this.#rescan.replaceWith(this.#catalog);
+			} else this.#catalog.replaceWith(this.#rescan);
 			if (fresh) this.#showPath(library.directory.path);
 			if (recent && !this.#location.folder && !query)
 				this.#showResume(recent.folder_id ? recent : null);
@@ -331,16 +341,21 @@ export class Shelf {
 								"Pages from the books appear below.",
 								"search",
 							)
-						: this.#location.folder
+						: library.managed
 							? message(
-									"Folder is empty",
-									"Add a PDF or a folder here, then select Rescan library.",
-									"folder",
-								)
-							: message(
 									"No books yet",
-									"Save a PDF to your books folder, then select Rescan library.",
-								),
+									"Open the catalog to check available volumes.",
+								)
+							: this.#location.folder
+								? message(
+										"Folder is empty",
+										"Add a PDF or a folder here, then select Rescan library.",
+										"folder",
+									)
+								: message(
+										"No books yet",
+										"Save a PDF to your books folder, then select Rescan library.",
+									),
 				);
 			}
 		}
