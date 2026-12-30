@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { gunzipSync } from "node:zlib";
 
@@ -38,6 +39,13 @@ export class PreparedText {
 		for (const { book } of this.#books.all(this.#extractor))
 			if (typeof book === "string") books.add(book);
 		return books;
+	}
+
+	digest(book: string): string | null {
+		const bytes = this.#body.get(book, this.#extractor)?.body;
+		return bytes instanceof Uint8Array
+			? createHash("sha256").update(bytes).digest("hex")
+			: null;
 	}
 
 	pages(book: string): string[] {
