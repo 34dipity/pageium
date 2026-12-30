@@ -128,3 +128,35 @@ test("applies book filters and part filters to dictionary searches and counts", 
 		1,
 	);
 });
+
+test("reports the failed read stage without disclosing an address or a title", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const id = "a".repeat(64);
+	const fail = async () => {
+		throw new Error("private");
+	};
+	const source = {
+		base: "https://private/",
+		books: async () => [{ id, title: "private", folder: "private" }],
+		text: fail,
+	};
+	const signal = new AbortController().signal;
+	const first = await execute(
+		"list_books",
+		{},
+		{ ...source, books: fail },
+		signal,
+	);
+	const second = await execute(
+		"concordance",
+		{ query: "private" },
+		source,
+		signal,
+	);
+	for (const r of [first, second]) {
+		assert(!r.ok);
+		assert(!r.text.includes("private"));
+	}
+	assert.match(first.text, /catalog/);
+	assert.match(second.text, /book text/);
+});
