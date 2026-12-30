@@ -323,9 +323,9 @@ export class BookNavigation {
 	}
 
 	async #read(page: number) {
-		const match = this.#findPanel.hidden
-			? null
-			: (this.#find?.selection(page) ?? null);
+		const find = this.#findPanel.hidden ? null : this.#find;
+		const selection = find?.selection(page);
+		const match = find && selection ? { ...selection, text: find.text } : null;
 		const signal = this.#request.begin(page, match);
 		if (!signal) return;
 		const status = element("span");

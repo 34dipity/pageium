@@ -426,9 +426,9 @@ export async function readPage(
 	load: () => Promise<PageText | null>,
 	fromPDF: () => Promise<unknown[]>,
 	signal: AbortSignal,
-	match: Match | null = null,
+	match: (Match & { text: PageText | null }) | null = null,
 ) {
-	const text = await load();
+	const text = match ? match.text : await load();
 	signal.throwIfAborted();
 	if (text) {
 		const reading = transcript(text, page, match);
@@ -444,13 +444,9 @@ export async function readPage(
 				: "",
 		)
 		.join("");
-	return {
-		before,
-		match: "",
-		after: "",
-		original: undefined,
-		citation: undefined,
-	};
+	const reading = transcript({ pages: [before] }, 1, match);
+	if (!reading) throw new Error("Missing page");
+	return reading;
 }
 
 export function sourceMatch(

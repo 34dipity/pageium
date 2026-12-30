@@ -421,3 +421,27 @@ test("anchors revised hits even when edits preserve the total page length", asyn
 	});
 	assert.equal(sourceMatch(data, 4, { start: 3, length: 1 }), null);
 });
+
+test("keeps a search selection with the text that supplied the offsets", async () => {
+	const { readPage } = await import("../src/api.ts");
+	const signal = new AbortController().signal;
+	let fetches = 0;
+	const load = async () => {
+		fetches++;
+		return { pages: ["Xcat"] };
+	};
+	const pdf = async () => [{ str: "ca", hasEOL: true }, { str: "t" }];
+	const match = { start: 0, length: 3, text: null };
+	const fromPdf = await readPage(1, load, pdf, signal, match);
+	assert.equal(fetches, 0);
+	assert.equal(fromPdf.match, "ca\nt");
+	const prepared = await readPage(1, load, pdf, signal, {
+		...match,
+		text: { pages: ["dog"], citations: [22] },
+	});
+	assert.equal(prepared.match, "dog");
+	assert.equal(prepared.citation, 22);
+	assert.equal(fetches, 0);
+	assert.equal((await readPage(1, load, pdf, signal)).before, "Xcat");
+	assert.equal(fetches, 1);
+});
