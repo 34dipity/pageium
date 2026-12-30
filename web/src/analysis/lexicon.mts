@@ -1,7 +1,7 @@
 import pkg from "lindera-wasm-ipadic-nodejs/package.json" with { type: "json" };
 import type { Page } from "./corpus.mts";
 import { analyze, type Word, withDictionary } from "./morphology.mts";
-import { InputError } from "./tool.mts";
+import { AnalysisError } from "./problems.mts";
 export const dictionary = {
 	analyzer: "Lindera",
 	version: pkg.version,
@@ -9,8 +9,7 @@ export const dictionary = {
 	mode: "normal",
 };
 export const checkSize = (text: string) => {
-	if (Buffer.byteLength(text) > 65536)
-		throw new InputError("Use shorter pages");
+	if (Buffer.byteLength(text) > 65536) throw new AnalysisError("longPage");
 };
 export function scan(
 	pages: Page[],

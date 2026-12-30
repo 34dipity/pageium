@@ -1,15 +1,17 @@
 import { listBooks, page } from "./catalog.mts";
 import { contexts } from "./context-variants.mts";
 import {
+	findPassages,
 	lemmaSearch,
 	morphology,
 	nearbyTerms,
 	wordForms,
 } from "./language.mts";
 import { contrast, frequency, pairs } from "./metrics.mts";
+import { guarded, problem } from "./problems.mts";
 import { changes, issues, repeated } from "./review.mts";
 import { find, forms, rankPages, similarPages } from "./search.mts";
-import { InputError, type Source } from "./tool.mts";
+import type { Source } from "./tool.mts";
 
 const tools = [
 	listBooks,
@@ -29,6 +31,7 @@ const tools = [
 	lemmaSearch,
 	wordForms,
 	nearbyTerms,
+	findPassages,
 ];
 export const definitions = tools.map((t) => t.info);
 export interface ResponseText {
@@ -45,7 +48,7 @@ export async function execute(
 	const tool = tools.find((t) => t.info.name === name);
 	if (!tool) return { ok: false, text: "Unknown tool." };
 	try {
-		const result = await tool.run(args, source, signal);
+		const result = await tool.run(args, guarded(source), signal);
 		const text = JSON.stringify(result);
 		if (Buffer.byteLength(text) > 65536)
 			return {
@@ -54,12 +57,6 @@ export async function execute(
 			};
 		return { ok: true, text };
 	} catch (error) {
-		return {
-			ok: false,
-			text:
-				error instanceof InputError
-					? "Check the tool arguments."
-					: "Check the library and the selected books or pages. Try a smaller selection.",
-		};
+		return { ok: false, text: problem(error) };
 	}
 }

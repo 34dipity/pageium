@@ -1,0 +1,56 @@
+import { InputError, type Source } from "./tool.mts";
+
+const messages = {
+	scanning: "The catalog scan is in progress. Retry after it finishes.",
+	unavailable: "The catalog is unavailable. Check the library and try again.",
+	dictionary:
+		"Could not load the Japanese dictionary. Check the local installation.",
+	longPage:
+		"Dictionary analysis supports up to 64 KiB of UTF-8 per page. Select shorter pages or use concordance.",
+	missing:
+		"The selection includes a book outside the visible catalog. Refresh list_books.",
+	page: "The requested page has no available text. Check the page number and coverage.",
+	original: "The page has no separate imported reading. Use the current text.",
+	boundary:
+		"Start at a character boundary within the page or use the next offset.",
+	size: "Increase size to include the first complete character.",
+	scope: "The selection exceeds the analysis limit. Choose fewer books.",
+	invalid:
+		"The library returned invalid data. Check the reader version and address.",
+	payload:
+		"The library response exceeds the size limit. Check the catalog or book size.",
+	catalog: "Could not read the catalog. Check the library address and access.",
+	text: "Could not read the book text. Refresh the catalog and check access.",
+};
+type Stage = keyof typeof messages;
+export class AnalysisError extends Error {
+	readonly stage: Stage;
+	constructor(stage: Stage) {
+		super(messages[stage]);
+		this.stage = stage;
+	}
+}
+
+export async function atStage<T>(stage: Stage, run: () => Promise<T>) {
+	try {
+		return await run();
+	} catch (error) {
+		if (error instanceof AnalysisError || error instanceof InputError)
+			throw error;
+		throw new AnalysisError(stage);
+	}
+}
+
+export function guarded(source: Source): Source {
+	return {
+		base: source.base,
+		books: (signal) => atStage("catalog", () => source.books(signal)),
+		text: (id, signal) => atStage("text", () => source.text(id, signal)),
+	};
+}
+
+export function problem(error: unknown) {
+	if (error instanceof InputError) return "Check the tool arguments.";
+	if (error instanceof AnalysisError) return messages[error.stage];
+	return "Analysis failed. Try fewer books or pages.";
+}

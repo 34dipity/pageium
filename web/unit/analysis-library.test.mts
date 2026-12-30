@@ -110,3 +110,54 @@ test("rejects oversized pages and broken Unicode before building offsets", async
 	body = { pages: ["𠮷".repeat(131072)], citations: [3] };
 	assert.equal((await read())?.pages[0]?.length, 262144);
 });
+
+test("distinguishes malformed and oversized responses from access failures", async (t) => {
+	const { Library } = await import("../src/analysis/library.mts");
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const lib = new Library("https://private/");
+	const call = () =>
+		execute("list_books", {}, lib, new AbortController().signal);
+	let response = new Response("private", { status: 403 });
+	t.mock.method(globalThis, "fetch", async () => response);
+	const denied = await call();
+	response = new Response("private", {
+		headers: { "Content-Type": "application/json" },
+	});
+	const invalid = await call();
+	response = Response.json({ private: "x".repeat(4 * 1024 * 1024) });
+	const large = await call();
+	assert.match(denied.text, /access/);
+	assert.match(invalid.text, /invalid/i);
+	assert.match(large.text, /size limit/);
+	for (const r of [denied, invalid, large]) {
+		assert(!r.ok);
+		assert(!r.text.includes("private"));
+	}
+});
+
+test("explains a pending catalog and rejects malformed catalog and text records", async (t) => {
+	const { Library } = await import("../src/analysis/library.mts");
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const source = new Library("https://private/");
+	const id = "b".repeat(64);
+	let payload: unknown = { status: "scanning" };
+	t.mock.method(globalThis, "fetch", async (url: URL) =>
+		Response.json(
+			url.pathname === "/api/library"
+				? payload
+				: { pages: ["private"], citations: [] },
+		),
+	);
+	const read = () =>
+		execute("quality", {}, source, new AbortController().signal);
+	assert.match((await read()).text, /scan/);
+	payload = { status: "unavailable" };
+	assert.match((await read()).text, /unavailable/);
+	for (const folder of [null, "private"]) {
+		payload = { status: "ready", books: [{ id, title: "private", folder }] };
+		const r = await read();
+		assert(!r.ok);
+		assert.match(r.text, /invalid data/);
+		assert(!r.text.includes("private"));
+	}
+});

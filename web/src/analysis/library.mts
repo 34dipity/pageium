@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { isBookId, type PageText } from "../api.ts";
 import { isRecord, isStrings } from "../prepared-text.mts";
+import { AnalysisError } from "./problems.mts";
+
+function requireData(valid: boolean): asserts valid {
+	if (!valid) throw new AnalysisError("invalid");
+}
 
 export async function readData(
 	response: Response,
@@ -8,13 +13,13 @@ export async function readData(
 ): Promise<unknown> {
 	const { body } = response;
 	const mime = response.headers.get("content-type")?.split(";")[0];
-	if (
-		!response.ok ||
-		!body ||
-		(mime !== "application/json" && mime !== "application/gzip")
-	) {
+	if (!response.ok) {
 		await body?.cancel();
 		throw new Error("Library data unavailable");
+	}
+	if (!body || (mime !== "application/json" && mime !== "application/gzip")) {
+		await body?.cancel();
+		throw new AnalysisError("invalid");
 	}
 	const reader = (
 		mime === "application/gzip"
@@ -28,10 +33,14 @@ export async function readData(
 			const { done, value } = await reader.read();
 			if (done) break;
 			limit -= value.byteLength;
-			if (limit < 0) throw new Error("Library response too large");
+			if (limit < 0) throw new AnalysisError("payload");
 			json += decode.decode(value, { stream: true });
 		}
 		return JSON.parse(json + decode.decode());
+	} catch (error) {
+		if (error instanceof SyntaxError || error instanceof TypeError)
+			throw new AnalysisError("invalid");
+		throw error;
 	} finally {
 		await reader.cancel();
 	}
@@ -75,30 +84,30 @@ export class Library {
 			return null;
 		}
 		const value = await readData(response, 32 * 1024 * 1024);
-		assert(isRecord(value) && isStrings(value.pages));
+		requireData(isRecord(value) && isStrings(value.pages));
 		const { pages, citations, originals } = value;
-		assert(
+		requireData(
 			pages.length > 0 && pages.length <= 100000 && pages.every(validPage),
 		);
 		const result: PageText = { pages };
 		if (
 			response.headers.get("content-type")?.split(";")[0] === "application/gzip"
 		) {
-			assert(typeof value.version === "string" && !("citations" in value));
+			requireData(typeof value.version === "string" && !("citations" in value));
 		} else {
-			assert(!("version" in value) && Array.isArray(citations));
-			assert(
+			requireData(!("version" in value) && Array.isArray(citations));
+			requireData(
 				citations.length === pages.length &&
 					new Set(citations).size === pages.length,
 			);
-			assert(citations.every((n) => Number.isSafeInteger(n) && n > 0));
+			requireData(citations.every((n) => Number.isSafeInteger(n) && n > 0));
 			result.citations = citations;
 		}
 		if (originals !== undefined) {
-			assert(isRecord(originals));
+			requireData(isRecord(originals));
 			result.originals = {};
 			for (const [page, source] of Object.entries(originals)) {
-				assert(
+				requireData(
 					/^[1-9]\d*$/.test(page) &&
 						Number(page) <= pages.length &&
 						typeof source === "string" &&
@@ -113,15 +122,20 @@ export class Library {
 	async books(signal: AbortSignal): Promise<Title[]> {
 		const response = await this.#get("library", signal);
 		const data = await readData(response, 4 * 1024 * 1024);
-		assert(
+		if (
+			isRecord(data) &&
+			(data.status === "scanning" || data.status === "unavailable")
+		)
+			throw new AnalysisError(data.status);
+		requireData(
 			isRecord(data) && data.status === "ready" && Array.isArray(data.books),
 		);
 		const seen = new Set<string>();
 		return data.books.map((value: unknown) => {
-			assert(isRecord(value));
+			requireData(isRecord(value));
 			const { id, title, folder } = value;
-			assert(isBookId(id) && !seen.has(id));
-			assert(typeof title === "string" && typeof folder === "string");
+			requireData(isBookId(id) && !seen.has(id));
+			requireData(typeof title === "string" && typeof folder === "string");
 			seen.add(id);
 			return { id, title, folder };
 		});

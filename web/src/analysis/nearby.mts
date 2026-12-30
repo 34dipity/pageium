@@ -2,7 +2,8 @@ import type { Page } from "./corpus.mts";
 import { type Target, wordMatcher } from "./find-word.mts";
 import { scan } from "./lexicon.mts";
 import type { Word } from "./morphology.mts";
-import { example, group, lexical } from "./word-forms.mts";
+import { sentences } from "./sentences.mts";
+import { example, group } from "./word-forms.mts";
 
 function pair(p: Page, w: Word, anchor: Word) {
 	const { start, end } = anchor;
@@ -14,8 +15,6 @@ function pair(p: Page, w: Word, anchor: Word) {
 		count: 0,
 	};
 }
-const stops =
-	/[。｡.!?！？．\u2029]|(?:[\n\u2028]|\r(?!\n))\s*(?:[\n\u2028]|\r(?!\n))/u;
 export function nearby(
 	pages: Page[],
 	target: Target,
@@ -28,8 +27,7 @@ export function nearby(
 	const pairs = new Map<string, ReturnType<typeof pair>>();
 	let matches = 0;
 	const analysis = scan(pages, (page, words) => {
-		const sentence: Word[] = [];
-		function visit() {
+		for (const sentence of sentences(page.text, words)) {
 			for (const [i, anchor] of sentence.entries()) {
 				if (!want(anchor)) continue;
 				matches++;
@@ -48,21 +46,7 @@ export function nearby(
 					else row.right++;
 				}
 			}
-			sentence.length = 0;
 		}
-		let last = 0;
-		for (const word of words) {
-			if (word.surface.length > 120) {
-				visit();
-				last = word.end;
-				continue;
-			}
-			if (!lexical(word)) continue;
-			if (stops.test(page.text.slice(last, word.start))) visit();
-			sentence.push(word);
-			last = word.end;
-		}
-		visit();
 	});
 	const rows = Array.from(pairs.values())
 		.filter((r) => r.count >= min)

@@ -36,6 +36,7 @@ See [how to inspect the page checks](docs/verification.md#check-a-prepared-libra
 
 Use [the analysis tools](docs/analysis.md) to inspect cited passages, compare vocabulary, and check readings.
 [Trace inflections](docs/analysis.md#trace-an-inflection) to their pages and inspect the words around them.
+[Locate words in one sentence](docs/analysis.md#find-words-in-one-sentence) and check the shortest passage on each page.
 Run `mise x -- just analyze --list` to inspect the commands.
 An assistant can use the same tools through a read-only Model Context Protocol (MCP) server.
 

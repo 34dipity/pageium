@@ -128,3 +128,132 @@ test("applies book filters and part filters to dictionary searches and counts", 
 		1,
 	);
 });
+
+test("reports the failed read stage without disclosing an address or a title", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const id = "a".repeat(64);
+	const fail = async () => {
+		throw new Error("private");
+	};
+	const source = {
+		base: "https://private/",
+		books: async () => [{ id, title: "private", folder: "private" }],
+		text: fail,
+	};
+	const signal = new AbortController().signal;
+	const first = await execute(
+		"list_books",
+		{},
+		{ ...source, books: fail },
+		signal,
+	);
+	const second = await execute(
+		"concordance",
+		{ query: "private" },
+		source,
+		signal,
+	);
+	for (const r of [first, second]) {
+		assert(!r.ok);
+		assert(!r.text.includes("private"));
+	}
+	assert.match(first.text, /catalog/);
+	assert.match(second.text, /book text/);
+});
+
+test("separates unavailable books and page sources from invalid excerpt boundaries", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const book = "a".repeat(64);
+	const source = {
+		base: "https://private/",
+		books: async () => [{ id: book, folder: "", title: "private" }],
+		text: async () => ({ pages: ["𠮷"] }),
+	};
+	const call = (args: object) =>
+		execute(
+			"read_page",
+			{ book, page: 1, ...args },
+			source,
+			new AbortController().signal,
+		);
+	for (const [args, kind] of [
+		[{ book: "b".repeat(64) }, /catalog/],
+		[{ page: 2 }, /page/],
+		[{ source: "original" }, /imported/],
+		[{ start: 1 }, /boundary/],
+	] as const) {
+		const r = await call(args);
+		assert(!r.ok);
+		assert.match(r.text, kind);
+		assert(!r.text.includes("private"));
+	}
+});
+
+test("identifies the dictionary page limit without returning page content", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const book = "a".repeat(64);
+	const source = {
+		base: "https://private/",
+		books: async () => [{ id: book, title: "private", folder: "" }],
+		text: async () => ({ pages: ["海".repeat(22000)] }),
+	};
+	for (const name of [
+		"morphology",
+		"word_forms",
+		"lemma_search",
+		"nearby_terms",
+	]) {
+		const args =
+			name === "morphology"
+				? { book, page: 1 }
+				: name === "word_forms"
+					? {}
+					: { query: "海" };
+		const r = await execute(name, args, source, new AbortController().signal);
+		assert(!r.ok);
+		assert.match(r.text, /64 KiB/);
+		assert(!r.text.includes("海"));
+	}
+});
+
+test("finds a compact quoted passage for several terms with coverage and pagination", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const id = "a".repeat(64);
+	const source = {
+		base: "https://host/",
+		books: async () => [{ id, title: "t", folder: "" }],
+		text: async () => ({
+			pages: ["空と海を渡った。", "海を渡る。", "海。渡る。"],
+			citations: [9, 8, 7],
+		}),
+	};
+	const run = (terms: string[], args = {}) =>
+		execute(
+			"find_passages",
+			{ terms, take: 1, ...args },
+			source,
+			new AbortController().signal,
+		);
+	const r = await run(["海", "渡る"]);
+	assert(r.ok);
+	const first = JSON.parse(r.text);
+	assert.deepEqual(
+		[
+			first.coverage.selected,
+			first.total,
+			first.hits[0].context.record,
+			first.next,
+		],
+		[3, 2, "https://host/pages/9", 1],
+	);
+	const next = await run(["海", "渡る"], { skip: first.next });
+	assert.equal(JSON.parse(next.text).hits[0].context.page, 2);
+	for (const terms of [
+		[],
+		["海"],
+		["a", "a"],
+		["a", " "],
+		["a", "b", "c", "d", "e", "f", "g"],
+	])
+		assert(!(await run(terms)).ok);
+});

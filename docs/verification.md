@@ -167,6 +167,10 @@ Compare the surface with `read_page` and verify the link.
 Repeat with `source` set to `original` on a reviewed page.
 Use the same selection for `nearby_terms` and check the matched word count.
 Use a known phrase pair to check `context_variants`, including gaps that contain whitespace.
+The passage tests compare the shortest span with every candidate in 4,096 short sequences.
+Run `find_passages` with two known words and confirm their offsets with `read_page`.
+Compare the number of sentences with the number of distinct matching pages.
+Check a failed request for the stage of failure and the absence of private details.
 
 ## Check a prepared library
 
