@@ -48,3 +48,15 @@ test("looks up vectors by current page text and refuses incomplete or invalid ro
 		assert.throws(() => api.lookup(pages, store));
 	}
 });
+
+test("closes a read only vector store after a query", async () => {
+	const { EmbeddedPages, pageKey } = await import("../src/embedded-pages.mts");
+	const value = new Float32Array(384);
+	const db = new EmbeddedPages(":memory:", false);
+	const key = pageKey("海");
+	db.add(key, value);
+	assert(db.get(key));
+	assert("close" in db && typeof db.close === "function");
+	db.close();
+	assert.throws(() => db.get(key));
+});

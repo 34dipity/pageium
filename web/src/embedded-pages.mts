@@ -24,6 +24,10 @@ export class EmbeddedPages {
 		);
 	}
 
+	close(): void {
+		this.#db.close();
+	}
+
 	get(page: string): Float32Array | null {
 		const vectors = this.#vectors.get(page, source)?.vectors;
 		return vectors instanceof Uint8Array

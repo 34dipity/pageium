@@ -1,5 +1,4 @@
-import type { EmbeddedPages } from "../embedded-pages.mts";
-import { pageKey } from "../embedded-pages.mts";
+import { type EmbeddedPages, pageKey } from "../embedded-pages.mts";
 import { fold } from "../page-text.mts";
 import {
 	dimensions,
