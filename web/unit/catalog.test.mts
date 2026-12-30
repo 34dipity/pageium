@@ -315,3 +315,20 @@ test("rejects duplicated citations or progress for a different volume size", asy
 	result = { ...book, sheets: [sheet] };
 	assert.deepEqual(await read(), { status: "ready", book: result });
 });
+
+test("keeps shared views free of a private reading position", async (t) => {
+	const id = "4".repeat(64);
+	const book = {
+		id,
+		title: "Letters",
+		folder: "A",
+		folder_id: "",
+		progress: { page: 1, total: 2 },
+		duplicate_title: false,
+		text_only: true,
+	};
+	t.mock.method(globalThis, "fetch", async () =>
+		Response.json({ status: "ready", book }),
+	);
+	await assert.rejects(getBook(id, new AbortController().signal));
+});

@@ -78,3 +78,90 @@ test("opens a cited scan across file boundaries and compares reviewed text", asy
 		expect(parts).toContain(`${path}/parts/91`);
 	});
 });
+
+test("reads a shared page without requesting scans or writing progress", async ({
+	page,
+}) => {
+	await withLibrary(["Letters"], async (url) => {
+		const id = await firstBookId(page.request, url);
+		const path = `${url}/api/books/${id}`;
+		const book = {
+			id,
+			title: "Letters",
+			folder: "Archive",
+			folder_id: "a".repeat(64),
+			progress: null,
+			duplicate_title: false,
+			text_only: true,
+		};
+		const extra: string[] = [];
+		await page.route(`${url}/api/library?*`, (route) =>
+			route.fulfill({
+				json: {
+					status: "ready",
+					managed: true,
+					books: [book],
+					revision: id,
+					recent: null,
+					page: 1,
+					pages: 1,
+					total: 1,
+					directory: { path: [], folders: [], total_folders: 0, resume: null },
+				},
+			}),
+		);
+		await page.route(path, (route) =>
+			route.fulfill({ json: { status: "ready", book } }),
+		);
+		await page.route(`${path}/**`, (route) => {
+			const request = route.request();
+			if (request.url() === `${path}/text` && request.method() === "GET")
+				return route.fulfill({
+					json: {
+						pages: ["First page", `<em>Second</em> page ${"記録".repeat(200)}`],
+						citations: [21, 22],
+					},
+				});
+			extra.push(request.url());
+			return route.abort();
+		});
+		await page.emulateMedia({ colorScheme: "dark" });
+		await page.setViewportSize({ width: 320, height: 580 });
+		await page.goto(url);
+		await expect(page.getByRole("link", { name: "Catalog" })).toHaveAttribute(
+			"href",
+			"./catalog",
+		);
+		await page.getByRole("link", { name: "Letters" }).click();
+		await page.getByRole("button", { name: "Next" }).click();
+		await expect(
+			page.getByRole("heading", { name: "Page 2 of 2" }),
+		).toBeFocused();
+		await expect(page.locator(".page-reading p")).toContainText(
+			"<em>Second</em>",
+		);
+		await expect(
+			page.getByRole("link", { name: "Page record" }),
+		).toHaveAttribute("href", "./pages/22");
+		await page.reload();
+		await expect(
+			page.getByRole("heading", { name: "Page 2 of 2" }),
+		).toBeVisible();
+		await page.evaluate(() => {
+			document.documentElement.style.fontSize = "200%";
+			for (const el of document.querySelectorAll<HTMLElement>("main *")) {
+				Object.assign(el.style, {
+					letterSpacing: ".12em",
+					wordSpacing: ".16em",
+					lineHeight: "1.5",
+				});
+			}
+		});
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth),
+		).toBeLessThanOrEqual(320);
+		await page.getByRole("link", { name: "Library", exact: true }).click();
+		await expect(page.getByRole("link", { name: "Letters" })).toBeVisible();
+		expect(extra).toEqual([]);
+	});
+});

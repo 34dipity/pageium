@@ -108,6 +108,7 @@ function isBook(value: unknown): value is Book {
 					value.sheets.length)) &&
 		(value.progress === null ||
 			(isPosition(value.progress) &&
+				!value.text_only &&
 				(!value.sheets || value.sheets.length === value.progress.total)))
 	);
 }
