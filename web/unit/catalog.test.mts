@@ -115,3 +115,27 @@ test("checks page text against the PDF version or the host citations", async (t)
 	response = compressed({ ...local, originals: { 3: "lost" } });
 	assert.equal(await read(2), null);
 });
+
+test("retries missing hosted text without opening PDF parts", async (t) => {
+	const api = await import("../src/api.ts");
+	assert.equal(typeof api.bookText, "function");
+	let count = 0;
+	t.mock.method(globalThis, "fetch", async () =>
+		++count === 1
+			? new Response(null, { status: 503 })
+			: Response.json({ pages: ["one"], citations: [2] }),
+	);
+	const load = api.bookText(
+		"a".repeat(64),
+		[2],
+		"1",
+		new AbortController().signal,
+	);
+	assert.equal(count, 0);
+	await assert.rejects(load());
+	const [a, b] = await Promise.all([load(), load()]);
+	assert.deepEqual(a?.pages, ["one"]);
+	assert.equal(a, b);
+	assert.equal(await load(), a);
+	assert.equal(count, 2);
+});

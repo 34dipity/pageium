@@ -317,6 +317,23 @@ export async function getPageText(
 	}
 }
 
+export function bookText(
+	id: string,
+	expected: number | number[],
+	version: string,
+	signal: AbortSignal,
+) {
+	let pending: Promise<PageText | null> | undefined;
+	return () =>
+		(pending ??= getPageText(id, expected, version, signal).then((text) => {
+			if (!text) {
+				pending = undefined;
+				if (Array.isArray(expected)) throw new Error("Volume text unavailable");
+			}
+			return text;
+		}));
+}
+
 export function pdfUrl(id: string, part?: number): string {
 	if (part === undefined) return `${bookUrl(id)}/pdf`;
 	if (!isPage(part)) throw new Error("Invalid file part");

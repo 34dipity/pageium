@@ -1,5 +1,5 @@
-import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
-import { Volume } from "./api";
+import { type PDFDocumentProxy, type PDFPageProxy, version } from "pdfjs-dist";
+import { bookText, Volume } from "./api";
 import type { BookFind, FindAction } from "./book-find";
 import { element, icon } from "./dom";
 import { PageContent } from "./page-content";
@@ -46,6 +46,8 @@ export class BookNavigation {
 	readonly #outline = element("div", "book-outline");
 	readonly #linkNotice = element("div", "book-link-notice");
 	readonly #pages = new Map<number, PageContent>();
+	readonly #abort = new AbortController();
+	readonly #source: ReturnType<typeof bookText>;
 	#find: BookFind | null = null;
 	#query = "";
 	#composing = false;
@@ -68,6 +70,12 @@ export class BookNavigation {
 		readonly hideHeader: () => void,
 		readonly focusPage: () => void,
 	) {
+		this.#source = bookText(
+			bookId,
+			pdf instanceof Volume ? pdf.sheets.map((s) => s.citation) : pdf.numPages,
+			version,
+			this.#abort.signal,
+		);
 		this.#input.type = "search";
 		this.#input.setAttribute("aria-label", "Find in book");
 		this.#input.placeholder = "Find in book";
@@ -223,11 +231,14 @@ export class BookNavigation {
 		if (action !== "resume") this.#status.textContent = "Searching…";
 		try {
 			if (!this.#find) {
-				const { BookFind } = await import("./book-find");
+				const [{ BookFind }, text] = await Promise.all([
+					import("./book-find"),
+					this.#source(),
+				]);
 				if (this.#searchRequest !== request) return;
 				this.#find = new BookFind(
 					this.pdf,
-					this.bookId,
+					text,
 					this.currentPage,
 					(number) => {
 						if (this.#findPanel.hidden || !this.#query) return;
@@ -354,6 +365,7 @@ export class BookNavigation {
 
 	close(): void {
 		this.#closed = true;
+		this.#abort.abort();
 		this.#hide();
 		this.#find?.close();
 		this.#find = null;

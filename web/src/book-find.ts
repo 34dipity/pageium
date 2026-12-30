@@ -1,11 +1,11 @@
-import { type PDFDocumentProxy, version } from "pdfjs-dist";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 import {
 	EventBus,
 	FindState,
 	PDFFindController,
 	PDFLinkService,
 } from "pdfjs-dist/legacy/web/pdf_viewer.mjs";
-import { bookUrl } from "./api";
+import type { PageText } from "./api";
 import type { TextMatch } from "./page-content";
 
 export type FindAction = "query" | "next" | "previous" | "resume";
@@ -27,42 +27,6 @@ interface DocumentFind
 	setDocument(document: FindSource | null): void;
 }
 
-async function preparedPages(
-	id: string,
-	count: number,
-	signal: AbortSignal,
-): Promise<string[] | null> {
-	try {
-		const response = await fetch(`${bookUrl(id)}/text`, {
-			signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
-		});
-		if (
-			!response.ok ||
-			!response.body ||
-			response.headers.get("content-type") !== "application/gzip"
-		)
-			return null;
-		const json = new Response(
-			response.body.pipeThrough(new DecompressionStream("gzip")),
-		);
-		const value: unknown = await json.json();
-		if (
-			typeof value === "object" &&
-			value !== null &&
-			"version" in value &&
-			value.version === version &&
-			"pages" in value &&
-			Array.isArray(value.pages) &&
-			value.pages.length === count &&
-			value.pages.every((page: unknown) => typeof page === "string")
-		)
-			return value.pages;
-	} catch {
-		// Search the original PDF while its prepared text is unavailable.
-	}
-	return null;
-}
-
 interface MatchCount {
 	matchesCount: { current: number; total: number };
 }
@@ -75,7 +39,7 @@ export class BookFind {
 
 	constructor(
 		pdf: Pick<PDFDocumentProxy, "getPage" | "numPages">,
-		id: string,
+		readonly text: PageText | null,
 		currentPage: () => number,
 		reveal: (page: number) => void,
 		refresh: () => void,
@@ -95,10 +59,9 @@ export class BookFind {
 			linkService: this.#links,
 			delay: 0,
 		});
-		const source = preparedPages(id, pdf.numPages, this.#abort.signal);
 		this.#controller.setDocument({
 			getPage: async (number) => {
-				const text = (await source)?.[number - 1];
+				const text = this.text?.pages[number - 1];
 				this.#abort.signal.throwIfAborted();
 				if (text === undefined) return pdf.getPage(number);
 				return { getTextContent: async () => ({ items: [{ str: text }] }) };
