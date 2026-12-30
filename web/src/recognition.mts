@@ -1,15 +1,14 @@
 import { findTerm, type Terms } from "./page-text.mts";
 
 const similar = new Map(
-	Array.from("力口二卜夕工八へ一", (character, index) => [
+	Array.from("力口二卜夕工八一", (character, index) => [
 		character,
-		"カロニトタエハヘー".charAt(index),
+		"カロニトタエハー".charAt(index),
 	]),
 );
 
-const inside = /(?<=[ァ-ヺー])[力口二卜夕工八へ一](?=[ァ-ヺー])/gu;
-const initial =
-	/(?<![\p{Ideographic}ァ-ヺー])[力口二卜夕工八](?=[ァ-ヺー]{2})/gu;
+const lookalikes =
+	/(?!口コミ|力コブ|[一二八](?:キロ|メートル|トン|ヘクタール|ドル|センチ|ミリ|グラム|リットル|パーセント))(?:(?<=[ァ-ヺー])[力口二卜夕工八一](?=[ァ-ヺー])|(?<![\p{Ideographic}ァ-ヺー])[力口二卜夕工八](?=[ァ-ヺー]{2}))/gu;
 
 const doubled = /(?<!。)。。(?!。)|(?<!、)、、(?!、)/gu;
 const missingGlyph =
@@ -33,7 +32,7 @@ export function findings(folded: string): Record<string, number> {
 	return {
 		empty: Number(!folded),
 		doubled: count(doubled),
-		lookalike: count(inside) + count(initial),
+		lookalike: count(lookalikes),
 		unreadable: count(missingGlyph),
 		bracket: bracketMismatches(folded),
 		number: count(/(?<=[0-9])[o〇](?=[0-9])/gu),
@@ -49,8 +48,7 @@ export function checkReading(folded: string): Reading | null {
 	const kana = (letter: string) => similar.get(letter) ?? letter;
 	const removed: number[] = [];
 	const text = folded
-		.replace(inside, kana)
-		.replace(initial, kana)
+		.replace(lookalikes, kana)
 		.replace(doubled, (pair: string, offset: number) => {
 			removed.push(offset - removed.length);
 			return pair.charAt(0);
