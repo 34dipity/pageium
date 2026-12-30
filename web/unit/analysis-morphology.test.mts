@@ -19,3 +19,25 @@ test("maps dictionary offsets to the printed form across scripts and whitespace"
 	assert.equal(result.at(-1)?.reading, null);
 	for (const w of result) assert.equal(text.slice(w.start, w.end), w.surface);
 });
+
+test("keeps voiced marks and joined symbols inside complete surface forms", async () => {
+	const { withDictionary, analyze } = await import(
+		"../src/analysis/morphology.mts"
+	);
+	const text = "海を は\u3099す 𠮷\u{E0100}👩\u200d💻 船";
+	const words = withDictionary((t) => analyze(t, text));
+	const parts = new Intl.Segmenter("ja", { granularity: "grapheme" }).segment(
+		text,
+	);
+	for (const w of words) {
+		assert.equal(parts.containing(w.start)?.index, w.start);
+		assert.equal(parts.containing(w.end)?.index ?? text.length, w.end);
+		assert.equal(w.surface, text.slice(w.start, w.end));
+	}
+	assert(
+		words.some(
+			(w) => w.surface.includes("👩\u200d💻") && w.unknown && !w.reading,
+		),
+	);
+	assert.equal(words.at(-1)?.lemma, "船");
+});

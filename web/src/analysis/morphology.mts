@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { type Tokenizer, TokenizerBuilder } from "lindera-wasm-ipadic-nodejs";
+import { clusters } from "./pages.mts";
 
 export function withDictionary<T>(run: (tokenizer: Tokenizer) => T): T {
 	const b = new TokenizerBuilder();
@@ -12,7 +13,7 @@ export function withDictionary<T>(run: (tokenizer: Tokenizer) => T): T {
 		tokenizer.free();
 	}
 }
-export function analyze(tokenizer: Tokenizer, text: string) {
+function tokenize(tokenizer: Tokenizer, text: string) {
 	const bytes = Buffer.from(text);
 	const list = tokenizer.tokenize(text);
 	let cursor = 0,
@@ -58,4 +59,42 @@ export function analyze(tokenizer: Tokenizer, text: string) {
 		for (const token of list) token.free();
 	}
 }
-export type Word = ReturnType<typeof analyze>[number];
+export type Word = ReturnType<typeof tokenize>[number];
+
+export function analyze(tokenizer: Tokenizer, text: string): Word[] {
+	const raw = tokenize(tokenizer, text);
+	const boundaries = new Uint8Array(text.length + 1);
+	for (const part of clusters.segment(text)) boundaries[part.index] = 1;
+	boundaries[text.length] = 1;
+	const words: Word[] = [];
+	for (let i = 0; i < raw.length; i++) {
+		const word = raw[i];
+		if (!word) continue;
+		if (boundaries[word.start] && boundaries[word.end]) {
+			words.push(word);
+			continue;
+		}
+		let { start, end } = word;
+		while (start > 0 && !boundaries[start]) start--;
+		while (!boundaries[end]) {
+			const next = raw[i + 1];
+			if (next && next.start <= end) {
+				end = next.end;
+				i++;
+			} else end++;
+		}
+		words.push({
+			start,
+			end,
+			surface: text.slice(start, end),
+			unknown: true,
+			lemma: null,
+			reading: null,
+			part: null,
+			subtype: null,
+			form: null,
+			conjugation: null,
+		});
+	}
+	return words;
+}
