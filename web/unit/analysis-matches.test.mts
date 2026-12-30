@@ -48,3 +48,30 @@ test("counts matches and filters nearby phrases without crossing page boundaries
 	assert.equal(near.hits[0]?.after, "の島。炭\n鉱");
 	assert.equal(near.next, null);
 });
+
+test("keeps reader quotation semantics distinct from literal text", async () => {
+	const { matches, phrase } = await import("../src/analysis/matches.mts");
+	const line = "炭坑 炭\n鉱 「炭鉱」";
+	assert.deepEqual(
+		[...matches(line, phrase("「炭鉱」", "variants"))],
+		[
+			{ start: 3, end: 6 },
+			{ start: 8, end: 10 },
+		],
+	);
+	assert.deepEqual(
+		[...matches(line, phrase('"炭鉱"', "variants"))],
+		[
+			{ start: 3, end: 6 },
+			{ start: 8, end: 10 },
+		],
+	);
+	assert.deepEqual(
+		[...matches(line, phrase("「炭鉱」", "verbatim"))],
+		[{ start: 7, end: 11 }],
+	);
+	assert.deepEqual(
+		[...matches("1a1.1", phrase('"1.1"', "variants"))],
+		[{ start: 2, end: 5 }],
+	);
+});

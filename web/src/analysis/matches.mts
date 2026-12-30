@@ -8,7 +8,8 @@ export function phrase(input: string, mode: Mode) {
 	if (!terms || input.length > 120)
 		throw new Error("Enter a phrase of up to 120 characters");
 	const project = mode === "verbatim" ? (s: string) => s : fold;
-	const literal = project(input).replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+	const plain = mode === "variants" ? terms.exact : project(input);
+	const literal = plain.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 	const pattern =
 		(mode === "variants" ? terms.spellings?.source : undefined) ?? literal;
 	return { project, pattern: new RegExp(pattern, "gu") };
