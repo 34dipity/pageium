@@ -44,3 +44,12 @@ test("summarizes every observed spelling even beyond the current search window",
 	assert.equal(result.surfaces[1]?.sample.page, 2);
 	assert.equal(result.surfaces[1]?.sample.start, 2);
 });
+
+test("normalizes distinct search keys by dictionary field before scanning", async () => {
+	const api = await import("../src/analysis/find-word.mts");
+	assert("wordKey" in api);
+	const { wordKey } = api;
+	assert.equal(wordKey("ﾜﾀﾙ", "reading"), wordKey("わたる", "reading"));
+	assert.notEqual(wordKey("ﾜﾀﾙ", "surface"), wordKey("わたる", "surface"));
+	assert.equal(wordKey("Ａ", "lemma"), "a");
+});

@@ -16,19 +16,23 @@ export function selected(w: Word, filter: { part?: string; subtype?: string }) {
 		(!filter.subtype || filter.subtype === w.subtype)
 	);
 }
+export function wordKey(s: string, field: Target["field"]) {
+	const n = s.normalize("NFKC").toLowerCase();
+	return field === "reading"
+		? n.replace(/[ぁ-ゖ]/gu, (c) => String.fromCharCode(c.charCodeAt(0) + 96))
+		: n;
+}
 export function wordMatcher(target: Target) {
 	const { field } = target;
-	const key = (s: string) => {
-		const n = s.normalize("NFKC").toLowerCase();
-		return field === "reading"
-			? n.replace(/[ぁ-ゖ]/gu, (c) => String.fromCharCode(c.charCodeAt(0) + 96))
-			: n;
-	};
-	const q = key(target.query.trim());
+	const q = wordKey(target.query.trim(), field);
 	if (!q || /\s/u.test(q)) throw new InputError();
 	return (w: Word) => {
 		const value = w[field];
-		return !!value && selected(w, target) && (value === q || key(value) === q);
+		return (
+			!!value &&
+			selected(w, target) &&
+			(value === q || wordKey(value, field) === q)
+		);
 	};
 }
 export function locateWords(
