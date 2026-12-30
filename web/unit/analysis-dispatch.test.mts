@@ -285,3 +285,27 @@ test("keeps semantic index paths outside tool arguments and checks visibility be
 	assert.match(result.text, /visible catalog/);
 	assert(!result.text.includes(id));
 });
+
+test("offers nearest neighbors as a separate ranking and keeps the hybrid default", async () => {
+	const { definitions, execute } = await import("../src/analysis/dispatch.mts");
+	const tool = definitions.find((t) => t.name === "semantic_search");
+	assert(tool);
+	const field = tool.inputSchema.properties.ranking;
+	assert(field);
+	assert.equal(field.default, "hybrid");
+	assert.deepEqual(field.enum, ["hybrid", "nearest"]);
+	const source = {
+		base: "https://reader/",
+		books: async () => [],
+		text: async () => null,
+	};
+	const run = (ranking: string) =>
+		execute(
+			"semantic_search",
+			{ query: "海", ranking, books: ["a".repeat(64)] },
+			source,
+			new AbortController().signal,
+		);
+	assert.match((await run("nearest")).text, /visible catalog/);
+	assert.match((await run("other")).text, /tool arguments/);
+});

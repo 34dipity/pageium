@@ -1,7 +1,7 @@
 import { EmbeddedPages } from "../embedded-pages.mts";
 import type { Page } from "./corpus.mts";
 import { AnalysisError, atStage } from "./problems.mts";
-import { semantic } from "./semantic.mts";
+import { type Ranking, semantic } from "./semantic.mts";
 import { lookup } from "./vectors.mts";
 
 async function question(model: string, query: string) {
@@ -9,6 +9,7 @@ async function question(model: string, query: string) {
 	return embedQuestion(await loadModel(model, 2), query);
 }
 interface Settings {
+	ranking?: Ranking;
 	index?: string;
 	model?: string;
 }
@@ -17,7 +18,7 @@ export async function infer(
 	query: string,
 	skip: number,
 	take: number,
-	{ index, model }: Settings,
+	{ index, model, ranking = "hybrid" }: Settings,
 	embed = question,
 ) {
 	if (!index || !model) throw new AnalysisError("settings");
@@ -32,9 +33,14 @@ export async function infer(
 	const analysis = {
 		...coverage,
 		model: "multilingual-e5-small",
-		method: "similarity and shared words",
+		ranking,
+		filtered: ranking === "hybrid",
+		method:
+			ranking === "nearest"
+				? "unfiltered similarity"
+				: "similarity and shared words",
 	};
 	if (!indexed.length) return { analysis, total: 0, next: null, hits: [] };
 	const vector = await atStage("model", () => embed(model, query));
-	return { ...semantic(indexed, query, vector, skip, take), analysis };
+	return { ...semantic(indexed, query, vector, skip, take, ranking), analysis };
 }
