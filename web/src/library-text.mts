@@ -7,7 +7,7 @@ import {
 	readTerms,
 	type Terms,
 } from "./page-text.mts";
-import { checkReading, type Reading } from "./recognition.mts";
+import { checkQuery, checkReading, type Reading } from "./recognition.mts";
 import {
 	dimensions,
 	type EmbeddedPage,
@@ -99,7 +99,7 @@ export class LibraryText {
 			[];
 		const respelled: typeof exact = [];
 		const suspected: typeof exact = [];
-		const check = terms?.spellings && Array.from(terms.exact).length >= 3;
+		const check = checkQuery(terms);
 		let searched = 0;
 		for (const book of books) {
 			const pages = this.#books.get(book) ?? [];
@@ -114,15 +114,15 @@ export class LibraryText {
 						text,
 						source: terms,
 					});
-				else if (check && reading) {
-					const candidate = findTerm(reading.text, terms);
+				else if (check) {
+					const candidate = check(folded, reading);
 					if (!candidate) continue;
 					suspected.push({
 						book,
 						page: index + 1,
 						text,
 						source: {
-							exact: reading.source(candidate.start, candidate.end),
+							exact: candidate,
 							spellings: null,
 						},
 					});

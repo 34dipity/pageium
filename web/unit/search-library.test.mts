@@ -96,6 +96,35 @@ test("keeps the original marks and offsets around doubled punctuation", () => {
 	assert.equal(search('"説明。次の項"').total, 1);
 });
 
+test("requires three intact characters on each side of a single gap", () => {
+	const library = new LibraryText();
+	library.add("a", [
+		"国立国図書館の資料",
+		"国立国〓図書館",
+		"国立国会会図書館",
+		"国立会図書館",
+		"国立国会図館",
+		"国立国図館",
+		"国立国会図書館",
+		"番号1235678",
+	]);
+	library.add("outside", ["国立国図書館"]);
+	const search = (query: string) =>
+		library.search({ query, books: ["a"], offset: 0, limit: 10 }).hits;
+	assert.deepEqual(
+		search("国立国会図書館").map(({ page, match }) => [page, match]),
+		[
+			[7, "国立国会図書館"],
+			[1, "国立国図書館"],
+			[2, "国立国〓図書館"],
+			[3, "国立国会会図書館"],
+		],
+	);
+	assert.equal(search('"国立国会図書館"').length, 1);
+	assert.equal(search("国立国会図書").length, 1);
+	assert.equal(search("番号12345678").length, 0);
+});
+
 test("follows books that the server prepares, replaces, and removes", async () => {
 	const root = mkdtempSync(join(tmpdir(), "pageium-library-"));
 	const path = join(root, "book-text.sqlite3");

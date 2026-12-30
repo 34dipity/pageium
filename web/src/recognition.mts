@@ -1,3 +1,5 @@
+import { findTerm, type Terms } from "./page-text.mts";
+
 const similar = new Map(
 	Array.from("力口二卜夕工八へ一", (character, index) => [
 		character,
@@ -32,5 +34,40 @@ export function checkReading(folded: string): Reading | null {
 	return {
 		text,
 		source: (start, end) => folded.slice(original(start), original(end)),
+	};
+}
+
+type Check = (folded: string, reading: Reading | null) => string | undefined;
+
+function gaps(word: string): string[] {
+	if (
+		!/^[\p{Ideographic}ぁ-ゖァ-ヺー]{7,40}$/u.test(word) ||
+		/[〇一二三四五六七八九十百千万億兆]/u.test(word)
+	)
+		return [];
+	const letters = Array.from(word);
+	const candidates = new Set<string>();
+	for (let i = 3; i < letters.length - 3; i++) {
+		const left = letters.slice(0, i).join("");
+		const right = letters.slice(i + 1).join("");
+		const letter = letters[i];
+		if (!letter || /[無不非未否]/u.test(letter)) continue;
+		for (const gap of ["", "〓", "�", "□", letter + letter])
+			candidates.add(left + gap + right);
+	}
+	return Array.from(candidates);
+}
+
+export function checkQuery(terms: Terms | null): Check | null {
+	if (!terms?.spellings || Array.from(terms.exact).length < 3) return null;
+	const variants = gaps(terms.exact);
+	const prefix = Array.from(terms.exact).slice(0, 3).join("");
+	return (folded, reading) => {
+		if (reading) {
+			const match = findTerm(reading.text, terms);
+			if (match) return reading.source(match.start, match.end);
+		}
+		if (!variants.length || !folded.includes(prefix)) return undefined;
+		return variants.find((candidate) => folded.includes(candidate));
 	};
 }
