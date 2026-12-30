@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { isBookId } from "../api.ts";
-import { isRecord } from "../prepared-text.mts";
+import { isBookId, type PageText } from "../api.ts";
+import { isRecord, isStrings } from "../prepared-text.mts";
 
 export async function readData(
 	response: Response,
@@ -62,6 +62,46 @@ export class Library {
 			credentials: "omit",
 			cache: "no-store",
 		});
+	}
+
+	async text(id: string, signal: AbortSignal): Promise<PageText | null> {
+		assert(isBookId(id));
+		const response = await this.#get(`books/${id}/text`, signal);
+		if (response.status === 404) {
+			await response.body?.cancel();
+			return null;
+		}
+		const value = await readData(response, 32 * 1024 * 1024);
+		assert(isRecord(value) && isStrings(value.pages));
+		const { pages, citations, originals } = value;
+		assert(pages.length > 0 && pages.length <= 100000);
+		const result: PageText = { pages };
+		if (
+			response.headers.get("content-type")?.split(";")[0] === "application/gzip"
+		) {
+			assert(typeof value.version === "string" && !("citations" in value));
+		} else {
+			assert(!("version" in value) && Array.isArray(citations));
+			assert(
+				citations.length === pages.length &&
+					new Set(citations).size === pages.length,
+			);
+			assert(citations.every((n) => Number.isSafeInteger(n) && n > 0));
+			result.citations = citations;
+		}
+		if (originals !== undefined) {
+			assert(isRecord(originals));
+			result.originals = {};
+			for (const [page, source] of Object.entries(originals)) {
+				assert(
+					/^[1-9]\d*$/.test(page) &&
+						Number(page) <= pages.length &&
+						typeof source === "string",
+				);
+				result.originals[page] = source;
+			}
+		}
+		return result;
 	}
 
 	async books(signal: AbortSignal): Promise<Title[]> {

@@ -58,3 +58,39 @@ test("bounds decompressed text and cancels incomplete or invalid responses", asy
 	await assert.rejects(readData(new Response(stream, { headers }), 7));
 	assert(stopped);
 });
+
+test("validates plain and compressed pages and preserves their source citations", async (t) => {
+	const { Library } = await import("../src/analysis/library.mts");
+	const { gzipSync } = await import("node:zlib");
+	const library = new Library("http://127.0.0.1:5010/ndl/");
+	const id = "b".repeat(64);
+	const pages = ["原稿", "直した文"],
+		originals = { "2": "直した□" };
+	let response = Response.json({ pages, citations: [16, 19], originals });
+	t.mock.method(globalThis, "fetch", async (url: URL) => {
+		assert.equal(url.pathname, `/ndl/api/books/${id}/text`);
+		return response;
+	});
+	const read = () => library.text(id, new AbortController().signal);
+	assert.equal(typeof library.text, "function");
+	assert.deepEqual(await read(), { pages, citations: [16, 19], originals });
+	response = new Response(gzipSync(JSON.stringify({ pages, version: "pdf" })), {
+		headers: { "Content-Type": "application/gzip" },
+	});
+	assert.deepEqual(await read(), { pages });
+	for (const data of [
+		{ pages },
+		{ pages, citations: [2, 2] },
+		{ pages, citations: [1] },
+		{ pages, citations: [3, 4], originals: { "0": "word" } },
+		{ pages: [123], citations: [1] },
+	]) {
+		response = Response.json(data);
+		await assert.rejects(read());
+	}
+	response = new Response(null, { status: 404 });
+	assert.equal(await read(), null);
+	response = new Response(null, { status: 403 });
+	await assert.rejects(read());
+	await assert.rejects(library.text("../secret", new AbortController().signal));
+});
