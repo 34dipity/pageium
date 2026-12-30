@@ -42,3 +42,47 @@ test("prepares each unique visible page once and reuses valid vectors by digest"
 		),
 	);
 });
+
+test("rebuilds rows with invalid values while preserving valid vectors and store errors", async () => {
+	const { prepare } = await import("../src/analysis/prepare-vectors.mts");
+	const good = new Float32Array(384);
+	good[0] = 1;
+	const values = [
+		good.slice(1),
+		new Float32Array(384),
+		good.map(() => Infinity),
+		good.map(() => NaN),
+		good.map((v) => v * 2),
+		good,
+	];
+	const pages = values.map((_, i) => ({
+		text: String(i),
+		book: "b",
+		page: i + 1,
+		url: "u",
+	}));
+	const saved: Float32Array[] = [];
+	const add = (_key: string, v: Float32Array) => saved.push(v);
+	const result = await prepare(
+		pages,
+		{ add },
+		{ get: () => values.shift() ?? null },
+		async () => good,
+	).catch(() => null);
+	assert.deepEqual(result, { embedded: 5, reused: 1, passages: 6 });
+	assert.equal(saved.length, 6);
+	for (const v of saved) assert.deepEqual(v, good);
+	await assert.rejects(
+		prepare(
+			pages,
+			{ add },
+			{
+				get: () => {
+					throw new Error("read failure");
+				},
+			},
+			async () => good,
+		),
+		/read failure/,
+	);
+});

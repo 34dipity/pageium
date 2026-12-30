@@ -1,5 +1,5 @@
 import { type EmbeddedPages, pageKey } from "../embedded-pages.mts";
-import { dimensions, splitPassages } from "../related-pages.mts";
+import { dimensions, splitPassages, validVectors } from "../related-pages.mts";
 import type { Page } from "./corpus.mts";
 import { checkVectors } from "./vectors.mts";
 
@@ -21,8 +21,7 @@ export async function prepare(
 		if (!parts.length) continue;
 		passages += parts.length;
 		const saved = previous?.get(key);
-		if (saved) {
-			checkVectors(saved, parts.length);
+		if (saved && validVectors(saved, parts.length)) {
 			target.add(key, saved);
 			reused++;
 			continue;

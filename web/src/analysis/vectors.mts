@@ -1,22 +1,15 @@
 import { type EmbeddedPages, pageKey } from "../embedded-pages.mts";
 import { fold } from "../page-text.mts";
 import {
-	dimensions,
 	type EmbeddedPage,
-	similarity,
 	splitPassages,
+	validVectors,
 } from "../related-pages.mts";
 import type { Page } from "./corpus.mts";
 import { AnalysisError } from "./problems.mts";
 
 export function checkVectors(vectors: Float32Array, count: number) {
-	if (vectors.length !== count * dimensions)
-		throw new Error("Unexpected vector count");
-	for (let i = 0; i < vectors.length; i += dimensions) {
-		const v = vectors.subarray(i, i + dimensions);
-		if (!(Math.abs(similarity(v, v) - 1) < 0.001))
-			throw new Error("Invalid unit vector");
-	}
+	if (!validVectors(vectors, count)) throw new Error("Invalid passage vectors");
 }
 
 export interface Indexed extends EmbeddedPage {

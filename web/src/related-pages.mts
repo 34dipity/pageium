@@ -80,6 +80,15 @@ export function similarity(
 	return sum;
 }
 
+export function validVectors(vectors: Float32Array, count: number): boolean {
+	if (vectors.length !== count * dimensions) return false;
+	for (let i = 0; i < vectors.length; i += dimensions) {
+		const v = vectors.subarray(i, i + dimensions);
+		if (!(Math.abs(similarity(v, v) - 1) < 0.001)) return false;
+	}
+	return true;
+}
+
 export function rankPages(
 	question: string | null,
 	vector: Float32Array,
