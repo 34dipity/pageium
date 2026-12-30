@@ -1,4 +1,4 @@
-import { getBook, isBookId, type Position } from "./api";
+import { getBook, isBookId, type Position, TextUnavailable } from "./api";
 import { element, message } from "./dom";
 import {
 	backToShelf,
@@ -114,8 +114,16 @@ class App {
 			this.root.replaceChildren(reader.view);
 			reader.heading.focus({ preventScroll: true });
 			await reader.open();
-		} catch {
-			if (!signal.aborted) this.#showMissingBook(location);
+		} catch (error) {
+			if (signal.aborted) return;
+			if (error instanceof TextUnavailable) {
+				this.#showReaderMessage(
+					error.message,
+					"Return to the library and reopen the book to try again.",
+					"alert",
+					location,
+				);
+			} else this.#showMissingBook(location);
 		}
 	}
 

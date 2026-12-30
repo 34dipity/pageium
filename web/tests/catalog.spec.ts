@@ -164,6 +164,14 @@ test("reads a shared page without requesting scans or writing progress", async (
 		).toBeLessThanOrEqual(320);
 		await page.getByRole("link", { name: "Library", exact: true }).click();
 		await expect(page.getByRole("link", { name: "Letters" })).toBeVisible();
+		await page.route(`${path}/text`, (route) => route.fulfill({ status: 503 }));
+		await page.getByRole("link", { name: "Letters Archive" }).click();
+		await expect(
+			page.getByRole("heading", { name: "Text unavailable" }),
+		).toBeVisible();
+		await expect(
+			page.getByRole("link", { name: "Library", exact: true }),
+		).toBeVisible();
 		expect(extra).toEqual([]);
 	});
 });

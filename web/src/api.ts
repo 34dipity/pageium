@@ -385,13 +385,19 @@ export function transcript(
 	};
 }
 
+export class TextUnavailable extends Error {
+	constructor() {
+		super("Text unavailable");
+		this.name = "TextUnavailable";
+	}
+}
 export async function openTranscript(
 	id: string,
 	signal: AbortSignal,
 	requested = 1,
 ) {
 	const text = await getPageText(id, undefined, "", signal);
-	if (!text?.citations) throw new Error("Book text unavailable");
+	if (!text?.citations) throw new TextUnavailable();
 	return {
 		total: text.pages.length,
 		first: Math.max(1, Math.min(requested, text.pages.length)),

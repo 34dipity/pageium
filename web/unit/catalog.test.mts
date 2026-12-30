@@ -463,3 +463,16 @@ test("bounds shared book links to the current visible page count", async (t) => 
 		assert.equal(reading.page(reading.first, "")?.citation, 6 + want);
 	}
 });
+
+test("identifies a failed shared text request separately from a missing PDF", async (t) => {
+	const api = await import("../src/api.ts");
+	t.mock.method(
+		globalThis,
+		"fetch",
+		async () => new Response(null, { status: 503 }),
+	);
+	await assert.rejects(
+		api.openTranscript("a".repeat(64), new AbortController().signal),
+		{ name: "TextUnavailable", message: "Text unavailable" },
+	);
+});
