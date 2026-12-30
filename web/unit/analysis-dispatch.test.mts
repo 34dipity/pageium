@@ -257,3 +257,31 @@ test("finds a compact quoted passage for several terms with coverage and paginat
 	])
 		assert(!(await run(terms)).ok);
 });
+
+test("keeps semantic index paths outside tool arguments and checks visibility before use", async () => {
+	const { execute, definitions } = await import("../src/analysis/dispatch.mts");
+	const id = "a".repeat(64);
+	const source = {
+		base: "https://reader/",
+		books: async () => [],
+		text: async () => null,
+	};
+	const run = (args: object) =>
+		execute(
+			"semantic_search",
+			{ query: "海", ...args },
+			source,
+			new AbortController().signal,
+		);
+	const tool = definitions.find((t) => t.name === "semantic_search");
+	assert(tool?.annotations.readOnlyHint);
+	assert(!("index" in tool.inputSchema.properties));
+	assert.equal(
+		(await run({ index: "secret" })).text,
+		"Check the tool arguments.",
+	);
+	const result = await run({ books: [id] });
+	assert(!result.ok);
+	assert.match(result.text, /visible catalog/);
+	assert(!result.text.includes(id));
+});
