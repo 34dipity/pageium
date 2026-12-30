@@ -228,16 +228,45 @@ function isPassages(value: unknown): value is Passages {
 	);
 }
 
+type Suggest = (
+	query: string,
+	scope: unknown,
+	signal: AbortSignal,
+) => Promise<unknown>;
+const rankPages: Suggest = async (query, scope, signal) => {
+	const path = new URL("./reader-assets/search.js", document.baseURI);
+	const host: { related: Suggest } = await import(path.href);
+	signal.throwIfAborted();
+	return host.related(query, scope, signal);
+};
+
 export async function getPassages(
 	page: number,
 	{ folder, query }: ShelfLocation,
 	signal: AbortSignal,
+	suggest: Suggest = rankPages,
 ): Promise<Passages> {
 	const filter = new URLSearchParams({ q: query, folder, page: String(page) });
 	const response = await fetch(`./api/library/passages?${filter}`, { signal });
 	if (!response.ok) throw new Error("Library text unavailable");
 	const value: unknown = await response.json();
 	if (!isPassages(value)) throw new Error("Invalid library text response");
+	if (
+		page === 1 &&
+		!value.total &&
+		!value.hits.length &&
+		"suggest" in value &&
+		isObject(value.suggest)
+	) {
+		try {
+			const hits = await suggest(query, value.suggest, signal);
+			signal.throwIfAborted();
+			if (Array.isArray(hits) && hits.length && hits.every(isPassageHit))
+				return { ...value, hits, related: true, total: hits.length };
+		} catch {
+			signal.throwIfAborted();
+		}
+	}
 	return value;
 }
 

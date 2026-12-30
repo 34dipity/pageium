@@ -332,3 +332,51 @@ test("keeps shared views free of a private reading position", async (t) => {
 	);
 	await assert.rejects(getBook(id, new AbortController().signal));
 });
+
+test("uses the host ranking for empty searches and rejects stale suggestions", async (t) => {
+	const signal = new AbortController().signal;
+	const scope = { folder: "", query: "not in index" };
+	const plain = {
+		hits: [],
+		page: 1,
+		pages: 1,
+		total: 0,
+		searched: 1,
+		books: 1,
+		related: false,
+	};
+	const hint = {
+		series: "Examples",
+		volumes: { 1: { book: "b".repeat(64), citations: [11, 12] } },
+	};
+	let current: unknown = { ...plain, suggest: hint };
+	t.mock.method(globalThis, "fetch", async () => Response.json(current));
+	const hit = {
+		book: "b".repeat(64),
+		title: "Book",
+		page: 2,
+		before: "Close",
+		match: "",
+		after: "",
+		folder: "Examples",
+	};
+	let calls = 0;
+	const suggest = async (q: string, options: unknown) => {
+		calls++;
+		assert.equal(q, scope.query);
+		assert.deepEqual(options, hint);
+		return [hit];
+	};
+	const result = await getPassages(1, scope, signal, suggest);
+	assert.deepEqual(result.hits, [hit]);
+	assert.equal(result.related, true);
+	assert.equal(result.total, 1);
+	const stale = await getPassages(1, scope, signal, async () => [
+		{ ...hit, page: 0 },
+	]);
+	assert.equal(stale.total, 0);
+	current = { ...plain, total: 1, hits: [hit], suggest: hint };
+	const exact = await getPassages(1, scope, signal, suggest);
+	assert.equal(exact.related, false);
+	assert.equal(calls, 1);
+});
