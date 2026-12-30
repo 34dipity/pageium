@@ -3,6 +3,7 @@ import { findTerm, fold, readTerms, type Terms } from "./page-text.mts";
 export const dimensions = 384;
 const passageLength = 400;
 const shared = 64;
+const stride = passageLength - shared;
 export const passageRule = `${passageLength} characters, ${shared} shared`;
 
 export interface EmbeddedPage {
@@ -13,6 +14,7 @@ export interface EmbeddedPage {
 
 export interface RelatedPage {
 	index: number;
+	character: number;
 	passage: string;
 	term: Terms | null;
 	meaning: number;
@@ -44,7 +46,7 @@ export function splitPassages(text: string): string[] {
 		const end = start + passageLength;
 		passages.push(characters.slice(start, end).join(""));
 		if (end >= characters.length) break;
-		start = end - shared;
+		start += stride;
 	}
 	return passages;
 }
@@ -103,6 +105,7 @@ export function rankPages(
 			const term = terms.find(({ terms }) => findTerm(folded, terms));
 			best = {
 				index,
+				character: at * stride,
 				passage: text,
 				term: term?.terms ?? null,
 				meaning,

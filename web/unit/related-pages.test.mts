@@ -326,3 +326,15 @@ test("starts the runtime without its telemetry", async () => {
 	assert.doesNotMatch(stderr, /telemetry/i);
 	assert.deepEqual(readdirSync(home), []);
 });
+
+test("tracks the winning passage position in normalized Unicode code points", async () => {
+	const { rankPages } = await import("../src/related-pages.mts");
+	const text = "𠮷".repeat(510);
+	const passages = splitPassages(text).map((t) => ({ text: t, folded: t }));
+	const [hit] = rankPages("山", vectorAt(1), [
+		{ folded: text, passages, vectors: vectorAt(0.4, 0.95) },
+	]);
+	assert(hit && "character" in hit);
+	assert.equal(hit.character, 336);
+	assert.equal(hit.passage, Array.from(text).slice(336).join(""));
+});
