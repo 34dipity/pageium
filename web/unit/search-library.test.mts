@@ -73,6 +73,29 @@ test("finds misread katakana while keeping the spelling on the page", () => {
 	assert.equal(search("ロホ").length, 1);
 });
 
+test("keeps the original marks and offsets around doubled punctuation", () => {
+	const library = new LibraryText();
+	library.add("a", [
+		"先、、𠮷の説明。。\n次の項",
+		"説明。次の項",
+		"説明。。。次の項",
+	]);
+	const search = (query: string) =>
+		library.search({ query, books: ["a"], offset: 1, limit: 1 });
+	const result = search("説明。次の項");
+	assert.equal(result.total, 2);
+	assert.deepEqual(result.hits, [
+		{
+			book: "a",
+			page: 1,
+			before: "先、、𠮷の",
+			match: "説明。。 次の項",
+			after: "",
+		},
+	]);
+	assert.equal(search('"説明。次の項"').total, 1);
+});
+
 test("follows books that the server prepares, replaces, and removes", async () => {
 	const root = mkdtempSync(join(tmpdir(), "pageium-library-"));
 	const path = join(root, "book-text.sqlite3");

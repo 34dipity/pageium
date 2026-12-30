@@ -7,7 +7,7 @@ import {
 	readTerms,
 	type Terms,
 } from "./page-text.mts";
-import { checkReading } from "./recognition.mts";
+import { checkReading, type Reading } from "./recognition.mts";
 import {
 	dimensions,
 	type EmbeddedPage,
@@ -38,7 +38,7 @@ export interface LibraryMatches {
 interface Page {
 	text: string;
 	folded: string;
-	reading: string | null;
+	reading: Reading | null;
 	key?: string;
 	embedded?: EmbeddedPage | null;
 }
@@ -115,14 +115,14 @@ export class LibraryText {
 						source: terms,
 					});
 				else if (check && reading) {
-					const candidate = findTerm(reading, terms);
+					const candidate = findTerm(reading.text, terms);
 					if (!candidate) continue;
 					suspected.push({
 						book,
 						page: index + 1,
 						text,
 						source: {
-							exact: folded.slice(candidate.start, candidate.end),
+							exact: reading.source(candidate.start, candidate.end),
 							spellings: null,
 						},
 					});
