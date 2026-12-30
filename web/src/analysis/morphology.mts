@@ -14,6 +14,8 @@ function details(token: Token, unknown: boolean) {
 	return {
 		part: detail(0),
 		subtype: detail(1),
+		subtype2: detail(2),
+		subtype3: detail(3),
 		conjugation: detail(4),
 		form: detail(5),
 		lemma: detail(6),
@@ -105,6 +107,8 @@ export function analyze(dictionary: Dictionary, text: string): Word[] {
 			reading: null,
 			part: null,
 			subtype: null,
+			subtype2: null,
+			subtype3: null,
 			form: null,
 			conjugation: null,
 		});

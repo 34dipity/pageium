@@ -60,3 +60,17 @@ test("reuses a dictionary entry within one scan and discards it before the next"
 	withDictionary((t) => analyze(t, "島"));
 	assert(calls.mock.callCount() > done);
 });
+
+test("keeps the full dictionary classification for reuse across word searches", async () => {
+	const { withDictionary, analyze } = await import(
+		"../src/analysis/morphology.mts"
+	);
+	const words = withDictionary((t) => analyze(t, "東京へ行く。𠮷"));
+	assert.deepEqual(
+		words.slice(0, 1).map((w) => [w.subtype, w.subtype2, w.subtype3]),
+		[["固有名詞", "地域", "一般"]],
+	);
+	assert.equal(words.at(-1)?.unknown, true);
+	assert.equal(words.at(-1)?.subtype2, null);
+	assert.equal(words.at(-1)?.subtype3, null);
+});
