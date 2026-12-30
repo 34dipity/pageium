@@ -23,3 +23,28 @@ test("maps every spelling to its printed span including line breaks and compatib
 	assert.deepEqual(spans("は", "verbatim"), []);
 	assert.throws(() => api.phrase("\t", "variants"));
 });
+
+test("counts matches and filters nearby phrases without crossing page boundaries", async () => {
+	const api = await import("../src/analysis/concordance.mts").catch(() => null);
+	assert(api);
+	const pages = ["炭坑の島。炭\n鉱", "炭鉱地区", "島の炭鉱 除く", "島"].map(
+		(text, i) => ({ book: "a", page: i + 1, url: "url", text }),
+	);
+	const options = { query: "炭鉱", mode: "variants" as const };
+	const all = api.concordance(pages, options, 1, 1);
+	assert.equal(all.total, 4);
+	assert.equal(all.pages, 3);
+	assert.equal(all.next, 2);
+	assert.equal(all.hits[0]?.match, "炭\n鉱");
+	assert.equal(all.hits[0]?.start, 5);
+	const near = api.concordance(
+		pages,
+		{ ...options, near: "島", distance: 1, exclude: "除く" },
+		0,
+		10,
+	);
+	assert.equal(near.total, 2);
+	assert.equal(near.hits[0]?.match, "炭坑");
+	assert.equal(near.hits[0]?.after, "の島。炭\n鉱");
+	assert.equal(near.next, null);
+});
