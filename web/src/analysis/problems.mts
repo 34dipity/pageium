@@ -1,6 +1,8 @@
 import { InputError, type Source } from "./tool.mts";
 
 const messages = {
+	scanning: "The catalog scan is in progress. Retry after it finishes.",
+	unavailable: "The catalog is unavailable. Check the library and try again.",
 	dictionary:
 		"Could not load the Japanese dictionary. Check the local installation.",
 	longPage:

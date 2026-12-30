@@ -134,3 +134,30 @@ test("distinguishes malformed and oversized responses from access failures", asy
 		assert(!r.text.includes("private"));
 	}
 });
+
+test("explains a pending catalog and rejects malformed catalog and text records", async (t) => {
+	const { Library } = await import("../src/analysis/library.mts");
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const source = new Library("https://private/");
+	const id = "b".repeat(64);
+	let payload: unknown = { status: "scanning" };
+	t.mock.method(globalThis, "fetch", async (url: URL) =>
+		Response.json(
+			url.pathname === "/api/library"
+				? payload
+				: { pages: ["private"], citations: [] },
+		),
+	);
+	const read = () =>
+		execute("quality", {}, source, new AbortController().signal);
+	assert.match((await read()).text, /scan/);
+	payload = { status: "unavailable" };
+	assert.match((await read()).text, /unavailable/);
+	for (const folder of [null, "private"]) {
+		payload = { status: "ready", books: [{ id, title: "private", folder }] };
+		const r = await read();
+		assert(!r.ok);
+		assert.match(r.text, /invalid data/);
+		assert(!r.text.includes("private"));
+	}
+});
