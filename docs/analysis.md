@@ -129,6 +129,31 @@ Frequencies and nearby pairs use tokens of up to 120 code units that contain let
 A longer token breaks the window.
 The dictionary worker accepts up to 64 KiB of UTF-8 text per selected page.
 
+## Find words in one sentence
+
+Use `find_passages` to locate two to six distinct words in any order.
+For example, search for a noun and a verb within a span of ten words.
+
+```sh
+printf '%s\n' '{"terms":["海","渡る"],"span":10}' |
+    mise x -- just analyze "$LIBRARY" find_passages
+```
+
+Each term must match one dictionary token.
+Choose `lemma`, `surface`, or `reading` for the whole query with `field`.
+Use `surface` for unknown words.
+Check the tokens with `morphology` if a compound fails to match.
+The search uses the word and sentence boundaries of `nearby_terms`.
+The span includes both endpoints and counts words between them.
+It defaults to 20 and ranges from the number of terms to 64.
+
+The result counts matching sentences in `matches` and matching pages in `total`.
+Each page contributes its shortest span, with ties going to the first occurrence.
+The shortest spans come first.
+Check each entry in `terms` for the spelling and offsets in query order.
+Read `context` for the words in printed order and the page link.
+Read the passage before drawing conclusions about how the words relate.
+
 ## Compare a possible omission
 
 Use `context_variants` with phrases in `left` and `right`.
@@ -140,6 +165,20 @@ The tool ranks observed forms by distinct page count and then by occurrences.
 An empty form can represent adjacent phrases or intervening whitespace.
 Check the cited `sample` to distinguish them.
 A common form can still be wrong for a particular passage.
+
+## Recover from a failed call
+
+A failed call provides no match count.
+The command reports a failure on standard error and the protocol returns a tool error.
+Check access if the catalog or text request failed.
+Refresh `list_books` before selecting a book again.
+Check the address and reader version for invalid data.
+A response size limit applies before page filtering.
+
+Check the local [installation](../README.md#installation) if the dictionary fails to load.
+Use `concordance` to search a page over the dictionary limit.
+For a page without a separate imported reading, use the current text.
+Follow the offsets from `read_page` to stay on character boundaries.
 
 ## Connect an assistant
 
