@@ -1,5 +1,6 @@
 import { isRecord } from "../prepared-text.mts";
 import type { Field } from "./fields.mts";
+import { encodeResult } from "./problems.mts";
 import { sharedReadings } from "./shared-readings.mts";
 import { InputError, type Source, tool } from "./tool.mts";
 
@@ -57,8 +58,10 @@ export function batch(analyses: readonly Analysis[]) {
 			});
 			const library = sharedReadings(source),
 				results = [];
-			for (const { tool, run } of queries)
+			for (const { tool, run } of queries) {
 				results.push({ tool, result: await run(library, signal) });
+				encodeResult({ results });
+			}
 			return { results };
 		},
 	);

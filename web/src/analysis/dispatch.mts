@@ -10,7 +10,7 @@ import {
 } from "./language.mts";
 import { contrast, frequency, pairs } from "./metrics.mts";
 import { nameCandidates, nameMentions, namePairs } from "./name-tools.mts";
-import { guarded, problem } from "./problems.mts";
+import { encodeResult, guarded, problem } from "./problems.mts";
 import {
 	changes,
 	compareMarks,
@@ -78,13 +78,7 @@ export async function execute(
 	if (!tool) return { ok: false, text: "Unknown tool." };
 	try {
 		const result = await tool.run(args, guarded(source), signal);
-		const text = JSON.stringify(result);
-		if (Buffer.byteLength(text) > 65536)
-			return {
-				ok: false,
-				text: "The result exceeds 64 KiB. Reduce take, size or the book selection.",
-			};
-		return { ok: true, text };
+		return { ok: true, text: encodeResult(result) };
 	} catch (error) {
 		return { ok: false, text: problem(error) };
 	}
