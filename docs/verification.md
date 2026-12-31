@@ -46,6 +46,8 @@ Compare the saved positions before and after the replay.
 The detail tests check fine lines after zooming and panning, physical pixel density after a mobile pinch, and the canvas size limit.
 They also sample the paper on successive animation frames while zoom and pan change with page previews unavailable.
 The zoom control test checks intermediate sizes, a stable reading point, and immediate resizing when the reader prefers reduced motion.
+The test uses the [Playwright clock](https://playwright.dev/docs/clock) to sample the transition at 64 and 240 milliseconds.
+A background browser can deliver its first animation frame after the transition ends at 150 milliseconds.
 The desktop trackpad tests check an off-center point through 8× magnification in both fit modes.
 They measure paper size during each frame and check that a pause during a pinch keeps the painted canvas.
 They scroll the reader during the pause and check that the paper point stays under the pointer.
