@@ -43,6 +43,7 @@ import {
 	similarPages,
 } from "./search.mts";
 import { tableEntries } from "./table-entries.mts";
+import { tableGroups } from "./table-groups.mts";
 import { tableRows } from "./table-rows.mts";
 import { tableTotals } from "./table-totals.mts";
 import { timelineEntries } from "./timeline-entries.mts";
@@ -82,6 +83,7 @@ const analyses = [
 	annotationPairs,
 	dates,
 	tableEntries,
+	tableGroups,
 	tableRows,
 	tableTotals,
 	timelineEntries,
