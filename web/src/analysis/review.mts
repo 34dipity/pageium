@@ -1,5 +1,5 @@
 import { digitContexts } from "./digit-contexts.mts";
-import { choice, type Field, integer, optional } from "./fields.mts";
+import { choice, type Field, integer, optional, query } from "./fields.mts";
 import { markContexts } from "./mark-contexts.mts";
 import { letter, mark } from "./mark-fields.mts";
 import { markHits } from "./mark-hits.mts";
@@ -12,6 +12,8 @@ import { revisionPatterns } from "./revision-patterns.mts";
 import { revisionSpans } from "./revision-spans.mts";
 import { revisions } from "./revisions.mts";
 import { onPages } from "./scope.mts";
+
+import { textRuns } from "./text-runs.mts";
 
 const kind = choice([
 	"empty",
@@ -125,4 +127,23 @@ export const changedQuotations = onPages(
 	"Compare edits involving Japanese quotation marks. Adjacent moves include the exchanged text. Coarse ranges require inspection.",
 	{},
 	(pages, a) => quoteChanges(pages, a.skip, a.take),
+);
+
+const characters: Field<string> = {
+	schema: {
+		...query.schema,
+		pattern: "^[^\\s\\u0000-\\u001f\\u007f-\\u009f]+$",
+	},
+	accepts: (v): v is string => query.accepts(v) && !/[\s\p{Cc}]/u.test(v),
+};
+export const traceRuns = onPages(
+	"text_runs",
+	"Find runs on a line. Mixed runs combine digits and marks. Repeated runs use one character. Supply characters to choose exact grapheme clusters and min to set the minimum length. Check the scan for printed leaders.",
+	{
+		kind: choice(["mixed", "repeated"], "mixed"),
+		source: choice(["current", "original"], "current"),
+		characters: optional(characters),
+		min: integer(2, 32000000, 12),
+	},
+	(pages, a) => textRuns(pages, a),
 );

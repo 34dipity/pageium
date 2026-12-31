@@ -787,3 +787,64 @@ test("checks ordered queries before fetching and traces a ranked phrase in the s
 	controller.abort();
 	assert(!(await run(list, { query: "猫" })).ok);
 });
+
+test("checks a run query before loading the library and bounds the result", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	let reads = 0;
+	const id = "9".repeat(64);
+	const controller = new AbortController();
+	const source = {
+		base: "test/",
+		books: async () => {
+			reads++;
+			return [{ id, title: "t", folder: "" }];
+		},
+		text: async () => ({
+			pages: ["12 ーーーーーーーーーーーー", "が゙".repeat(300), "・".repeat(40)],
+			citations: [1, 2, 3],
+			originals: { 2: "※".repeat(15) },
+		}),
+	};
+	const run = (args: object) =>
+		execute("text_runs", args, source, controller.signal);
+	for (const input of [
+		{ min: 1 },
+		{ min: 32000001 },
+		{ kind: "same" },
+		{ characters: "a\nb" },
+		{ characters: " " },
+		{ characters: "\uD800" },
+		{ source: "text" },
+	])
+		assert.match((await run(input)).text, /arguments/);
+	assert.equal(reads, 0);
+	const r = await run({ through: 2 });
+	assert(r.ok);
+	const a = JSON.parse(r.text);
+	assert.equal(a.coverage.selected, 2);
+	assert.equal(a.total, 1);
+	assert.equal(a.items[0].record, "test/pages/1");
+	const one = JSON.parse(
+		(await run({ from: 2, through: 2, source: "original", characters: "※" }))
+			.text,
+	);
+	assert.equal(one.longest.length, 15);
+	assert.equal(one.longest.source, "original");
+	assert.equal(
+		JSON.parse((await run({ kind: "repeated", from: 2 })).text).total,
+		2,
+	);
+	assert.match(
+		(
+			await execute(
+				"text_runs",
+				{},
+				{ ...source, base: "x".repeat(65536) },
+				controller.signal,
+			)
+		).text,
+		/64 KiB/,
+	);
+	controller.abort();
+	assert(!(await run({})).ok);
+});

@@ -25,6 +25,7 @@ import {
 	repeated,
 	spans,
 	traceQuotations,
+	traceRuns,
 } from "./review.mts";
 import {
 	find,
@@ -47,6 +48,7 @@ const analyses = [
 	pairs,
 	contrast,
 	repeated,
+	traceRuns,
 	issues,
 	eachIssue,
 	traceQuotations,
