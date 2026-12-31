@@ -299,6 +299,7 @@ The windows follow the sentence boundaries of `nearby_terms`.
 They keep particles and ignore punctuation within a sentence.
 A missing dictionary form breaks a window in `lemma` mode.
 A missing reading does the same in `reading` mode.
+A normalized word with whitespace or more than 120 code points also breaks a window.
 Use `surface` for unknown words.
 
 The `matches` and `distinct` counts cover all matching windows before the `min` filter.
@@ -307,13 +308,15 @@ A window with two copies of the query counts once.
 Each entry gives the occurrence, page, and book counts in order of ranking priority.
 Ties follow the order of first appearance.
 The `sample` offsets cover the first occurrence.
-The tool accepts up to 100,000 distinct sequences and 8,000,000 UTF-16 units in their combined JSON keys.
+The tool accepts up to 1,250,000 distinct sequences.
+Together the keys can contain up to 24,000,000 UTF-16 units, including a space between words.
 
 Pass one entry's `terms` to `sequence_hits` with the same `field` and selection.
 The tool preserves word order and accepts repeated terms.
 Its `total` should match the entry's `count` if the readings stay the same.
 Each hit includes a passage and the original spelling and offsets of every word.
-Use `read_page` to check the text between words.
+For a span over 512 UTF-16 code units, `context.match` is null.
+Use `read_page` at `context.start` to check the text between words.
 
 ## Check a name in context
 

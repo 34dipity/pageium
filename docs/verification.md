@@ -196,6 +196,8 @@ Compare [word sequences](analysis.md#compare-word-sequences) with and without th
 Check repeated words, overlapping matches, and a phrase with a particle.
 Reverse the words and check each result in the text.
 Check unknown words, punctuation, and a page break.
+Use a common particle in windows of six words.
+Count each window once and group equal sequences before applying the frequency threshold.
 Pass a ranked sequence to `sequence_hits` and compare the counts and offsets.
 Repeat for one page and for both libraries.
 Check a failed request for the stage of failure and the absence of private details.
