@@ -74,3 +74,31 @@ test("applies the latest dimensions of two sheets around one reading point in a 
 	assert.equal(anchors, 1);
 	assert.equal(pending.size, 0);
 });
+
+test("updates the zoomed scroll width when the original replaces a narrower preview", async () => {
+	const api = await import("../src/page-size.mts");
+	const style = (initial = "") => {
+		let value = initial;
+		return {
+			getPropertyValue: () => value,
+			setProperty(_key: string, ratio: string | null) {
+				value = ratio ?? "";
+			},
+		};
+	};
+	const preview = String(960 / 757);
+	const page = String(660 / 520);
+	const stack = style(preview);
+	const slot = { surface: { style: style(preview) } };
+	const nearby = [slot, { surface: { style: style() } }];
+	const width = () => Math.round(500 * Number(stack.getPropertyValue()));
+	assert.equal(width(), 634);
+	api.applyPageSizes(new Map([[slot, page]]), (resize) => resize());
+	assert("sizeStack" in api && typeof api.sizeStack === "function");
+	api.sizeStack(stack, nearby, "0.8");
+	assert.equal(width(), 635);
+	api.sizeStack(stack, nearby, "1.4");
+	assert.equal(width(), 700);
+	api.sizeStack(stack, nearby, "0.7");
+	assert.equal(width(), 635);
+});

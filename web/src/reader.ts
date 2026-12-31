@@ -10,7 +10,7 @@ import {
 import type { BookNavigation } from "./book-navigation";
 import { element, icon, message } from "./dom";
 import { backToShelf, type ShelfLocation, type Visit } from "./location";
-import { applyPageSizes } from "./page-size.mts";
+import { applyPageSizes, sizeStack } from "./page-size.mts";
 import {
 	clearCanvas,
 	coversView,
@@ -692,18 +692,7 @@ export class Reader {
 			Math.max(0, this.#indexAt(top) - 1),
 			visibleEnd + 2,
 		);
-		const widest = String(
-			Math.max(
-				...nearby.map(({ surface }) =>
-					Number(
-						surface.style.getPropertyValue("--page-ratio") ||
-							this.#defaultRatio,
-					),
-				),
-			),
-		);
-		if (this.#stack.style.getPropertyValue("--widest-ratio") !== widest)
-			this.#stack.style.setProperty("--widest-ratio", widest);
+		sizeStack(this.#stack.style, nearby, this.#defaultRatio);
 		this.#sizeNearby(nearby);
 		this.#wanted = [
 			activeSlot,
@@ -779,7 +768,8 @@ export class Reader {
 			this.#scroll.scrollTop = slot.surface.offsetTop;
 			this.#scrollTop = this.#scroll.scrollTop;
 			this.#layout();
-		}
+		} else if (page)
+			sizeStack(this.#stack.style, this.#wanted, this.#defaultRatio);
 		const rect = slot.surface.getBoundingClientRect();
 		const bounds = visibleReadingArea(this.#scroll);
 		const top = this.#scroll.scrollTop + rect.top - bounds.top;

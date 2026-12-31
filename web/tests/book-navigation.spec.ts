@@ -424,6 +424,45 @@ test("serves and searches the prepared text of a copy-restricted book", async ({
 	);
 });
 
+test("uses the original scroll width on the first link after a rounded preview", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 800, height: 520 });
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await withLibrary(
+		["Bilingual notes"],
+		async (url) => {
+			await openBook(page, url);
+			const target = page.getByRole("group", { name: "Page 2", exact: true });
+			await expect(target.locator("canvas").first()).toBeAttached();
+			await page.keyboard.press("+");
+			await page.keyboard.press("+");
+			await expect(page.locator(".reader-magnification")).toHaveText("2×");
+			const pane = page.getByRole("main", { name: "PDF pages" });
+			const footnote = page.getByRole("link", { name: "Footnote" });
+			await footnote.evaluate((link) => {
+				const paper = document.querySelector<HTMLElement>(
+					'[aria-label="Page 2"]',
+				);
+				if (!paper?.parentElement) throw new Error("Missing second page");
+				const preview = String(960 / 757);
+				paper.style.setProperty("--page-ratio", preview);
+				paper.parentElement.style.setProperty("--widest-ratio", preview);
+				if (!(link instanceof HTMLAnchorElement))
+					throw new Error("Missing link");
+				link.click();
+			});
+			await expect(page.locator(".page-position")).toHaveText("Page 2 of 3");
+			await expect
+				.poll(() =>
+					pane.evaluate((p) => p.scrollWidth - p.clientWidth - p.scrollLeft),
+				)
+				.toBe(0);
+		},
+		annotatedBook(),
+	);
+});
+
 test("invalidates prepared text when a PDF is replaced", async ({
 	request,
 }) => {
