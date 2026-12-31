@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
+
+const name = "revision_candidates";
+async function command(base: string, mcp: boolean) {
+	const file = fileURLToPath(
+		new URL("../src/analysis/command.mts", import.meta.url),
+	);
+	const job = spawn(process.execPath, [file, base, mcp ? "--mcp" : name], {
+		timeout: 20000,
+	});
+	let output = "",
+		errors = "";
+	job.stdout.setEncoding("utf8").on("data", (part) => {
+		output += part;
+		if (mcp && output.includes("\n")) job.stdin.end();
+	});
+	job.stderr.on("data", (part) => {
+		errors += part;
+	});
+	const args = { evidence: "same_book", target: "unreviewed" };
+	if (mcp) {
+		const request = {
+			jsonrpc: "2.0",
+			method: "tools/call",
+			id: 1,
+			params: {
+				name,
+				arguments: args,
+				_meta: {
+					"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+					"io.modelcontextprotocol/clientCapabilities": {},
+				},
+			},
+		};
+		job.stdin.write(`${JSON.stringify(request)}\n`);
+	} else job.stdin.end(JSON.stringify(args));
+	const [code] = await once(job, "close");
+	assert.equal(code, 0, errors);
+	assert.equal(errors, "");
+	if (!mcp) return JSON.parse(output);
+	const reply = JSON.parse(output);
+	assert.equal(reply.id, 1);
+	assert(!reply.result.isError);
+	return JSON.parse(reply.result.content[0].text);
+}
+
+test("match candidate results from the command and MCP server for both library formats", async () => {
+	const a = "a".repeat(64),
+		b = "b".repeat(64);
+	const books = [a, b].map((id) => ({ id, title: "Book", folder: "" }));
+	const input = "今年0海辺",
+		fixed = "今年の海辺";
+	const data = {
+		pages: [fixed, fixed, input],
+		originals: { 1: input, 2: input },
+	};
+	const server = createServer((req, res) => {
+		res.setHeader("Content-Type", "application/json");
+		switch (req.url) {
+			case "/api/library":
+				res.end(JSON.stringify({ status: "ready", books }));
+				break;
+			case `/api/books/${a}/text`:
+				res.setHeader("Content-Type", "application/gzip");
+				res.end(gzipSync(JSON.stringify({ ...data, version: "test" })));
+				break;
+			case `/api/books/${b}/text`:
+				res.end(JSON.stringify({ ...data, citations: [41, 42, 43] }));
+				break;
+			default:
+				res.writeHead(404).end();
+		}
+	});
+	server.listen(0, "127.0.0.1");
+	try {
+		await once(server, "listening");
+		const address = server.address();
+		assert(address && typeof address === "object");
+		const base = `http://127.0.0.1:${address.port}/`;
+		const result = await command(base, false);
+		assert.deepEqual(await command(base, true), result);
+		assert.equal(result.total, 2);
+		for (const [i, book] of [a, b].entries()) {
+			const { target, sample, pages, output } = result.items[i];
+			const url = `${base}#book=${book}&folder=&page=`;
+			assert.equal(target.url, `${url}3`);
+			assert.equal(sample.url, `${url}1`);
+			assert.equal(target.record, i ? `${base}pages/43` : undefined);
+			assert.equal(sample.record, i ? `${base}pages/41` : undefined);
+			assert.deepEqual([pages, target.match, output], [2, "0", "の"]);
+			assert.equal(sample.original.match, target.match);
+			assert.equal(sample.current.match, output);
+		}
+	} finally {
+		server.close();
+		server.closeAllConnections();
+	}
+});
