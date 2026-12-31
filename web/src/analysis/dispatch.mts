@@ -39,6 +39,7 @@ import {
 	semanticSearch,
 	similarPages,
 } from "./search.mts";
+import { timelineEntries } from "./timeline-entries.mts";
 import type { Source } from "./tool.mts";
 
 const analyses = [
@@ -70,6 +71,7 @@ const analyses = [
 	readingAlternatives,
 	readingExamples,
 	dates,
+	timelineEntries,
 	morphology,
 	lemmaSearch,
 	wordForms,
