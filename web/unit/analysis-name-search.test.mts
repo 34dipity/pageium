@@ -67,3 +67,32 @@ test("reports when removing a space changes the name classification", async () =
 	assert.equal(items[1]?.parts[1]?.subtype3, "名");
 	assert.equal(items[0]?.match, "山田 太郎");
 });
+
+test("counts every interpretation based on the joined spelling even when the first example was clear", async () => {
+	const { candidates, mentions } = await import(
+		"../src/analysis/name-search.mts"
+	);
+	const page = { book: "a", page: 1, url: "u", text: "山田太郎。" };
+	const pages = [
+		page,
+		{ ...page, page: 2, text: "山田 太郎。" },
+		{ ...page, page: 3, text: "山田 太郎。" },
+	];
+	const a = {
+		mode: "joined" as const,
+		query: "山田太郎",
+		min: 1,
+		skip: 0,
+		take: 8,
+	};
+	const r = candidates(pages, a).items[0];
+	assert(r);
+	assert.equal(r.count, 3);
+	assert.equal(r.sample.basis, "page");
+	assert.equal(r.reclassified, 2);
+	const hits = mentions(pages, a);
+	assert.equal(
+		hits.items.filter((x) => x.basis === "joinedSpelling").length,
+		r.reclassified,
+	);
+});

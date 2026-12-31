@@ -10,7 +10,16 @@ export function matches(n: Name, f: Filter) {
 	);
 }
 export const key = (n: Name) => JSON.stringify([n.term, n.kind, n.role]);
+export function reclassified(n: Name) {
+	const second = n.parts[1];
+	return (
+		n.role === "full" &&
+		!!second &&
+		(second.subtype2 !== "人名" || second.subtype3 !== "名")
+	);
+}
 interface Row {
+	reclassified: number;
 	name: Name;
 	page: Page;
 	anchor?: Name;
@@ -33,6 +42,7 @@ export class NameCounts {
 				page,
 				anchor,
 				count: 0,
+				reclassified: 0,
 				pages: 0,
 				books: new Set(),
 				interpretations: 0,
@@ -41,6 +51,7 @@ export class NameCounts {
 			this.#counts.set(name.term, (this.#counts.get(name.term) ?? 0) + 1);
 		}
 		row.count++;
+		if (reclassified(name)) row.reclassified++;
 		if (row.last !== page) row.pages++;
 		row.last = page;
 		row.books.add(page.book);

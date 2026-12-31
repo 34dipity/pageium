@@ -1,6 +1,6 @@
 import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
-import type { Filter, NameCounts } from "./name-counts.mts";
+import { type Filter, type NameCounts, reclassified } from "./name-counts.mts";
 import type { Name } from "./name-parts.mts";
 export interface Options extends Filter {
 	mode: "single" | "joined";
@@ -12,10 +12,7 @@ export const spelling = (q: string, mode: Options["mode"]) =>
 export function sample(page: Page, n: Name) {
 	return {
 		...excerpt(page, n.start, n.end),
-		basis:
-			n.role === "full" && n.parts[1]?.subtype3 !== "名"
-				? "joinedSpelling"
-				: "page",
+		basis: reclassified(n) ? "joinedSpelling" : "page",
 		parts: n.parts.map(
 			({ start, end, surface, reading, subtype, subtype2, subtype3 }) => ({
 				start,
@@ -46,6 +43,7 @@ export function results(
 			kind: r.name.kind,
 			role: r.name.role,
 			count: r.count,
+			reclassified: r.reclassified,
 			books: r.books.size,
 			pages: r.pages,
 			interpretations: r.interpretations,
