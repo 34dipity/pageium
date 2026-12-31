@@ -41,6 +41,7 @@ import {
 	similarPages,
 } from "./search.mts";
 import { tableRows } from "./table-rows.mts";
+import { tableTotals } from "./table-totals.mts";
 import { timelineEntries } from "./timeline-entries.mts";
 import { timelineOverlap } from "./timeline-overlap.mts";
 import type { Source } from "./tool.mts";
@@ -76,6 +77,7 @@ const analyses = [
 	readingExamples,
 	dates,
 	tableRows,
+	tableTotals,
 	timelineEntries,
 	timelineOverlap,
 	morphology,
