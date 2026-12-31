@@ -43,3 +43,13 @@ test("finds printed dates without guessing an era or splitting a number", async 
 	])
 		assert.deepEqual([...api.printedDates(s)], [], s);
 });
+
+test("filters long numeric fields from compact dates without a written era", async () => {
+	const { printedDates } = await import("../src/analysis/printed-dates.mts");
+	const text =
+		"0000-00-0000 二〇二四・三四五六・一二 2009.003.04 2024.3.003 2024.5.6.7 2000.1.20 一九三三・五・二六 昭3・11・335";
+	const dates = Array.from(printedDates(text), (d) =>
+		text.slice(d.start, d.end),
+	);
+	assert.deepEqual(dates, ["2000.1.20", "一九三三・五・二六", "昭3・11・335"]);
+});
