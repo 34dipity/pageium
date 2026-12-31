@@ -40,6 +40,7 @@ Use [the analysis tools](docs/analysis.md) to inspect cited passages, compare vo
 [Reuse word analysis](docs/analysis.md#reuse-word-analysis) to speed up searches across a library.
 [Locate words in one sentence](docs/analysis.md#find-words-in-one-sentence) and check the shortest passage on each page.
 [Compare both readings](docs/analysis.md#trace-a-reviewed-change) and trace repeated corrections.
+[Follow a quotation](docs/analysis.md#follow-a-quotation-across-pages) across pages and compare reviewed marks.
 [Trace recognition warnings](docs/analysis.md#trace-a-warning-to-the-page) and compare punctuation with the surrounding text.
 [Run analyses together](docs/analysis.md#run-analyses-together) to share a reading between searches and checks.
 Run `mise x -- just analyze --list` to inspect the commands.

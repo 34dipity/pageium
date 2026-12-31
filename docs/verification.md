@@ -223,6 +223,13 @@ Check the offsets of both brackets and include a mismatch after a line break.
 Test two occurrences on one page and include a blank page.
 Withdraw a book and verify that its citations disappear.
 
+Check [quotations](analysis.md#follow-a-quotation-across-pages) in both readings and both library formats.
+Count every opening and closing mark once.
+Check nested marks, different shapes, and pairs that span pages.
+Limit the selection to one end, then extend it past a blank page.
+Verify that each endpoint links to its own page.
+Move a closing mark in both directions and edit a nearby word without moving the mark.
+
 Use `mark_hits` to check the counts in `mark_contexts` for a pair of letters.
 Count each occurrence of the adjacent letters, including overlapping matches.
 Check composed and decomposed kana, repeated punctuation, and variation selectors.
