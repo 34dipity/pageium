@@ -273,3 +273,98 @@ test("shares page boundaries when rejecting alternatives from the same page", as
 	assert.equal(items[0].alternative.sample.page, 3);
 	assert(watch.mock.calls.filter((c) => c.arguments[0] === both).length <= 2);
 });
+
+test("checks access and grapheme boundaries when comparing imported and current readings", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const book = "7".repeat(64);
+	let lists = 0,
+		reads = 0;
+	const source = {
+		base: "x/",
+		books: async () => {
+			lists++;
+			return [{ id: book, title: "test", folder: "" }];
+		},
+		text: async (id: string) => {
+			assert.equal(id, book);
+			reads++;
+			return {
+				pages: [
+					"港に着いた",
+					"ばか\u3099𠮷",
+					"は\u3099が𠮷",
+					"ばか𠮷",
+					"ば 𠮷",
+					"ば\n𠮷",
+					"ば",
+					"𠮷",
+					"ば集𠮷\u{E0100}",
+					"ばが𠮷",
+				],
+				originals: { 1: "🎐は\u3099X𠮷" },
+			};
+		},
+	};
+	const run = (args: object) =>
+		execute("reading_alternatives", args, source, new AbortController().signal);
+	for (const invalid of [
+		{},
+		{ reading: "" },
+		{ reading: "\n" },
+		{ reading: "a b" },
+		{ reading: "a\u200bb" },
+		{ reading: "\ud800" },
+		{ reading: "123456789" },
+		{ reading: "X", width: 0 },
+		{ reading: "X", width: 5 },
+		{ reading: "X", gap: 5 },
+		{ reading: "X", gap: -1 },
+		{ reading: "X", minPages: 0 },
+		{ reading: "X", source: "both" },
+		{ reading: "X", from: 2, through: 1 },
+	]) {
+		const result = await run(invalid);
+		assert(!result.ok);
+		assert.match(result.text, /arguments/);
+	}
+	assert.equal(lists, 0);
+	const args = { reading: "X", width: 1, source: "original" };
+	assert(!(await run({ ...args, books: ["8".repeat(64)] })).ok);
+	assert.equal(reads, 0);
+	const current = await run({ ...args, source: "current" });
+	assert(current.ok);
+	assert.equal(JSON.parse(current.text).occurrences, 0);
+	const imported = await run(args);
+	assert(imported.ok);
+	const out = JSON.parse(imported.text);
+	assert.deepEqual(
+		[out.total, out.occurrences, out.contexts, out.pages],
+		[1, 1, 1, 1],
+	);
+	const { observed, alternative, left, right } = out.items[0];
+	assert.deepEqual(
+		[left, right, alternative.form, alternative.count],
+		["ば", "𠮷", "が", 3],
+	);
+	const a = observed.sample,
+		b = alternative.sample;
+	assert.deepEqual(
+		[a.source, a.from, a.start, a.end, a.to, a.match],
+		["original", 2, 4, 5, 7, "X"],
+	);
+	assert.deepEqual(
+		[b.source, b.from, b.start, b.end, b.to, b.match],
+		["current", 0, 1, 3, 5, "か\u3099"],
+	);
+	const one = await run({ ...args, minPages: 1 });
+	assert.equal(JSON.parse(one.text).total, 2);
+	const split = await run({ ...args, reading: "か", from: 2, through: 2 });
+	assert.equal(JSON.parse(split.text).occurrences, 0);
+	const same = await run({ ...args, reading: "が", minPages: 1 });
+	assert.deepEqual(
+		JSON.parse(same.text).items.map(
+			(r: { alternative: { form: string } }) => r.alternative.form,
+		),
+		["か"],
+	);
+});
