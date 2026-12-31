@@ -524,6 +524,51 @@ The `coarse` count covers the selection before filtering.
 The comparison describes differences between readings.
 An edit history can include other intermediate changes.
 
+## Find other pages to check
+
+Use `revision_candidates` to [look for the same phrase](adr/look-for-reviewed-changes-on-other-pages.md) without supplying a suspect reading.
+The tool looks for the imported text of a short edit between matching Japanese letters.
+It preserves the spelling of both sides and checks character boundaries.
+
+```sh
+printf '%s\n' '{"target":"unreviewed","take":5}' |
+    mise x -- just analyze "$LIBRARY" revision_candidates
+printf '%s\n' '{"kind":"replacement","evidence":"same_book","minPages":1}' |
+    mise x -- just analyze "$LIBRARY" revision_candidates
+printf '%s\n' '{"target":"original","width":3}' |
+    mise x -- just analyze "$LIBRARY" revision_candidates
+```
+
+Start with the current text.
+Set `target` to `unreviewed` to search pages without a separate imported reading.
+The book selection and page range apply to both targets and examples.
+Use `same_book` to keep examples within each book.
+By default, the search uses the whole selection and requires two other pages with the same edit.
+
+Each result cites the `target` and a `sample` edit on another page.
+Inspect the `target` and `sample` scans before deciding whether `output` fits `target.match`.
+The rank uses the number of supporting pages, then the number of occurrences.
+Both counts exclude the entire target page.
+The `competing` count includes other outputs on the remaining pages even below `minPages`.
+Repeated scans can inflate support.
+A quotation mark or a different name can be correct in context.
+
+Choose `insertion`, `deletion`, or `replacement` with `kind` to narrow the search.
+An insertion has an empty match and a deletion has an empty output.
+The `width` setting requires one to four unchanged Japanese letters on each side, with two by default.
+Each changed string can span up to four Unicode code points.
+The search skips controls, format characters, invalid surrogates, line separators, and paragraph separators.
+
+Set `target` to `original` to compare ranked suggestions with recorded changes.
+The comparison excludes pages with a coarse difference.
+A suggestion counts toward `sameEdit` when the imported offsets and output agree exactly.
+Compare `sameEdit` with `total` to measure consistency with earlier edits.
+Other targets return `null` for agreement.
+Each suggestion counts once, even when two suggestions overlap.
+
+Each call supports 50,000 indexed edits, 50,000 suggestions, and 500,000 comparisons of an output with a target page for a phrase.
+Narrow the selection or increase the context width if a call reaches a limit.
+
 ## Inspect digits between hiragana
 
 Use `digit_contexts` to group runs of one to four digits with a hiragana letter on each side.
