@@ -10,11 +10,12 @@ import { tool } from "./tool.mts";
 
 export const ocrGaps = tool(
 	"ocr_gaps",
-	"Locate passages on a page or one OCR reading without unique ordered matches. Start with the longest gaps. Verify on the scan.",
+	"Locate passages on a page or one OCR reading without unique ordered matches. Try longest alignment when short matches cross. Verify on the scan.",
 	{
 		...location,
 		source: choice(["current", "original"], "current"),
 		normalization: choice(["NFC", "NFKC"], "NFC"),
+		alignment: choice(["strict", "longest"], "strict"),
 		reading: singleReading,
 		side: choice(["both", "page", "reading"], "both"),
 		min: integer(1, 65536, 1),
@@ -36,6 +37,7 @@ export const ocrGaps = tool(
 		const found = coverage(
 			reading(text, args.normalization),
 			reading(other, args.normalization),
+			args.alignment,
 		);
 		const data = (["page", "reading"] as const)
 			.filter((side) => args.side === "both" || side === args.side)
@@ -63,10 +65,12 @@ export const ocrGaps = tool(
 			...citation,
 			engine: args.reading.engine,
 			normalization: args.normalization,
+			alignment: args.alignment,
 			analysis: {
 				page: counts(found.page),
 				reading: counts(found.reading),
 				crossed: found.crossed,
+				recovered: found.recovered,
 			},
 			total: data.length,
 			items,

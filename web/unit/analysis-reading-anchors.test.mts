@@ -79,3 +79,69 @@ test("counts uncovered graphemes on each side of an ordered comparison", async (
 	assert.equal(compare("aaaaa", "aaaaa").page.matched, 0);
 	assert.deepEqual(compare("  ", "a").page, { units: 0, matched: 0, gaps: [] });
 });
+
+test("measures recovered context on both sides without deciding a tie", async () => {
+	const { coverage, reading } = await import(
+		"../src/analysis/reading-anchors.mts"
+	);
+	const page = reading("LINK01234567X89abcd");
+	const other = reading("01234567Y89abcdLINK");
+	const strict = coverage(page, other);
+	assert.equal(strict.crossed, 9);
+	assert.equal(strict.page.matched, 0);
+	assert.deepEqual(strict, coverage(page, other, "strict"));
+	const pass = coverage(page, other, "longest");
+	assert.equal(pass.crossed, 9);
+	assert.equal(pass.recovered, 8);
+	assert.equal(pass.page.matched, 14);
+	assert.equal(pass.reading.matched, 14);
+	assert.deepEqual(
+		pass.page.gaps.map((g) => [g.start, g.end]),
+		[
+			[0, 4],
+			[12, 13],
+		],
+	);
+	assert.deepEqual(
+		pass.reading.gaps.map((g) => [g.start, g.end]),
+		[
+			[8, 9],
+			[15, 19],
+		],
+	);
+	assert.equal(coverage(page, page, "longest").recovered, 0);
+	const tie = coverage(
+		reading("abcde0fghij"),
+		reading("fghij1abcde"),
+		"longest",
+	);
+	assert.equal(tie.page.matched, 0);
+	assert.equal(tie.recovered, 0);
+});
+
+test("blocks suggestions across a discarded match on either side", async () => {
+	const { reading, alignedGaps } = await import(
+		"../src/analysis/reading-anchors.mts"
+	);
+	const a = reading("01234567X89abcdYefghijLINK");
+	const b = reading("01234567LINK89abcdZefghij");
+	const normal = alignedGaps(a, b);
+	assert.equal(normal.gaps.length, 0);
+	assert.deepEqual(alignedGaps(a, b, "strict"), normal);
+	const forward = alignedGaps(a, b, "longest");
+	assert.equal(forward.matched, 20);
+	assert.equal(forward.crossed, 7);
+	assert.equal(forward.recovered, 6);
+	assert.deepEqual(forward.gaps, [
+		{ start: 15, end: 16, otherStart: 18, otherEnd: 19 },
+	]);
+	const reverse = alignedGaps(b, a, "longest");
+	assert.deepEqual(reverse.gaps, [
+		{ start: 18, end: 19, otherStart: 15, otherEnd: 16 },
+	]);
+	assert.equal(reverse.matched, forward.matched);
+	assert.deepEqual(
+		alignedGaps(reading("abcdXefgh"), reading("efghQabcd"), "longest"),
+		{ matched: 0, crossed: 2, recovered: 0, gaps: [] },
+	);
+});

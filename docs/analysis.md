@@ -474,6 +474,7 @@ The result preserves the original text and offsets.
 
 A shared sequence of four units must occur once in each reading.
 For each engine, `crossed` counts sequences that disagree on order.
+The default `alignment` of `strict` excludes all such sequences.
 The `matched` count covers distinct page units in the remaining sequences.
 The tool compares short gaps between matches in order.
 After trimming equal ends, it accepts up to 12 page units and 60 supplied units.
@@ -484,11 +485,28 @@ A zero total can mean too little shared context.
 Check the scan for differences near the edges, columns, and repeated passages.
 Different labels can refer to the same engine, and different engines can agree on a mistake.
 
+### Retry a comparison with crossing matches
+
+Check the column order on the scan first.
+A phrase at the start of one reading can match a phrase near the end of another.
+One such pair can cross an entire paragraph.
+
+Set `alignment` to `longest` to [recover shared context](adr/keep-matches-common-to-all-longest-orders.md).
+The comparison keeps a match if it belongs to every longest chain of matches in page and reading order.
+Length counts matched starting positions, including overlaps.
+A tie between two possible orders leaves out the disputed matches.
+The tool skips suggestions that span a discarded match in either text.
+
+Check `recovered` for each engine.
+It counts the pairs among `crossed` that now contribute to the comparison.
+Compare `matched` in both modes to see the effect on page coverage.
+A long passage can move, so check the positions on the scan before accepting a suggestion.
+
 ## Check comparison coverage
 
 Use `ocr_gaps` to [locate uncovered passages](adr/trace-unmatched-passages-on-each-side.md) when you have one reading or need to investigate a comparison.
 Pass `book`, `page`, and one `reading` object with `engine` and `text`.
-Use the same source, normalization, and text as in `compare_ocr`.
+Use the same source, normalization, alignment, and text as in `compare_ocr`.
 
 If the page reads `Spring rain` and the engine reads `rain`, the tool returns `Spring` at the start of the page.
 The shared word covers four units on each side.
@@ -497,7 +515,8 @@ The gap has six units and spans offsets 0 to 6 on the page.
 Check `analysis.page` and `analysis.reading` for the number of units on each side and how many are `matched` or `unmatched`.
 Overlapping matches cover a unit once.
 Each side can have a different count.
-The comparison excludes sequences that disagree on order and reports their count in `analysis.crossed`.
+The `analysis.crossed` count includes every pair that disagrees on order.
+The [second pass](#retry-a-comparison-with-crossing-matches) reports `analysis.recovered` when `alignment` is `longest`.
 Layouts with columns can cause gaps on both sides.
 
 Results include both sides in descending order of gap length.

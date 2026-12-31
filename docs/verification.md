@@ -234,8 +234,14 @@ Compare both normalization settings on a page with radical characters and supers
 Verify that a tie returns no proposal and that duplicate labels fail before a catalog request.
 Confirm the digest and result order in the command and the protocol.
 
+Repeat each request with [longest alignment](analysis.md#retry-a-comparison-with-crossing-matches).
+For short inputs, list every increasing subsequence of matched positions.
+Keep the intersection of the longest subsequences.
+Compare the selected positions and the recovered count with the results.
+Move a phrase across a gap and check for suggestions that cross the discarded match in either reading.
+
 Check [coverage](analysis.md#check-comparison-coverage) on both sides of each comparison.
-Mark all units in the shared sequences that agree on order.
+Mark all units in the matched sequences for each alignment.
 Count each unit once and compare every remaining span with the results.
 Include page edges, mismatched lengths, and passages that occur more than once.
 Repeat with one side selected and check that the complete counts stay the same.

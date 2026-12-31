@@ -1023,3 +1023,75 @@ test("checks one OCR coverage request in a batch and honors the selected source"
 	text += "b";
 	assert.match((await run()).text, /64 KiB/u);
 });
+
+test("uses the requested match order for both reading tools and rejects unknown options before access", async () => {
+	const { definitions, execute } = await import("../src/analysis/dispatch.mts");
+	const book = "1".repeat(64),
+		signal = AbortSignal.timeout(5000);
+	const page = "LINK01234567口89abcd",
+		text = "01234567ロ89abcdLINK";
+	const readings = ["paper", "ink"].map((engine) => ({ engine, text }));
+	const location = { book, page: 1 };
+	let reads = 0,
+		catalogs = 0;
+	const source = {
+		base: "https://host/",
+		books: async () => {
+			catalogs++;
+			return [{ id: book, title: "", folder: "" }];
+		},
+		text: async () => {
+			reads++;
+			return { pages: [page] };
+		},
+	};
+	const calls = [
+		{ tool: "compare_ocr", arguments: { ...location, readings } },
+		{ tool: "ocr_gaps", arguments: { ...location, reading: readings[0] } },
+	];
+	for (const call of calls) {
+		const schema = definitions.find((t) => t.name === call.tool)?.inputSchema;
+		assert(schema && "alignment" in schema.properties);
+		const invalid = await execute(
+			call.tool,
+			{ ...call.arguments, alignment: "any" },
+			source,
+			signal,
+		);
+		assert(!invalid.ok);
+	}
+	assert.equal(catalogs, 0);
+	const batch = await execute(
+		"analyze_batch",
+		{
+			calls: [
+				...calls,
+				...calls.map((c) => ({
+					...c,
+					arguments: { ...c.arguments, alignment: "longest" },
+				})),
+			],
+		},
+		source,
+		signal,
+	);
+	assert(batch.ok);
+	assert.equal(reads, 1);
+	const [strict, none, compared, gaps] = JSON.parse(batch.text).results;
+	assert.equal(strict.result.alignment, "strict");
+	assert.equal(strict.result.total, 0);
+	assert.equal(none.result.analysis.page.matched, 0);
+	assert.equal(compared.result.alignment, "longest");
+	assert.equal(compared.result.total, 1);
+	assert.equal(compared.result.items[0].match, "口");
+	assert.equal(compared.result.items[0].support[1].text, "ロ");
+	assert.equal(gaps.result.digest, compared.result.digest);
+	assert.equal(gaps.result.alignment, "longest");
+	assert.equal(gaps.result.analysis.recovered, 8);
+	assert.equal(gaps.result.analysis.crossed, 9);
+	for (const result of compared.result.engines) {
+		assert.equal(result.recovered, gaps.result.analysis.recovered);
+		assert.equal(result.matched, gaps.result.analysis.page.matched);
+		assert.equal(result.crossed, gaps.result.analysis.crossed);
+	}
+});

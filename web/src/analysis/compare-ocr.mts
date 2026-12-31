@@ -11,11 +11,12 @@ import { tool } from "./tool.mts";
 
 export const compareOcr = tool(
 	"compare_ocr",
-	"Find short differences on one page where a strict majority of independent OCR engines agree. Review each match against the scan. Pass next as skip.",
+	"Find short differences on one page where a strict majority of independent OCR engines agree. Review each match against the scan. Try longest alignment when short matches cross.",
 	{
 		...location,
 		source: choice(["current", "original"], "current"),
 		normalization: choice(["NFC", "NFKC"], "NFC"),
+		alignment: choice(["strict", "longest"], "strict"),
 		readings,
 		...windowFields,
 	},
@@ -35,6 +36,7 @@ export const compareOcr = tool(
 			text,
 			args.readings,
 			args.normalization,
+			args.alignment,
 		);
 		const inputs = new Map(args.readings.map((r) => [r.engine, r.text]));
 		const end = args.skip + args.take;

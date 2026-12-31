@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { commonOrder } from "./common-order.mts";
 import { clusters } from "./pages.mts";
 
 const width = 4;
+export type Alignment = "strict" | "longest";
 export type Normalization = "NFC" | "NFKC";
 
 export function reading(text: string, normalization: Normalization = "NFC") {
@@ -40,21 +42,36 @@ function anchors(a: Reading, b: Reading) {
 	return pairs;
 }
 
-export function alignedGaps(a: Reading, b: Reading) {
+export function alignedGaps(
+	a: Reading,
+	b: Reading,
+	alignment: Alignment = "strict",
+) {
+	const { pairs, counts } = ordered(a, b, alignment);
+	const rank =
+		alignment === "longest" && counts.crossed
+			? new Map(
+					pairs
+						.map((p) => p.y)
+						.sort((a, b) => a - b)
+						.map((y, i) => [y, i]),
+				)
+			: null;
 	const gaps = [];
 	let matched = 0,
-		crossed = 0,
 		through = 0;
 	let previous: ReturnType<typeof anchors>[number] | undefined;
-	for (const p of anchors(a, b)) {
+	for (const p of pairs) {
 		if (p.crossed) {
-			crossed++;
 			previous = undefined;
 			continue;
 		}
 		matched += p.x + width - Math.max(p.x, through);
 		through = p.x + width;
-		if (previous) {
+		if (
+			previous &&
+			(!rank || rank.get(p.y) === (rank.get(previous.y) ?? -2) + 1)
+		) {
 			const start = previous.x + width,
 				otherStart = previous.y + width;
 			if (
@@ -66,7 +83,19 @@ export function alignedGaps(a: Reading, b: Reading) {
 		}
 		previous = p;
 	}
-	return { matched, crossed, gaps };
+	return { matched, ...counts, gaps };
+}
+
+function ordered(a: Reading, b: Reading, alignment: Alignment) {
+	const pairs = anchors(a, b);
+	const crossed = pairs.filter((p) => p.crossed).length;
+	if (alignment === "strict") return { pairs, counts: { crossed } };
+	const keep = commonOrder(pairs.map((p) => p.y));
+	const recovered = pairs.filter((p) => p.crossed && keep.has(p.y)).length;
+	return {
+		pairs: pairs.map((p) => ({ ...p, crossed: !keep.has(p.y) })),
+		counts: { crossed, recovered },
+	};
 }
 
 function uncovered(
@@ -104,11 +133,15 @@ function uncovered(
 	const matched = units.length - gaps.reduce((n, g) => n + g.units, 0);
 	return { units: units.length, matched, gaps };
 }
-export function coverage(a: Reading, b: Reading) {
-	const pairs = anchors(a, b);
+export function coverage(
+	a: Reading,
+	b: Reading,
+	alignment: Alignment = "strict",
+) {
+	const { pairs, counts } = ordered(a, b, alignment);
 	return {
 		page: uncovered(a, pairs, "x"),
 		reading: uncovered(b, pairs, "y"),
-		crossed: pairs.filter((p) => p.crossed).length,
+		...counts,
 	};
 }
