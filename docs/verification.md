@@ -226,6 +226,14 @@ A regression test puts two passages on one page.
 A passage with more shared terms falls below the threshold.
 The search returns the qualifying passage.
 
+Compare [independent readings](analysis.md#compare-independent-readings) with the same scan in both library formats.
+Introduce known replacements, insertions, and omissions near repeated lines and unique passages.
+Use a separate count of unique four-character matches and exclude every pair that disagrees on order.
+Check the supplied text at each supporting offset and the selected page at each reported gap.
+Compare both normalization settings on a page with radical characters and superscripts.
+Verify that a tie returns no proposal and that duplicate labels fail before a catalog request.
+Confirm the digest and result order in the command and the protocol.
+
 Compare the [warning counts](analysis.md#trace-a-warning-to-the-page) with `quality_hits` for every kind.
 Use both library formats and the same selection in the command and MCP.
 Check the offsets of both brackets and include a mismatch after a line break.

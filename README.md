@@ -43,6 +43,7 @@ Use [the analysis tools](docs/analysis.md) to inspect cited passages, compare vo
 [Compare both readings](docs/analysis.md#trace-a-reviewed-change) and trace repeated corrections.
 [Inspect long runs](docs/analysis.md#inspect-long-runs) of digits and punctuation and check the scan.
 [Follow a quotation](docs/analysis.md#follow-a-quotation-across-pages) across pages and compare reviewed marks.
+[Compare independent readings](docs/analysis.md#compare-independent-readings) with a scan and inspect each proposed change.
 [Trace recognition warnings](docs/analysis.md#trace-a-warning-to-the-page) and compare punctuation with the surrounding text.
 [Run analyses together](docs/analysis.md#run-analyses-together) to share a reading between searches and checks.
 Run `mise x -- just analyze --list` to inspect the commands.
