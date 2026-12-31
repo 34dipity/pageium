@@ -97,6 +97,9 @@ They check free scrolling inside tall pages, while magnified, and with reduced m
 Returning to the fitted scale preserves the reading point until the next vertical scroll.
 The scroll tests reverse direction across pages at double size and release a delayed landscape preview for a preceding page.
 They check the visible position during the scroll and after the page dimensions settle.
+The browser [processes scroll events before animation frame callbacks](https://html.spec.whatwg.org/multipage/webappapis.html#update-the-rendering), but a timer can expire between frames.
+A unit test changes the scroll position before the event arrives.
+It checks that pending dimensions survive a reversal and apply once the measured and observed positions agree.
 [Proximity snapping](https://www.w3.org/TR/css-scroll-snap-1/#scroll-snap-strictness), [Tall snap areas](https://www.w3.org/TR/css-scroll-snap-1/#snap-overflow), [Scroll positions](https://drafts.csswg.org/cssom-view/#scrolling)
 
 The reader fits a full page to the available width and height while preserving its aspect ratio.

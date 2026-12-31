@@ -10,6 +10,7 @@ import {
 import type { BookNavigation } from "./book-navigation";
 import { element, icon, message } from "./dom";
 import { backToShelf, type ShelfLocation, type Visit } from "./location";
+import { applyPageSizes } from "./page-size.mts";
 import {
 	clearCanvas,
 	coversView,
@@ -644,7 +645,12 @@ export class Reader {
 
 	#layout(): void {
 		if (!this.#document || this.#zoom.moving) return;
-		if (!this.#scrollTimer) this.#applyPageSizes();
+		if (this.#pageSizes.size)
+			applyPageSizes(this.#pageSizes, this.#keepReadingPoint, {
+				timer: this.#scrollTimer,
+				observed: this.#scrollTop,
+				top: this.#scroll.scrollTop,
+			});
 		const width = this.#scroll.clientWidth;
 		const height = this.#scroll.clientHeight;
 		if (width === 0 || height === 0) return;
@@ -767,7 +773,7 @@ export class Reader {
 			slot.page = page;
 			const shape = page.getViewport({ scale: 1 });
 			this.#sizePage(slot, String(shape.width / shape.height));
-			this.#applyPageSizes();
+			applyPageSizes(this.#pageSizes, this.#keepReadingPoint);
 		}
 		if (!this.#wanted.includes(slot)) {
 			this.#scroll.scrollTop = slot.surface.offsetTop;
@@ -993,19 +999,10 @@ export class Reader {
 			return;
 		}
 		this.#pageSizes.set(slot, ratio);
-		if (!this.#scrollTimer && !this.#zoom.moving) this.#applyPageSizes();
+		this.#requestLayout();
 	}
 
-	#applyPageSizes(): void {
-		if (!this.#pageSizes.size) return;
-		this.#keepReadingPoint(() => {
-			for (const [slot, ratio] of this.#pageSizes)
-				slot.surface.style.setProperty("--page-ratio", ratio);
-			this.#pageSizes.clear();
-		});
-	}
-
-	#keepReadingPoint(resize: () => void): void {
+	#keepReadingPoint = (resize: () => void): void => {
 		const atEnd = this.#atEnd();
 		const y =
 			this.#scroll.getBoundingClientRect().top +
@@ -1026,7 +1023,7 @@ export class Reader {
 		if (Math.abs(delta) >= 0.5)
 			this.#scroll.scrollTop = Math.round(this.#scroll.scrollTop + delta);
 		this.#scrollTop = this.#scroll.scrollTop;
-	}
+	};
 
 	#canPaint(slot: PageSlot): boolean {
 		return (
