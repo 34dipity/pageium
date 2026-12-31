@@ -53,3 +53,33 @@ test("filters long numeric fields from compact dates without a written era", asy
 	);
 	assert.deepEqual(dates, ["2000.1.20", "一九三三・五・二六", "昭3・11・335"]);
 });
+
+test("keeps both printed years together in either order", async () => {
+	const { printedDates } = await import("../src/analysis/printed-dates.mts");
+	const text =
+		"明治三十一(一八九八)年6月 十年 一九三三（昭和八）年四月一日 令和元 (2019) 年 2030年 明33(1900)年";
+	assert.deepEqual(
+		Array.from(printedDates(text), (d) => [
+			text.slice(d.start, d.end),
+			d.era,
+			d.year,
+			d.unmarkedYear,
+			d.month,
+			d.day,
+		]),
+		[
+			["明治三十一(一八九八)年6月", "明治", 31, 1898, 6, null],
+			["一九三三（昭和八）年四月一日", "昭和", 8, 1933, 4, 1],
+			["令和元 (2019) 年", "令和", 1, 2019, null, null],
+			["2030年", null, 2030, 2030, null, null],
+		],
+	);
+	for (const v of [
+		"昭和元(一)年",
+		"明治二（1912)年",
+		"2015（2030）年",
+		"平成六(大正元)年",
+		"昭和四(1990)・2・3",
+	])
+		assert.deepEqual([...printedDates(v)], [], v);
+});
