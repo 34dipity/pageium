@@ -1,7 +1,16 @@
-import { amount, type Comma, cellLimit, decimal } from "./table-amounts.mts";
+import {
+	amount,
+	type Comma,
+	cellLimit,
+	decimal,
+	type Notation,
+} from "./table-amounts.mts";
 
 const delimiters = { ideographic: "　", tab: "\t", space: " ", pipe: "|" };
-export type Layout = { separator: keyof typeof delimiters; comma: Comma };
+export type Layout = Notation & {
+	separator: keyof typeof delimiters;
+	comma: Comma;
+};
 type Line = { line: number; start: number; end: number };
 
 export function* lines(text: string) {
@@ -18,11 +27,11 @@ function cell(
 	column: number,
 	start: number,
 	end: number,
-	comma: Comma,
+	layout: Layout,
 ) {
 	const text = end - start > cellLimit ? null : source.slice(start, end);
 	const form = text?.trim();
-	const units = form ? amount(form, comma) : null;
+	const units = form ? amount(form, layout.comma, layout) : null;
 	const kind =
 		text === null
 			? "long"
@@ -54,7 +63,7 @@ export function fields(
 	text: string,
 	row: Line,
 	columns: number[],
-	{ separator, comma }: Layout,
+	layout: Layout,
 ) {
 	const wanted = new Set(columns);
 	const found = new Map<number, Cell>();
@@ -62,12 +71,12 @@ export function fields(
 	let start = 0,
 		count = 0;
 	for (;;) {
-		const at = line.indexOf(delimiters[separator], start);
+		const at = line.indexOf(delimiters[layout.separator], start);
 		const end = at < 0 ? line.length : at;
 		if (wanted.has(++count))
 			found.set(
 				count,
-				cell(text, count, start + row.start, end + row.start, comma),
+				cell(text, count, start + row.start, end + row.start, layout),
 			);
 		if (at < 0) break;
 		start = at + 1;

@@ -1,7 +1,7 @@
 import { collect } from "./corpus.mts";
 import { choice, type Field, integer, optional } from "./fields.mts";
 import { sumTable } from "./sum-table.mts";
-import { cellBudget, layout } from "./table-rows.mts";
+import { cellBudget, layout, tableFormat } from "./table-rows.mts";
 import { selectRows } from "./table-selection.mts";
 import { InputError, tool } from "./tool.mts";
 
@@ -38,14 +38,13 @@ export const tableTotals = tool(
 	async (a, source, signal) => {
 		const data = await collect(source, [a.book], signal);
 		const { pages, rows } = selectRows(data.pages, a);
-		const { axis, total, blanks, separator, comma } = a;
+		const { axis, total, blanks } = a;
 		return {
 			pages,
 			axis,
 			total,
 			blanks,
-			separator,
-			comma,
+			...tableFormat(a),
 			series: sumTable(rows, axis, blanks, total),
 		};
 	},
