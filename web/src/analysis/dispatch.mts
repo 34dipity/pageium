@@ -40,6 +40,7 @@ import {
 	similarPages,
 } from "./search.mts";
 import { timelineEntries } from "./timeline-entries.mts";
+import { timelineOverlap } from "./timeline-overlap.mts";
 import type { Source } from "./tool.mts";
 
 const analyses = [
@@ -72,6 +73,7 @@ const analyses = [
 	readingExamples,
 	dates,
 	timelineEntries,
+	timelineOverlap,
 	morphology,
 	lemmaSearch,
 	wordForms,
