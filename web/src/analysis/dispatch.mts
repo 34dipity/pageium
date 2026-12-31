@@ -13,6 +13,7 @@ import { guarded, problem } from "./problems.mts";
 import {
 	changes,
 	digitsInKana,
+	eachIssue,
 	issues,
 	patterns,
 	repeated,
@@ -40,6 +41,7 @@ const tools = [
 	contrast,
 	repeated,
 	issues,
+	eachIssue,
 	changes,
 	spans,
 	patterns,

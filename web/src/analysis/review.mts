@@ -1,6 +1,7 @@
 import { digitContexts } from "./digit-contexts.mts";
 import { choice, type Field, integer, optional } from "./fields.mts";
 import { quality } from "./quality.mts";
+import { qualityHits } from "./quality-hits.mts";
 import { repetitions } from "./repetitions.mts";
 import { revisionPatterns } from "./revision-patterns.mts";
 import { revisionSpans } from "./revision-spans.mts";
@@ -22,6 +23,12 @@ export const issues = onPages(
 	"Inspect possible text recognition issues. Counts cover all kinds. The optional kind filters example pages. Verify against scans.",
 	{ kind: optional(kind) },
 	(pages, a) => quality(pages, a.kind, a.skip, a.take),
+);
+export const eachIssue = onPages(
+	"quality_hits",
+	"Trace every occurrence of one quality warning on current pages. Mismatches cite both bracket positions. Verify the original scan.",
+	{ kind },
+	(pages, a) => qualityHits(pages, a.kind, a.skip, a.take),
 );
 export const changes = onPages(
 	"revisions",

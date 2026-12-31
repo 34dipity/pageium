@@ -510,3 +510,62 @@ test("offers three read-only name searches with scope and original citations", a
 		visible = true;
 	}
 });
+
+test("retrieves all quality hits by kind in the visible page range", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const id = "c".repeat(64);
+	const pages = [
+		"海。 。 。",
+		"朝、、昼。\n。夕。 。",
+		"a\0b\u0003c\u202e",
+		"  ",
+		"㍍ １２〇４",
+		"ア口マ 〓 〔本）",
+	];
+	let reads = 0;
+	const source = {
+		base: "https://host/",
+		books: async () => [{ id, title: "t", folder: "" }],
+		text: async () => {
+			reads++;
+			return { pages, citations: [1, 2, 3, 4, 5, 6] };
+		},
+	};
+	const run = (name: string, a: object) =>
+		execute(
+			name,
+			{ books: [id], from: 2, ...a },
+			source,
+			new AbortController().signal,
+		);
+	const read = async (name: string, a = {}) => {
+		const r = await run(name, a);
+		assert(r.ok);
+		return JSON.parse(r.text);
+	};
+	for (const args of [
+		{},
+		{ kind: "typo" },
+		{ kind: "number", books: ["b".repeat(64)] },
+	])
+		assert(!(await run("quality_hits", args)).ok);
+	assert.equal(reads, 0);
+	const summary = await read("quality");
+	assert.equal(Object.keys(summary.counts).length, 8);
+	for (const [kind, count] of Object.entries(summary.counts)) {
+		const r = await read("quality_hits", { kind });
+		assert.equal(r.total, count);
+		assert.equal(r.pages, 1);
+		assert.equal(r.coverage.selected, 5);
+		for (const item of r.items) {
+			const text = pages[item.page - 1];
+			assert(text);
+			if (kind !== "empty")
+				assert.equal(text.slice(item.start, item.end), item.match);
+		}
+	}
+	const d = await read("quality_hits", { kind: "doubled", take: 1, skip: 1 });
+	assert.equal(d.items[0].match, "。\n。");
+	assert.equal(d.items[0].record, "https://host/pages/2");
+	assert.equal(d.next, 2);
+});
