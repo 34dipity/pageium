@@ -46,3 +46,36 @@ test("pairs unique anchors in order without crossing a reordered passage", async
 	assert.deepEqual(align("あいうえお", "あいうえいうえお").gaps, []);
 	assert.deepEqual(align("", ""), { matched: 0, crossed: 0, gaps: [] });
 });
+
+test("counts uncovered graphemes on each side of an ordered comparison", async () => {
+	const { reading, coverage } = await import(
+		"../src/analysis/reading-anchors.mts"
+	);
+	assert.equal(typeof coverage, "function");
+	const compare = (a: string, b: string) => coverage(reading(a), reading(b));
+	const found = compare(
+		"🍃 甲乙丙丁か\u3099 \n 末本文終端字尾",
+		"甲乙丙丁本文終端",
+	);
+	assert.equal(found.crossed, 0);
+	assert.deepEqual(found.page, {
+		units: 13,
+		matched: 8,
+		gaps: [
+			{ position: "start", start: 0, end: 2, units: 1 },
+			{ position: "middle", start: 7, end: 13, units: 2 },
+			{ position: "end", start: 17, end: 19, units: 2 },
+		],
+	});
+	assert.deepEqual(found.reading, { units: 8, matched: 8, gaps: [] });
+	const overlap = compare("abcde", "abcdbcde");
+	assert.equal(overlap.page.matched, 5);
+	assert.equal(overlap.reading.matched, 8);
+	const swapped = compare("abcdXefgh", "efghYabcd");
+	assert.equal(swapped.crossed, 2);
+	assert.deepEqual(swapped.page.gaps, [
+		{ position: "whole", start: 0, end: 9, units: 9 },
+	]);
+	assert.equal(compare("aaaaa", "aaaaa").page.matched, 0);
+	assert.deepEqual(compare("  ", "a").page, { units: 0, matched: 0, gaps: [] });
+});

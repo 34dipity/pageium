@@ -935,3 +935,91 @@ test("compares cited readings in a batch and rejects invalid comparisons before 
 	value += "x";
 	assert.match((await run(a)).text, /64 KiB/u);
 });
+
+test("checks one OCR coverage request in a batch and honors the selected source", async () => {
+	const { definitions, execute } = await import("../src/analysis/dispatch.mts");
+	const name = "ocr_gaps",
+		book = "f".repeat(64),
+		signal = AbortSignal.timeout(5000);
+	assert(
+		definitions
+			.find((t) => t.name === name)
+			?.inputSchema.required.includes("reading"),
+	);
+	let catalogs = 0,
+		loads = 0;
+	let text = "📖 ⾃己紹介末尾";
+	const source = {
+		base: "https://host/",
+		books: async () => {
+			catalogs++;
+			return [{ id: book, title: "", folder: "" }];
+		},
+		text: async () => {
+			loads++;
+			return { pages: [text], originals: { "1": "単 語" } };
+		},
+	};
+	const args = {
+		book,
+		page: 1,
+		reading: { engine: "camera", text: "自己紹介文" },
+		normalization: "NFKC",
+	};
+	const run = (extra: object = {}) =>
+		execute(name, { ...args, ...extra }, source, signal);
+	for (const bad of [
+		{ page: 0 },
+		{ side: "text" },
+		{ min: 0 },
+		{ reading: { engine: "c", text: "" } },
+		{ source: "pdf" },
+		{ normalization: "NFD" },
+		{ path: "file" },
+	])
+		assert(!(await run(bad)).ok);
+	assert(!(await execute(name, args, source, AbortSignal.abort())).ok);
+	assert.equal(catalogs, 0);
+	assert(!(await run({ book: "e".repeat(64) })).ok);
+	assert.equal(loads, 0);
+	const batch = await execute(
+		"analyze_batch",
+		{
+			calls: [
+				{ tool: name, arguments: args },
+				{ tool: name, arguments: { ...args, skip: 2 } },
+			],
+		},
+		source,
+		signal,
+	);
+	assert(batch.ok);
+	assert.equal(loads, 1);
+	const [all, tail] = JSON.parse(batch.text).results;
+	assert.deepEqual(tail.result.items, [all.result.items[2]]);
+	assert.deepEqual(
+		tail.result.items.map(
+			(r: { side: string; match: string; before: string }) => [
+				r.side,
+				r.match,
+				r.before,
+			],
+		),
+		[["reading", "文", "自己紹介"]],
+	);
+	assert.equal(tail.result.next, null);
+	assert.equal(
+		JSON.parse((await run({ side: "reading", min: 2 })).text).total,
+		0,
+	);
+	const raw = JSON.parse(
+		(await run({ side: "page", source: "original" })).text,
+	);
+	assert.equal(raw.items[0].match, "単 語");
+	assert.equal(raw.items[0].position, "whole");
+	assert.notEqual(raw.digest, all.result.digest);
+	text = "a".repeat(65536);
+	assert.equal(JSON.parse((await run()).text).items[0].match, null);
+	text += "b";
+	assert.match((await run()).text, /64 KiB/u);
+});

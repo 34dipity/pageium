@@ -26,6 +26,24 @@ function recognition(value: unknown): value is Recognition {
 	);
 }
 
+export const singleReading: Field<Recognition> = {
+	schema: {
+		type: "object",
+		required: ["engine", "text"],
+		additionalProperties: false,
+		properties: {
+			engine: { type: "string", pattern: engine.source },
+			text: {
+				type: "string",
+				minLength: 1,
+				maxLength,
+				pattern: visible.source,
+			},
+		},
+	},
+	accepts: recognition,
+};
+
 export const readings: Field<Recognition[]> = {
 	schema: {
 		type: "array",
@@ -34,20 +52,7 @@ export const readings: Field<Recognition[]> = {
 		uniqueItems: true,
 		description:
 			"Use a distinct label for each independent engine on the same page.",
-		items: {
-			type: "object",
-			required: ["engine", "text"],
-			additionalProperties: false,
-			properties: {
-				engine: { type: "string", pattern: engine.source },
-				text: {
-					type: "string",
-					minLength: 1,
-					maxLength,
-					pattern: visible.source,
-				},
-			},
-		},
+		items: singleReading.schema,
 	},
 	accepts: (v): v is Recognition[] => {
 		if (!Array.isArray(v) || v.length < 2 || v.length > 4) return false;

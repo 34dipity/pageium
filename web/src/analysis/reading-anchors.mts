@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { clusters } from "./pages.mts";
 
 const width = 4;
@@ -66,4 +67,48 @@ export function alignedGaps(a: Reading, b: Reading) {
 		previous = p;
 	}
 	return { matched, crossed, gaps };
+}
+
+function uncovered(
+	{ units }: Reading,
+	pairs: ReturnType<typeof anchors>,
+	axis: "x" | "y",
+) {
+	const gaps = [];
+	let from = 0;
+	function gap(to: number) {
+		if (to <= from) return;
+		const first = units[from],
+			last = units[to - 1];
+		assert(first && last);
+		const position =
+			from === 0
+				? to === units.length
+					? "whole"
+					: "start"
+				: to === units.length
+					? "end"
+					: "middle";
+		return { start: first.start, end: last.end, units: to - from, position };
+	}
+	for (const p of pairs) {
+		if (p.crossed) continue;
+		const at = p[axis],
+			missing = gap(at);
+		if (missing) gaps.push(missing);
+
+		from = at + width;
+	}
+	const tail = gap(units.length);
+	if (tail) gaps.push(tail);
+	const matched = units.length - gaps.reduce((n, g) => n + g.units, 0);
+	return { units: units.length, matched, gaps };
+}
+export function coverage(a: Reading, b: Reading) {
+	const pairs = anchors(a, b);
+	return {
+		page: uncovered(a, pairs, "x"),
+		reading: uncovered(b, pairs, "y"),
+		crossed: pairs.filter((p) => p.crossed).length,
+	};
 }

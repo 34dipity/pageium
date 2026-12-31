@@ -234,6 +234,12 @@ Compare both normalization settings on a page with radical characters and supers
 Verify that a tie returns no proposal and that duplicate labels fail before a catalog request.
 Confirm the digest and result order in the command and the protocol.
 
+Check [coverage](analysis.md#check-comparison-coverage) on both sides of each comparison.
+Mark all units in the shared sequences that agree on order.
+Count each unit once and compare every remaining span with the results.
+Include page edges, mismatched lengths, and passages that occur more than once.
+Repeat with one side selected and check that the complete counts stay the same.
+
 Compare the [warning counts](analysis.md#trace-a-warning-to-the-page) with `quality_hits` for every kind.
 Use both library formats and the same selection in the command and MCP.
 Check the offsets of both brackets and include a mismatch after a line break.
