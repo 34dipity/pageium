@@ -1,0 +1,43 @@
+import { choice, integer, optional, query } from "./fields.mts";
+import { kinds, roles } from "./name-parts.mts";
+import { atStage } from "./problems.mts";
+import { onPages } from "./scope.mts";
+
+const fields = {
+	kind: optional(choice(kinds)),
+	role: optional(choice(roles)),
+	mode: choice(["single", "joined"], "single"),
+};
+const ranked = {
+	...fields,
+	min: integer(1, 32000000, 1),
+	query: optional(query),
+};
+const search = () => atStage("dictionary", () => import("./name-search.mts"));
+export const nameCandidates = onPages(
+	"name_candidates",
+	"Rank Japanese name candidates by spelling, kind and role. Join adjacent names or place suffixes with joined mode. Tags are estimates.",
+	ranked,
+	async (pages, a) => (await search()).candidates(pages, a),
+);
+export const nameMentions = onPages(
+	"name_mentions",
+	"Trace an exact name candidate to its printed spellings and offsets. Reuse the candidate mode. Try concordance for unclassified words.",
+	{ ...fields, query },
+	async (pages, a) => (await search()).mentions(pages, a),
+);
+export const namePairs = onPages(
+	"name_pairs",
+	"Count sentences with the anchor and another name. Filter companions with query, kind or role. Co-occurrence does not establish a relationship.",
+	{
+		...ranked,
+		anchor: query,
+		anchorKind: fields.kind,
+		anchorRole: fields.role,
+	},
+	async (pages, a) =>
+		(await atStage("dictionary", () => import("./name-pairs.mts"))).paired(
+			pages,
+			a,
+		),
+);

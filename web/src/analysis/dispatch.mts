@@ -8,6 +8,7 @@ import {
 	wordForms,
 } from "./language.mts";
 import { contrast, frequency, pairs } from "./metrics.mts";
+import { nameCandidates, nameMentions, namePairs } from "./name-tools.mts";
 import { guarded, problem } from "./problems.mts";
 import {
 	changes,
@@ -49,6 +50,9 @@ const tools = [
 	wordForms,
 	nearbyTerms,
 	findPassages,
+	nameCandidates,
+	nameMentions,
+	namePairs,
 ];
 export const definitions = tools.map((t) => t.info);
 export interface ResponseText {
