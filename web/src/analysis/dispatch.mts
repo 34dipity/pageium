@@ -15,6 +15,7 @@ import { contrast, frequency, pairs } from "./metrics.mts";
 import { nameCandidates, nameMentions, namePairs } from "./name-tools.mts";
 import { ocrGaps } from "./ocr-gaps.mts";
 import { encodeResult, guarded, problem } from "./problems.mts";
+import { readingAlternatives } from "./reading-alternatives.mts";
 import {
 	changedQuotations,
 	changes,
@@ -65,6 +66,7 @@ const analyses = [
 	compareMarks,
 	locateMarks,
 	contexts,
+	readingAlternatives,
 	dates,
 	morphology,
 	lemmaSearch,

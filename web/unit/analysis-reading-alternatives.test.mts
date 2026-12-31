@@ -156,3 +156,46 @@ test("counts distinct contexts on the page before filtering by frequency", async
 	assert.equal(row?.observed.count, 3);
 	assert.equal(row?.observed.first.page, 1);
 });
+
+test("traces a literal reading to alternatives in recurring Japanese phrases", async () => {
+	const { execute, definitions } = await import("../src/analysis/dispatch.mts");
+	const name = "reading_alternatives",
+		book = "e".repeat(64),
+		other = "f".repeat(64);
+	const data = {
+		[book]: {
+			pages: [
+				"🎐窓辺10集う。窓辺10集う",
+				"窓辺に集う。窓辺で集う。窓辺で集う。窓辺で集う。窓辺集う",
+				"窓辺に集う",
+			],
+			citations: [31, 32, 33],
+		},
+		[other]: { pages: ["窓辺に集う。窓辺集う", "窓辺10集う"] },
+	};
+	const source = {
+		base: "x/",
+		books: async () =>
+			Object.keys(data).map((id) => ({ id, title: "test", folder: "" })),
+		text: async (id: string) => {
+			const pageText = data[id];
+			assert(Object.hasOwn(data, id) && pageText);
+			return pageText;
+		},
+	};
+	const run = async (args: object) => {
+		const result = await execute(
+			name,
+			{ reading: "10", ...args },
+			source,
+			new AbortController().signal,
+		);
+		assert(result.ok, result.text);
+		return JSON.parse(result.text);
+	};
+	const first = await run({ take: 1 });
+	assert(
+		definitions.some((t) => t.name === name && t.annotations.readOnlyHint),
+	);
+	assert.equal(first.total, 2);
+});
