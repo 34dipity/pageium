@@ -47,38 +47,66 @@ test("reads both library formats through the command and refreshes each tool cal
 			err = "";
 		child.stdout.on("data", (c) => {
 			out += c;
-			if (out.split("\n").length >= 3) child.stdin.end();
+			if (out.split("\n").length >= 4) child.stdin.end();
 		});
 		child.stderr.on("data", (c) => {
 			err += c;
 		});
-		const params = {
-			name: "concordance",
+		const find = {
+			tool: "concordance",
 			arguments: { query: "炭鉱", mode: "variants" },
+		};
+		const params = {
+			name: "analyze_batch",
+			arguments: {
+				calls: [
+					find,
+					{ tool: "read_page", arguments: { book: b, page: 1 } },
+					find,
+				],
+			},
 			_meta: {
 				"io.modelcontextprotocol/protocolVersion": "2026-07-28",
 				"io.modelcontextprotocol/clientCapabilities": {},
 			},
 		};
-		for (const id of [1, 2]) {
-			const msg = { jsonrpc: "2.0", method: "tools/call", id, params };
+		for (const id of [1, 2, 3]) {
+			const msg = {
+				jsonrpc: "2.0",
+				method: "tools/call",
+				id,
+				params:
+					id === 3
+						? { ...params, name: find.tool, arguments: find.arguments }
+						: params,
+			};
 			child.stdin.write(`${JSON.stringify(msg)}\n`);
 		}
 
 		const [exit] = await once(child, "close");
 		assert.equal(exit, 0);
 		assert.equal(err, "");
-		const [first, second] = out
+		const [group1, group2, single] = out
 			.trim()
 			.split("\n")
 			.map((line) => JSON.parse(JSON.parse(line).result.content[0].text));
-		assert.equal(first.total, 2);
-		assert.equal(first.hits[1].match, "炭\n鉱");
-		assert.equal(second.total, 1);
-		assert.equal(second.hits[0].record, `${base}pages/91`);
+		const first = group1.results,
+			second = group2.results;
+		assert.deepEqual(second[0].result, single);
+		for (const group of [first, second]) {
+			assert.deepEqual(group[0], group[2]);
+			assert.equal(group[1].result.record, `${base}pages/91`);
+			assert.equal(group[1].result.text, group[0].result.hits.at(-1).match);
+		}
+		assert.equal(first[0].result.total, 2);
+		assert.equal(first[0].result.hits[1].match, "炭\n鉱");
+		assert.equal(second[0].result.total, 1);
+		assert.equal(second[0].result.hits[0].record, `${base}pages/91`);
 		assert.deepEqual(requests, [
 			"GET /shelf/api/library",
 			`GET /shelf/api/books/${a}/text`,
+			`GET /shelf/api/books/${b}/text`,
+			"GET /shelf/api/library",
 			`GET /shelf/api/books/${b}/text`,
 			"GET /shelf/api/library",
 			`GET /shelf/api/books/${b}/text`,

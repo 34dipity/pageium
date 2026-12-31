@@ -1,5 +1,6 @@
 import { isRecord } from "../prepared-text.mts";
-import type { Field } from "./fields.mts";
+import { checkSelection } from "./corpus.mts";
+import { book, books, type Field } from "./fields.mts";
 import { encodeResult } from "./problems.mts";
 import { sharedReadings } from "./shared-readings.mts";
 import { InputError, type Source, tool } from "./tool.mts";
@@ -56,6 +57,13 @@ export function batch(analyses: readonly Analysis[]) {
 				if (!analysis) throw new InputError();
 				return { tool: call.tool, run: analysis.prepare(call.arguments) };
 			});
+			const selected = new Set<string>();
+			for (const { arguments: a } of args.calls) {
+				if (book.accepts(a.book)) selected.add(a.book);
+				for (const ids of [a.books, a.reference])
+					if (books.accepts(ids)) for (const id of ids) selected.add(id);
+			}
+			checkSelection(selected.size, 0, 0);
 			const library = sharedReadings(source),
 				results = [];
 			for (const { tool, run } of queries) {
