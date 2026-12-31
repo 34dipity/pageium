@@ -12,8 +12,8 @@ export interface Table {
 	prefix?: string;
 }
 
-const position = integer(1, 32000001);
-const rangeFields = {
+export const position = integer(1, 32000001);
+export const rangeFields = {
 	page: layout.page.schema,
 	first: position.schema,
 	last: position.schema,
@@ -30,8 +30,8 @@ function validRange(r: unknown): r is Range {
 	);
 }
 
-const rangeLimit = 16;
-function withinBudget(list: unknown): list is Range[] {
+export const rangeLimit = 16;
+export function withinBudget(list: unknown): list is Range[] {
 	if (!Array.isArray(list) || list.length === 0 || list.length > rangeLimit)
 		return false;
 	let page = 0,
