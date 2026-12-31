@@ -449,6 +449,43 @@ The rule checks mismatched pairs within a page.
 An isolated mark can belong to a quotation on another page.
 Check the scan before deciding which character to change.
 
+## Inspect long runs
+
+Use `text_runs` to [locate long stretches of characters](adr/trace-long-runs-in-each-reading.md).
+A row of dots can connect a section title to its page number.
+A row of digits can also come from a blank area of the scan.
+Check the image before changing the reading.
+
+```sh
+printf '%s\n' '{"min":30,"take":4}' | mise x -- just analyze "$LIBRARY" text_runs
+printf '%s\n' '{"source":"original","characters":"01.。・","min":30}' |
+    mise x -- just analyze "$LIBRARY" text_runs
+printf '%s\n' '{"kind":"repeated","min":8}' |
+    mise x -- just analyze "$LIBRARY" text_runs
+```
+
+Each run extends as far as possible within one line on one page.
+The length counts grapheme clusters.
+The `min` range is 2 to 32,000,000 with a default of 12.
+The default `kind` is `mixed`.
+It includes decimal digits, punctuation, math symbols, and `○●〇━─ー`.
+A base character can have combining marks.
+Use `repeated` to find consecutive copies of one character, including letters.
+
+Supply `characters` to replace the default set with exact characters or to restrict repetitions.
+Use up to 120 code points without spaces or controls.
+The comparison preserves width, case, and combining sequences.
+Select `original` to use imported text on reviewed pages.
+Each citation names the reading for `read_page`.
+
+The `total` counts runs, and `characters` gives their combined length.
+The `books` and `pages` fields count books and pages with a match.
+The `items` follow reading order.
+The `longest` field gives the first longest run across all results or `null` for no matches.
+A run over 512 UTF-16 units has a null `match`.
+The `first` and `last` fields show complete characters within 24 UTF-16 units of each end.
+An edge can be empty when a single character exceeds the limit.
+
 ## Follow a quotation across pages
 
 Use `quotation_spans` to [follow nested quotations](adr/match-quotations-across-consecutive-pages.md).
