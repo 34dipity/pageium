@@ -5,6 +5,8 @@ import { letter, mark } from "./mark-fields.mts";
 import { markHits } from "./mark-hits.mts";
 import { quality } from "./quality.mts";
 import { qualityHits } from "./quality-hits.mts";
+import { quotationSpans } from "./quotation-spans.mts";
+import { quoteChanges } from "./quote-changes.mts";
 import { repetitions } from "./repetitions.mts";
 import { revisionPatterns } from "./revision-patterns.mts";
 import { revisionSpans } from "./revision-spans.mts";
@@ -103,4 +105,24 @@ export const locateMarks = onPages(
 	"Find a literal mark between Japanese letters. Use left and right from mark_contexts. Offsets cover the mark and from and to include both neighbors.",
 	neighbors,
 	(pages, a) => markHits(pages, a),
+);
+
+export const traceQuotations = onPages(
+	"quotation_spans",
+	"Trace Japanese quotation marks across consecutive pages. Select original to use imported text on reviewed pages. Set minPages to count both endpoint pages in a long span. Treat unpaired marks as observations.",
+	{
+		source: choice(["current", "original"], "current"),
+		minPages: integer(1, 100000, 1),
+		kind: choice(
+			["all", "paired", "crossing", "open", "close", "mismatch"],
+			"all",
+		),
+	},
+	(pages, a) => quotationSpans(pages, a),
+);
+export const changedQuotations = onPages(
+	"quote_changes",
+	"Compare edits involving Japanese quotation marks. Adjacent moves include the exchanged text. Coarse ranges require inspection.",
+	{},
+	(pages, a) => quoteChanges(pages, a.skip, a.take),
 );

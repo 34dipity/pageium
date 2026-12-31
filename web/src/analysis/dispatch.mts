@@ -12,6 +12,7 @@ import { contrast, frequency, pairs } from "./metrics.mts";
 import { nameCandidates, nameMentions, namePairs } from "./name-tools.mts";
 import { encodeResult, guarded, problem } from "./problems.mts";
 import {
+	changedQuotations,
 	changes,
 	compareMarks,
 	digitsInKana,
@@ -21,6 +22,7 @@ import {
 	patterns,
 	repeated,
 	spans,
+	traceQuotations,
 } from "./review.mts";
 import {
 	find,
@@ -45,6 +47,8 @@ const analyses = [
 	repeated,
 	issues,
 	eachIssue,
+	traceQuotations,
+	changedQuotations,
 	changes,
 	spans,
 	patterns,

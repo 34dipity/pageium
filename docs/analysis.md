@@ -410,6 +410,48 @@ The rule checks mismatched pairs within a page.
 An isolated mark can belong to a quotation on another page.
 Check the scan before deciding which character to change.
 
+## Follow a quotation across pages
+
+Use `quotation_spans` to [follow nested quotations](adr/match-quotations-across-consecutive-pages.md).
+It compares each closing mark with the most recent opening mark and consumes both marks.
+It distinguishes `「」`, `『』`, and `｢｣` in the source text.
+
+```sh
+printf '%s\n' '{"kind":"crossing","minPages":3,"take":5}' |
+    mise x -- just analyze "$LIBRARY" quotation_spans
+printf '%s\n' '{"source":"original","kind":"open","take":3}' |
+    mise x -- just analyze "$LIBRARY" quotation_spans
+printf '%s\n' '{"take":3}' | mise x -- just analyze "$LIBRARY" quote_changes
+```
+
+Each mark appears once in the unfiltered results.
+Pairs appear in the order of their closing marks.
+The `counts` object covers the entire selection.
+It counts matching pairs in `paired`, different shapes in `mismatch`, and unpaired marks in `open` and `close`.
+The `crossing` count includes the subset of matching pairs that span pages.
+Use a count key as `kind` to filter the results.
+The default is `all`.
+Set `minPages` to filter by span length, including both pages with a mark.
+An unpaired mark spans one page.
+The filtered `total` controls pagination.
+
+A book or selection edge, a gap in page numbers, or a blank page ends the search for a partner.
+The `boundary` values are `edge`, `gap`, and `blank`.
+A page of whitespace and formatting characters counts as blank.
+Unpaired opening marks appear from the innermost level out.
+Up to 8,192 openings can await partners.
+
+The default source is `current`.
+Set `source` to `original` to use imported text on reviewed pages.
+Each endpoint identifies its source for `read_page`.
+Extend the selection before treating an unpaired mark as a mistake.
+
+Use `quote_changes` to compare reviewed passages with edits to quotation marks.
+The tool groups a move across adjacent text into one range.
+Edits to words can change the offsets of untouched marks.
+A `coarse` range can include unchanged marks.
+Verify both readings and the scan before proposing a correction.
+
 ## Compare punctuation between letters
 
 Use `mark_contexts` to compare a literal mark between Japanese letters with the same letters side by side.
