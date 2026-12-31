@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+test("finds printed dates without guessing an era or splitting a number", async () => {
+	const api = await import("../src/analysis/printed-dates.mts").catch(
+		() => null,
+	);
+	assert(api);
+	const text =
+		"𠮷 令和元年５月１日・明治三十三年 昭和　十四年 五月 二日\n平成十年四月 ２０２４年 二〇〇八年二月 千九百三十五年十二月四日 〔大元・８・18〕 昭・11・2・35 2024-3-2　２０２４／０１／０２";
+	assert.deepEqual(
+		[...api.printedDates(text)].map((d) =>
+			[text.slice(d.start, d.end), d.era, d.year, d.month, d.day].join("|"),
+		),
+		[
+			"令和元年５月１日|令和|1|5|1",
+			"明治三十三年|明治|33||",
+			"昭和　十四年 五月 二日|昭和|14|5|2",
+			"平成十年四月|平成|10|4|",
+			"２０２４年||2024||",
+			"二〇〇八年二月||2008|2|",
+			"千九百三十五年十二月四日||1935|12|4",
+			"大元・８・18|大正|1|8|18",
+			"昭・11・2・35|昭和|11|2|35",
+			"2024-3-2||2024|3|2",
+			"２０２４／０１／０２||2024|1|2",
+		],
+	);
+	for (const s of [
+		"元年",
+		"十二年間",
+		"昭五年",
+		"十百年",
+		"百万二千年",
+		"１００００年",
+		"平2.3・4",
+		"13/1/2",
+		"2024/3/45678",
+		"令和1年\uFE00",
+		"2020.1.2.3",
+		"昭和\n11年",
+		"昭5・2",
+	])
+		assert.deepEqual([...api.printedDates(s)], [], s);
+});
