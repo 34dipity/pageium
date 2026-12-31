@@ -15,38 +15,55 @@ export interface Selection {
 	right?: string;
 }
 const kana = /^[\p{sc=Hiragana}\p{sc=Katakana}ーｰ]/u;
+function* neighbors(text: string, mark: string) {
+	const parts = clusters.segment(text);
+	if (!mark) {
+		let previous: Intl.SegmentData | undefined;
+		for (const current of parts) {
+			if (previous) yield [previous, current] as const;
+			previous = current;
+		}
+		return;
+	}
+	for (
+		let start = text.indexOf(mark);
+		start >= 0;
+		start = text.indexOf(mark, start + 1)
+	) {
+		const end = start + mark.length;
+		const before = parts.containing(start - 1),
+			after = parts.containing(end);
+		if (
+			before &&
+			before.index + before.segment.length === start &&
+			after?.index === end
+		)
+			yield [before, after] as const;
+	}
+}
 export function* borders(text: string, filter: Selection): Generator<Border> {
 	const { mark, script } = filter;
 	if (mark && !text.includes(mark)) return;
 	const a = filter.left?.normalize("NFC"),
 		b = filter.right?.normalize("NFC");
-	let start = -1,
-		from = 0,
-		previous = "";
-	for (const { segment, index } of clusters.segment(text)) {
-		if (!japaneseLetter(segment) || (script === "kana" && !kana.test(segment)))
-			continue;
-		if (
-			start >= 0 &&
-			index - start === mark.length &&
-			text.startsWith(mark, start)
-		) {
-			const left = previous.normalize("NFC"),
-				right = segment.normalize("NFC");
-			if ((!a || left === a) && (!b || right === b)) {
-				yield {
-					left,
-					right,
-					from,
-					start,
-					end: index,
-					to: index + segment.length,
-				};
-			}
+	const accept = (s: string) =>
+		japaneseLetter(s) && (script !== "kana" || kana.test(s));
+	for (const [before, after] of neighbors(text, mark)) {
+		if (!accept(before.segment) || !accept(after.segment)) continue;
+		const left = before.segment.normalize("NFC"),
+			right = after.segment.normalize("NFC");
+		if ((!a || a === left) && (!b || b === right)) {
+			const from = before.index,
+				end = after.index;
+			yield {
+				left,
+				right,
+				from,
+				start: end - mark.length,
+				end,
+				to: end + after.segment.length,
+			};
 		}
-		from = index;
-		start = index + segment.length;
-		previous = segment;
 	}
 }
 

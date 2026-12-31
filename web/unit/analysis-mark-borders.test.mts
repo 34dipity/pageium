@@ -60,3 +60,21 @@ test("restricts adjacent counts to complete pairs on the requested result page",
 		assert.deepEqual(got, all);
 	}
 });
+
+test("checks only the neighbors of a literal mark on a long page", async (t) => {
+	const { borders } = await import("../src/analysis/mark-borders.mts");
+	const { clusters } = await import("../src/analysis/pages.mts");
+	const body = `${"山".repeat(4096)}か\u3099..𠮷..い\u200d山...海。海..山`;
+	const parts = clusters.segment(body);
+	t.mock.method(clusters, "segment", () => parts);
+	const each = t.mock.method(parts, Symbol.iterator);
+	const results = [...borders(body, { mark: ".." })];
+	assert.deepEqual(
+		results.map((x) => [x.left, x.right]),
+		[
+			["が", "𠮷"],
+			["海", "山"],
+		],
+	);
+	assert.equal(each.mock.callCount(), 0);
+});
