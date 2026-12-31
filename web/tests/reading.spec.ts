@@ -2,6 +2,7 @@ import { rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { faxScan, fixturePdf, withLibrary } from "./fixtures";
+import { scrollOffsets } from "./scroll-offsets.mts";
 
 const longTitle = "海辺の町を歩くための地図と季節の記録";
 const titles = [
@@ -687,6 +688,11 @@ test("settles near fitted page starts in both directions and scrolls freely insi
 		await page.goto(url);
 		await page.getByRole("link", { name: "The Shape of Quiet" }).click();
 		const reader = page.getByRole("main", { name: "PDF pages" });
+		const expectStop = async (target: number) => {
+			await expect
+				.poll(() => reader.evaluate(scrollOffsets))
+				.toEqual([target, target, target]);
+		};
 		const first = page.getByRole("group", { name: "Page 1", exact: true });
 		const second = page.getByRole("group", { name: "Page 2", exact: true });
 		await expect(first.locator("canvas")).toBeVisible();
@@ -699,18 +705,14 @@ test("settles near fitted page starts in both directions and scrolls freely insi
 		);
 		await reader.hover();
 		await page.mouse.wheel(0, start - 24);
-		await expect
-			.poll(() => reader.evaluate((area) => Math.round(area.scrollTop)))
-			.toBe(start);
+		await expectStop(start);
 		await expect(page.locator(".page-position")).toHaveText("Page 2 of 8");
 		await page.mouse.wheel(0, later - start - 18);
-		await expect
-			.poll(() => reader.evaluate((area) => Math.round(area.scrollTop)))
-			.toBe(later);
+		await expectStop(later);
+		await expect(page.locator(".page-position")).toHaveText("Page 4 of 8");
 		await page.mouse.wheel(0, start - later + 24);
-		await expect
-			.poll(() => reader.evaluate((area) => Math.round(area.scrollTop)))
-			.toBe(start);
+		await expectStop(start);
+		await expect(page.locator(".page-position")).toHaveText("Page 2 of 8");
 
 		await page.setViewportSize({ width: 1200, height: 550 });
 		await page.getByRole("button", { name: "Reader controls" }).press("Enter");
@@ -731,13 +733,9 @@ test("settles near fitted page starts in both directions and scrolls freely insi
 		expect(middle).toBeGreaterThan(100);
 		await reader.hover();
 		await page.mouse.wheel(0, 20);
-		await expect
-			.poll(() => reader.evaluate((area) => Math.round(area.scrollTop)))
-			.toBe(20);
+		await expectStop(20);
 		await page.mouse.wheel(0, middle - 20);
-		await expect
-			.poll(() => reader.evaluate((area) => Math.round(area.scrollTop)))
-			.toBe(middle);
+		await expectStop(middle);
 		await expect(page.locator(".page-position")).toHaveText("Page 1 of 8");
 
 		await page.emulateMedia({ reducedMotion: "reduce" });
