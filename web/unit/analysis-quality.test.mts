@@ -237,3 +237,61 @@ test("reports both warning counts even when a filtered window is empty", async (
 		assert.deepEqual(Reflect.get(slice, "byLayout"), expected);
 	}
 });
+
+test("keeps complete oxide formulas out of number warnings and preserves source positions", async () => {
+	const { findings, firstFinding } = await import("../src/recognition.mts");
+	const { quality } = await import("../src/analysis/quality.mts");
+	const { qualityHits } = await import("../src/analysis/quality-hits.mts");
+	const { matches, phrase } = await import("../src/analysis/matches.mts");
+	const recognized =
+		"酸化物Fe₂O₃と(Al₂O₃+Cr₂O₃)、P₂O₅・Fe₃O₄　57%Al2O3-Fe2O3、Cr2O3/P2O5 Fe3O4";
+	assert.equal(findings(recognized).number, 0);
+	assert.equal(firstFinding(recognized, "number"), null);
+	assert.equal([...matches(recognized, phrase("Fe₃O₄", "verbatim"))].length, 1);
+	const uncertain = [
+		"Fe3O1",
+		"R₃O₄",
+		"AO₂O₃",
+		"2〇3",
+		"Fe3o4",
+		"fe3O4",
+		"FE3O4",
+		"Ｆｅ３Ｏ４",
+		"Fe₃O4",
+		"P2O₅",
+		"XFe2O3",
+		"α_Fe2O3",
+		"Fe2O3A",
+		"Fe₂O₃₂",
+		"3Fe2O3",
+		"Fe3O4.5",
+		"Fe3O4,５",
+		"Fe2 O3",
+		"Fe₂O\n₃",
+		"P\u200b2O5",
+	];
+	for (const sample of uncertain)
+		assert.equal(findings(sample).number, 1, sample);
+	const text = `𠮷㍍${recognized}。。2 Ｏ 3とFe₃O₄とFe3O\n1`;
+	const pages = [{ book: "a", page: 1, url: "p", text }];
+	const first = quality(pages, "number", 0, 1);
+	assert.equal(first.counts.number, 2);
+	assert.equal(first.counts.doubled, 1);
+	assert.equal(first.items[0]?.start, text.indexOf("Ｏ"));
+	const all = qualityHits(pages, "number", 0, 8);
+	assert.deepEqual(
+		all.items.map((p) => [p.start, p.match]),
+		[
+			[text.indexOf("Ｏ"), "Ｏ"],
+			[text.lastIndexOf("O"), "O"],
+		],
+	);
+	assert.deepEqual(
+		qualityHits(pages, "number", 0, 8, "independent").items,
+		all.items.slice(0, 1),
+	);
+	assert.deepEqual(
+		qualityHits(pages, "number", 0, 8, "joined").items,
+		all.items.slice(1),
+	);
+});

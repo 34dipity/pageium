@@ -16,6 +16,17 @@ const missingGlyph =
 
 const mixedNumber = /(?<=[0-9])[o〇](?=[0-9])/gu;
 const visible = (text: string) => fold(text.replace(/^[^\S\r\n]*□/gmu, "•"));
+const printedOxide =
+	/(?<![\p{Script=Latin}\p{M}\p{N}\p{Cf}_])(?:(?:Al|Fe|Cr)(?:2O3|₂O₃)|Fe(?:3O4|₃O₄)|P(?:2O5|₂O₅))(?![\p{Script=Latin}\p{M}\p{N}\p{Cf}_]|[.,，．]\p{N})/gu;
+
+function ruleText(text: string, folded: string, pattern: RegExp) {
+	if (pattern !== mixedNumber || !text.includes("O")) return folded;
+	const marked = text.replace(printedOxide, (formula) =>
+		formula.replace("O", "•"),
+	);
+	return marked === text ? folded : visible(marked);
+}
+
 export function* bracketSpans(input: string) {
 	const text = input.replace(/「[^「」]{1,240}」/gu, (quote) =>
 		/[a-z_$]\w*\.\w+\(/u.test(quote) ? quote.replace(/[()]/gu, " ") : quote,
@@ -73,7 +84,7 @@ export function* findingSpans(
 	}
 	const pattern = patterns.get(kind);
 	if (pattern)
-		for (const hit of folded.matchAll(pattern))
+		for (const hit of ruleText(text, folded, pattern).matchAll(pattern))
 			yield { start: hit.index, end: hit.index + hit[0].length };
 }
 export function firstFinding(text: string, kind: string) {
@@ -83,7 +94,8 @@ export function firstFinding(text: string, kind: string) {
 
 export function findings(text: string): Record<string, number> {
 	const folded = visible(text);
-	const count = (pattern: RegExp) => folded.match(pattern)?.length ?? 0;
+	const count = (pattern: RegExp) =>
+		ruleText(text, folded, pattern).match(pattern)?.length ?? 0;
 	return {
 		empty: Number(!folded),
 		doubled: count(doubled),
