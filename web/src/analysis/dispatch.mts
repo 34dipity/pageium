@@ -3,9 +3,11 @@ import { listBooks, page } from "./catalog.mts";
 import { contexts } from "./context-variants.mts";
 import {
 	findPassages,
+	followSequence,
 	lemmaSearch,
 	morphology,
 	nearbyTerms,
+	sequences,
 	wordForms,
 } from "./language.mts";
 import { contrast, frequency, pairs } from "./metrics.mts";
@@ -61,6 +63,8 @@ const analyses = [
 	wordForms,
 	nearbyTerms,
 	findPassages,
+	sequences,
+	followSequence,
 	nameCandidates,
 	nameMentions,
 	namePairs,

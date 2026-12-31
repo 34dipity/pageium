@@ -50,20 +50,23 @@ export const lemmaSearch = onPages(
 	checkWord,
 );
 
-const terms = {
+const orderedTerms = {
 	schema: {
 		type: "array",
 		items: query.schema,
 		minItems: 2,
 		maxItems: 6,
-		uniqueItems: true,
 	},
 	accepts: (v: unknown): v is string[] =>
 		Array.isArray(v) &&
 		v.length >= 2 &&
 		v.length <= 6 &&
-		v.every(query.accepts) &&
-		new Set(v).size === v.length,
+		v.every(query.accepts),
+};
+const terms = {
+	schema: { ...orderedTerms.schema, uniqueItems: true },
+	accepts: (v: unknown): v is string[] =>
+		orderedTerms.accepts(v) && new Set(v).size === v.length,
 };
 export const findPassages = onPages(
 	"find_passages",
@@ -107,4 +110,27 @@ export const nearbyTerms = onPages(
 			a.take,
 		),
 	checkWord,
+);
+
+export const sequences = onPages(
+	"word_sequences",
+	"Rank sequences of two to six consecutive words including a query. Keep particles and repetitions. Count each window once within its sentence. Use surface for unknown words.",
+	{ query, field: target.field, width: integer(2, 6, 3), min },
+	async (pages, a) =>
+		(
+			await atStage("dictionary", () => import("./word-sequences.mts"))
+		).wordSequences(pages, a),
+	checkWord,
+);
+export const followSequence = onPages(
+	"sequence_hits",
+	"Follow terms from word_sequences in order. Match overlapping occurrences, including repetitions. Use the same field and selection.",
+	{ terms: orderedTerms, field: target.field },
+	async (pages, a) =>
+		(
+			await atStage("dictionary", () => import("./sequence-hits.mts"))
+		).sequenceHits(pages, a.terms, a.field, a.skip, a.take),
+	(a) => {
+		for (const term of a.terms) singleWord(term, a.field);
+	},
 );
