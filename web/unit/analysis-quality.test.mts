@@ -122,3 +122,51 @@ test("enumerates each normalized recognition hit without changing the summary", 
 	}
 	assert.deepEqual([...each(text, "other")], []);
 });
+
+test("separates joined warnings by their original positions before paging", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const id = "b".repeat(64);
+	const pages = ["㍍ ２Ｏ\r\n３、２ Ｏ ３、２\nＯ３", "２Ｏ３", "７〇\n８"];
+	let reads = 0;
+	const source = {
+		base: "https://host/",
+		books: async () => {
+			reads++;
+			return [{ id, title: "sample", folder: "" }];
+		},
+		text: async () => ({ pages, citations: [11, 22, 33] }),
+	};
+	const run = (args: object) =>
+		execute(
+			"quality_hits",
+			{ kind: "number", ...args },
+			source,
+			new AbortController().signal,
+		);
+	const read = async (args: object) => {
+		const r = await run(args);
+		assert(r.ok);
+		return JSON.parse(r.text);
+	};
+	assert(!(await run({ layout: "near" })).ok);
+	assert.equal(reads, 0);
+	const all = await read({});
+	assert.deepEqual(await read({ layout: "all" }), all);
+	assert.equal(all.total, 5);
+	const [first, local, second, other, last] = all.items;
+	const joined = await read({ layout: "joined", take: 2 });
+	assert.equal(joined.total, 3);
+	assert.equal(joined.pages, 2);
+	assert.equal(joined.next, 2);
+	assert.deepEqual(joined.items, [first, second]);
+	const tail = await read({ layout: "joined", skip: 2, take: 2 });
+	assert.equal(tail.next, null);
+	assert.deepEqual(tail.items, [last]);
+	assert.equal(last.record, "https://host/pages/33");
+	const independent = await read({ layout: "independent" });
+	assert.equal(independent.total, 2);
+	assert.equal(independent.pages, 2);
+	assert.deepEqual(independent.items, [local, other]);
+	assert.equal(local.start, pages[0]?.indexOf("Ｏ ３"));
+	assert.equal(second.start, pages[0]?.lastIndexOf("Ｏ"));
+});
