@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+	type Alignment,
 	alignedGaps,
 	type Normalization,
 	reading,
@@ -51,12 +52,13 @@ export function agreement(
 	text: string,
 	readings: Recognition[],
 	normalization: Normalization = "NFC",
+	alignment: Alignment = "strict",
 ) {
 	const page = reading(text, normalization);
 	const counts = new Map<string, Gap>();
 	const engines = readings.map(({ engine, text }) => {
 		const other = reading(text, normalization);
-		const { matched, crossed, gaps } = alignedGaps(page, other);
+		const { gaps, ...measures } = alignedGaps(page, other, alignment);
 		for (const g of gaps) {
 			const d = difference(page.units, other.units, g);
 			if (!d) continue;
@@ -67,11 +69,18 @@ export function agreement(
 			}
 			row.support.push({ engine, ...d.other });
 		}
-		return { engine, units: other.units.length, matched, crossed };
+		return { engine, units: other.units.length, ...measures };
 	});
 	const required = Math.floor(readings.length / 2) + 1;
 	const gaps = Array.from(counts.values())
 		.filter((g) => g.support.length >= required)
 		.sort((a, b) => a.start - b.start);
-	return { normalization, units: page.units.length, required, engines, gaps };
+	return {
+		normalization,
+		alignment,
+		units: page.units.length,
+		required,
+		engines,
+		gaps,
+	};
 }
