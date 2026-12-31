@@ -1,7 +1,7 @@
 import { isRecord } from "../prepared-text.mts";
 import { windowFields } from "./catalog.mts";
 import { type Field, integer } from "./fields.mts";
-import { layout } from "./table-rows.mts";
+import { tableScope } from "./table-rows.mts";
 import {
 	position,
 	rangeFields,
@@ -61,12 +61,8 @@ export const positions: Field<number[]> = {
 		Array.from(v).every(position.accepts) &&
 		new Set(v).size === v.length,
 };
-const { book, source, separator, comma } = layout;
 export const blockScope = {
-	book,
-	source,
-	separator,
-	comma,
+	...tableScope,
 	ranges,
 	...windowFields,
 };
