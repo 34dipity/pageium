@@ -12,6 +12,10 @@ export const spelling = (q: string, mode: Options["mode"]) =>
 export function sample(page: Page, n: Name) {
 	return {
 		...excerpt(page, n.start, n.end),
+		basis:
+			n.role === "full" && n.parts[1]?.subtype3 !== "名"
+				? "joinedSpelling"
+				: "page",
 		parts: n.parts.map(
 			({ start, end, surface, reading, subtype, subtype2, subtype3 }) => ({
 				start,

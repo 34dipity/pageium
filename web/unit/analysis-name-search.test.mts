@@ -49,3 +49,21 @@ test("returns every exact name mention with component offsets and a current cita
 		0,
 	);
 });
+
+test("reports when removing a space changes the name classification", async () => {
+	const { mentions } = await import("../src/analysis/name-search.mts");
+	const page = { book: "a", url: "u", text: "山田 太郎。山田太郎。", page: 1 };
+	const { items } = mentions([page], {
+		mode: "joined",
+		query: "山田太郎",
+		skip: 0,
+		take: 4,
+	});
+	assert.deepEqual(
+		items.map((x) => Reflect.get(x, "basis")),
+		["joinedSpelling", "page"],
+	);
+	assert.equal(items[0]?.parts[1]?.subtype2, "地域");
+	assert.equal(items[1]?.parts[1]?.subtype3, "名");
+	assert.equal(items[0]?.match, "山田 太郎");
+});
