@@ -232,6 +232,13 @@ Check the offsets of both brackets and include a mismatch after a line break.
 Test two occurrences on one page and include a blank page.
 Withdraw a book and verify that its citations disappear.
 
+Check [long runs](analysis.md#inspect-long-runs) in both readings of both library formats.
+Compare a printed leader and its page number with a mix of dots and digits from an empty margin.
+Count runs on each side of a line break and include two long runs of equal length.
+Compare the first and last characters with the source at the cited offsets.
+Compare the current reading with a reviewed page that has an empty original.
+Check the counts after skipping an entire page of results.
+
 Check [quotations](analysis.md#follow-a-quotation-across-pages) in both readings and both library formats.
 Count every opening and closing mark once.
 Check nested marks, different shapes, and pairs that span pages.

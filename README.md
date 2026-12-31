@@ -41,6 +41,7 @@ Use [the analysis tools](docs/analysis.md) to inspect cited passages, compare vo
 [Locate words in one sentence](docs/analysis.md#find-words-in-one-sentence) and check the shortest passage on each page.
 [Compare sequences of words](docs/analysis.md#compare-word-sequences) and trace each occurrence in order.
 [Compare both readings](docs/analysis.md#trace-a-reviewed-change) and trace repeated corrections.
+[Inspect long runs](docs/analysis.md#inspect-long-runs) of digits and punctuation and check the scan.
 [Follow a quotation](docs/analysis.md#follow-a-quotation-across-pages) across pages and compare reviewed marks.
 [Trace recognition warnings](docs/analysis.md#trace-a-warning-to-the-page) and compare punctuation with the surrounding text.
 [Run analyses together](docs/analysis.md#run-analyses-together) to share a reading between searches and checks.
