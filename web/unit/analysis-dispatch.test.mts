@@ -1095,3 +1095,130 @@ test("uses the requested match order for both reading tools and rejects unknown 
 		assert.equal(result.crossed, gaps.result.analysis.crossed);
 	}
 });
+
+test("checks date filters and access before reading a page", async () => {
+	const { execute, definitions } = await import("../src/analysis/dispatch.mts");
+	const name = "date_mentions",
+		book = "e".repeat(64);
+	let lists = 0,
+		reads = 0;
+	const source = {
+		base: "x/",
+		books: async () => {
+			lists++;
+			return [{ id: book, title: "test", folder: "" }];
+		},
+		text: async () => {
+			reads++;
+			return {
+				pages: ["令和元年", "昭3・２・3", "平成九年"],
+				originals: { 2: "昭和3年2月35日" },
+				citations: [1, 2, 3],
+			};
+		},
+	};
+	const call = (args: object) =>
+		execute(name, args, source, new AbortController().signal);
+	assert(
+		definitions.some((t) => t.name === name && t.annotations.readOnlyHint),
+	);
+	for (const v of [
+		{ year: -1 },
+		{ era: "昭" },
+		{ month: 10000 },
+		{ day: 1.5 },
+		{ range: "invalid" },
+		{ format: "date" },
+		{ source: "copy" },
+		{ from: 3, through: 2 },
+		{ convert: true },
+	])
+		assert.match((await call(v)).text, /arguments/);
+	assert.equal(lists, 0);
+	assert(!(await call({ books: [book, "c".repeat(64)] })).ok);
+	assert.equal(reads, 0);
+	const a = JSON.parse((await call({ from: 2, through: 2 })).text);
+	assert.equal(a.coverage.selected, 1);
+	assert.equal(a.total, 1);
+	assert.equal(a.items[0].record, "x/pages/2");
+	assert.equal(a.items[0].match, "昭3・２・3");
+	const fields = {
+		books: [book],
+		source: "original",
+		range: "out_of_range",
+		era: "昭和",
+		year: 3,
+		month: 2,
+		day: 35,
+		format: "marked",
+	};
+	const b = JSON.parse((await call(fields)).text);
+	assert.equal(b.items[0].match, "昭和3年2月35日");
+	assert.deepEqual(b.items[0].outside, ["day"]);
+	for (const v of [{ day: 1 }, { format: "compact" }, { range: "in_range" }])
+		assert.equal(JSON.parse((await call({ ...fields, ...v })).text).total, 0);
+});
+
+test("selects a date by the second printed year and distinguishes annual labels", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const book = "e".repeat(64);
+	const text =
+		"令和2年度 令和二年 ２０２０（令和二）年五月六日 2020年5月 令和二(0000)年";
+	const source = {
+		base: "x",
+		books: async () => [{ id: book, title: "t", folder: "" }],
+		text: async () => ({ pages: [text] }),
+	};
+	async function read(args: object) {
+		const r = await execute(
+			"date_mentions",
+			args,
+			source,
+			new AbortController().signal,
+		);
+		assert(r.ok);
+		return JSON.parse(r.text);
+	}
+	const a = await read({ unmarkedYear: 2020 });
+	assert.equal(a.total, 2);
+	const b = await read({ unmarkedYear: 2020, era: "令和", year: 2 });
+	assert.equal(b.total, 1);
+	assert.equal(b.items[0].match, "２０２０（令和二）年五月六日");
+	assert.equal(b.items[0].precision, "day");
+	assert.equal((await read({ precision: "month" })).total, 1);
+	assert.equal((await read({ precision: "year" })).total, 2);
+	assert.equal(
+		(await read({ precision: "fiscal" })).items[0].match,
+		"令和2年度",
+	);
+	assert.deepEqual((await read({ range: "out_of_range" })).items[0].outside, [
+		"unmarkedYear",
+	]);
+});
+
+test("keeps wrapped dates separate and never joins pages", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const id = "d".repeat(64);
+	const source = {
+		base: "y",
+		books: async () => [{ id, title: "t", folder: "" }],
+		text: async () => ({
+			pages: ["昭和一\n二年五月　明治四十", "二年 明治元年"],
+			originals: { 1: "令和三年\r\n五月十日" },
+		}),
+	};
+	const call = (args: object) =>
+		execute("date_mentions", args, source, new AbortController().signal);
+	assert.equal(JSON.parse((await call({})).text).total, 1);
+	const one = await call({ line: "wrapped" });
+	assert(one.ok);
+	const a = JSON.parse(one.text);
+	assert.equal(a.total, 1);
+	assert.equal(a.items[0].year, 12);
+	assert.equal(a.items[0].match, "昭和一\n二年五月");
+	const b = JSON.parse(
+		(await call({ line: "wrapped", source: "original", day: 10 })).text,
+	);
+	assert.equal(b.items[0].match, "令和三年\r\n五月十日");
+	assert(!(await call({ line: "merge" })).ok);
+});

@@ -1,8 +1,10 @@
+import { dateMentions } from "./date-mentions.mts";
 import { digitContexts } from "./digit-contexts.mts";
 import { choice, type Field, integer, optional, query } from "./fields.mts";
 import { markContexts } from "./mark-contexts.mts";
 import { letter, mark } from "./mark-fields.mts";
 import { markHits } from "./mark-hits.mts";
+import { eras } from "./printed-dates.mts";
 import { quality } from "./quality.mts";
 import { qualityHits } from "./quality-hits.mts";
 import { quotationSpans } from "./quotation-spans.mts";
@@ -145,4 +147,22 @@ export const traceRuns = onPages(
 		min: integer(2, 32000000, 12),
 	},
 	(pages, a) => textRuns(pages, a),
+);
+
+export const dates = onPages(
+	"date_mentions",
+	"Find Japanese dates and compact dates. Filter the printed components. Marked dates use 年. Filter an era year with year and a year printed without an era with unmarkedYear. Fiscal matches 年度. Use wrapped to find dates containing one line break. Check unusual numbers against the scan. Ranges do not validate a calendar. Choose original for imported readings on reviewed pages.",
+	{
+		source: choice(["current", "original"], "current"),
+		era: optional(choice([...eras, "unmarked"])),
+		year: optional(integer(0, 9999)),
+		unmarkedYear: optional(integer(0, 9999)),
+		line: choice(["single", "wrapped"], "single"),
+		precision: choice(["all", "year", "month", "day", "fiscal"], "all"),
+		month: optional(integer(0, 9999)),
+		day: optional(integer(0, 9999)),
+		format: choice(["all", "marked", "compact"], "all"),
+		range: choice(["all", "in_range", "out_of_range"], "all"),
+	},
+	(pages, a) => dateMentions(pages, a),
 );

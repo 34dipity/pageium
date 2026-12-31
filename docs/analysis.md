@@ -425,6 +425,43 @@ A date, quantity, or label can appear inside a phrase.
 A frequent substitution can be wrong on another page.
 The `revision_patterns` and `digit_contexts` tools each support up to 50,000 distinct groups.
 
+## Locate a printed date
+
+Use `date_mentions` to [trace a date to its wording](adr/trace-dates-to-the-printed-form.md).
+Start with the current text.
+For reviewed pages, set `source` to `original` to repeat the search on the imported text.
+Each item gives the reading, passage, and UTF-16 offsets.
+
+```sh
+printf '%s\n' '{"era":"昭和","year":8,"month":5,"day":3}' | mise x -- just analyze "$LIBRARY" date_mentions
+printf '%s\n' '{"unmarkedYear":1933,"line":"wrapped"}' | mise x -- just analyze "$LIBRARY" date_mentions
+printf '%s\n' '{"range":"out_of_range","source":"original"}' | mise x -- just analyze "$LIBRARY" date_mentions
+```
+
+The first query matches `昭和八年五月三日` and `昭8・5・3`.
+A year can use digits, Japanese numerals, or `元` for the first year of an era.
+Set `era` to `明治`, `大正`, `昭和`, `平成`, `令和`, or `unmarked`.
+The last choice finds dates that lack an era.
+A single initial can mark an era in a compact date.
+
+In `昭和八（一九三三）年` and `一九三三（昭和八）年`, `year` is 8 and `unmarkedYear` is 1933.
+For `一九三三年`, both fields hold 1933.
+For `昭和八年`, `unmarkedYear` is null.
+The tool preserves the numbers on the page without converting between calendars.
+
+Set `format` to `marked` for dates with `年` or `compact` for dates with two matching separators.
+Compact dates without an era need four year digits and one or two characters each for the month and day.
+Use `precision` to select `fiscal` for `年度`, `year` for a year alone, `month` for a year and month, or `day` for a complete date.
+The default search stays on a single line.
+Set `line` to `wrapped` to check marked dates that span one line break on a page.
+Check the layout for breaks between unrelated columns.
+
+Use `range` to select `in_range` or `out_of_range`.
+The tool flags zero years, months outside 1 to 12, and days outside 1 to 31.
+The `outside` field lists the affected components.
+An impossible date such as February 31 can pass the numeric check.
+Compare the results with the scan before editing a page.
+
 ## Compare independent readings
 
 Use `compare_ocr` to [compare a page with independent readings](adr/compare-independent-readings-on-one-page.md) from two to four optical character recognition engines.
