@@ -1,11 +1,16 @@
 import { execFile } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
-import { firstBookId, fixturePdf, ruledScan, withLibrary } from "./fixtures";
+import {
+	firstBookId,
+	fixturePdf,
+	preparedDatabase,
+	ruledScan,
+	withLibrary,
+} from "./fixtures";
 
 test("paints the whole landscape original during continuous scrolling without a preview", async ({
 	page,
@@ -672,9 +677,7 @@ test("prepares a newly scanned cover before the first shelf visit", async ({
 		expect(shelf.books).toEqual([
 			expect.objectContaining({ title: "New scan" }),
 		]);
-		const db = new DatabaseSync(join(booksPath, "../state/previews.sqlite3"), {
-			readOnly: true,
-		});
+		const db = preparedDatabase(join(booksPath, "../state/previews.sqlite3"));
 		try {
 			const covers = db.prepare(
 				"SELECT count(*) AS count FROM previews WHERE page=1 AND length(jpeg)>0",
@@ -880,9 +883,7 @@ test("unlocks an encrypted document after an incorrect password", async ({
 		["Protected scan"],
 		async (url, books) => {
 			const id = await firstBookId(page.request, url);
-			const db = new DatabaseSync(join(books, "../state/book-text.sqlite3"), {
-				readOnly: true,
-			});
+			const db = preparedDatabase(join(books, "../state/book-text.sqlite3"));
 			try {
 				const record = db.prepare("SELECT body FROM book_pages WHERE book=?");
 				await expect.poll(() => record.get(id)).toEqual({ body: null });
