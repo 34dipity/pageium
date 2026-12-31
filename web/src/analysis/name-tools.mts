@@ -10,13 +10,14 @@ const fields = {
 };
 const ranked = {
 	...fields,
+	minInterpretations: integer(1, 9, 1),
 	min: integer(1, 32000000, 1),
 	query: optional(query),
 };
 const search = () => atStage("dictionary", () => import("./name-search.mts"));
 export const nameCandidates = onPages(
 	"name_candidates",
-	"Rank Japanese name candidates by spelling, kind and role. Join adjacent names or place suffixes with joined mode. Tags are estimates.",
+	"Rank Japanese name candidates by spelling, kind and role. Use joined mode for adjacent names or places with suffixes. Set minInterpretations to 2 for ambiguous spellings. Tags are estimates.",
 	ranked,
 	async (pages, a) => (await search()).candidates(pages, a),
 );

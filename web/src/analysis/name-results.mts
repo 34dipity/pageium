@@ -29,9 +29,14 @@ export function sample(page: Page, n: Name) {
 		),
 	};
 }
-export function results(counts: NameCounts, a: Options & { min: number }) {
+export function results(
+	counts: NameCounts,
+	a: Options & { min: number; minInterpretations?: number },
+) {
 	const query = a.query && spelling(a.query, a.mode);
-	const rows = counts.ranked({ ...a, query }, a.min);
+	const rows = counts
+		.ranked({ ...a, query }, a.min)
+		.filter((r) => r.interpretations >= (a.minInterpretations ?? 1));
 	const end = a.skip + a.take;
 	return {
 		total: rows.length,

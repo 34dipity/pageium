@@ -59,3 +59,44 @@ test("paginates name interpretations and cites the exact printed span", async ()
 	);
 	assert.equal(api.results(c, { ...pick, query: "山田\n太郎" }).total, 0);
 });
+
+test("can isolate spellings with several tags before filtering the requested role", async () => {
+	const { NameCounts } = await import("../src/analysis/name-counts.mts");
+	const { results } = await import("../src/analysis/name-results.mts");
+	const c = new NameCounts();
+	const p = { book: "a", url: "u", page: 1, text: "森と林" };
+	const a = {
+		term: "森",
+		kind: "person" as const,
+		role: "family" as const,
+		parts: [],
+		start: 0,
+		end: 1,
+	};
+	c.add(p, a);
+	c.add(p, a);
+	c.add(p, { ...a, kind: "place", role: "general" });
+	const b = { ...a, term: "林", start: 2, end: 3 };
+	c.add(p, b);
+	c.add(p, b);
+	const arg = {
+		mode: "single" as const,
+		min: 2,
+		take: 5,
+		skip: 0,
+		role: "family" as const,
+		minInterpretations: 2,
+	};
+	assert.deepEqual(
+		results(c, arg).items.map((i) => i.term),
+		["森"],
+	);
+	assert.equal(results(c, { ...arg, minInterpretations: 3 }).total, 0);
+	const { definitions } = await import("../src/analysis/dispatch.mts");
+	for (const name of ["name_candidates", "name_pairs"]) {
+		const field = definitions.find((t) => t.name === name)?.inputSchema
+			.properties.minInterpretations;
+		assert(field);
+		assert.equal(field.default, 1);
+	}
+});
