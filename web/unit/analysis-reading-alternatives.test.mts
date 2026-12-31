@@ -38,3 +38,41 @@ test("checks every direct offset character against the grapheme segmenter", asyn
 		assert(!usesUnitOffsets(`本${char}の山`));
 	}
 });
+
+test("uses direct offsets on plain pages and respects compound graphemes elsewhere", async (t) => {
+	const { betweenLetters } = await import(
+		"../src/analysis/reading-contexts.mts"
+	);
+	const { clusters } = await import("../src/analysis/pages.mts");
+	assert.equal(typeof betweenLetters, "function");
+	const count = t.mock.method(clusters, "segment");
+	const sample = "窓辺に集う。\n窓辺集う。";
+	const pairs = new Map([["窓辺", new Map([["集う", true]])]]);
+	const forms = (s: string) =>
+		Array.from(betweenLetters(s, 2, 1, pairs), (e) => [e.form, e.at.start]);
+	assert.deepEqual(forms(sample), [
+		["に", 2],
+		["", 9],
+	]);
+	assert.equal(count.mock.callCount(), 0);
+	for (const prefix of [
+		"は\u3099",
+		"ｶﾞ",
+		"𠮷",
+		"人\u{E0100}",
+		"\r\n",
+		"👩\u200d🔬",
+		"\u1100\u1161",
+		"a\u0308",
+	]) {
+		assert.deepEqual(forms(prefix + sample), [
+			["に", 2 + prefix.length],
+			["", 9 + prefix.length],
+		]);
+	}
+	assert.deepEqual(forms("窓辺に集う\u3099。窓辺に集う\uFE00"), []);
+	assert.deepEqual(forms("窓辺に集う。窓辺に集う"), [
+		["に", 2],
+		["に", 8],
+	]);
+});
