@@ -899,6 +899,84 @@ A missing column, unreadable value, or blank total keeps the series incomplete.
 Inspect the scan before correcting a reading.
 A printed discrepancy can survive a faithful transcription.
 
+## Check totals across page ranges
+
+Use `table_summary` to check a long table and `table_overlap` to [compare repeated fields by position](adr/align-printed-columns-by-page-range.md).
+Start with `table_rows` to locate headings and row labels.
+Both tools use the same reading and field options as `table_rows`.
+Select one book and up to 16 line ranges in page and line order.
+Set `first` and `last` to inclusive line numbers.
+Skip headings by leaving gaps.
+Keep ranges within a selection disjoint.
+Each selection supports up to 512 lines, 128 columns, and 32,768 cells.
+
+Set `firstColumn` for each range when the data starts after a label.
+The default is 1.
+In `table_summary`, choose distinct `columns` relative to each start.
+For a start of 3, columns 1 and 4 refer to printed columns 3 and 6.
+
+In the example, the first page has a label before each pair of amounts.
+The following page omits the labels.
+Line 16 on page 3 gives the totals for both pages.
+
+```json
+{
+  "book": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "ranges": [
+    {"page": 2, "first": 4, "last": 40, "firstColumn": 2},
+    {"page": 3, "first": 2, "last": 16}
+  ],
+  "columns": [1, 2]
+}
+```
+
+The default `axis` is `columns`.
+Each result uses the relative column number as its `index`.
+Set `axis` to `rows` to sum across the chosen columns in the order supplied.
+The index then counts selected rows from 1.
+Put the printed total last in each series or use `total` set to `none`.
+The response reports the choice in `totalMode`.
+
+The result counts all series, incomplete series, differences, unreadable fields, and fields counted as zero.
+Check `assumedZero` when using `blanks` set to `zero`.
+Each series cites the first and last fields and the first unresolved field in `firstUnknown`.
+Use the page, line, and printed column to trace a result.
+Choose `view` set to `issues` for incomplete series and differences.
+Select `incomplete` or `different` to narrow the result.
+The default is `all`.
+The `different` filter requires printed totals.
+
+## Compare repeated fields by position
+
+Use `table_overlap` when two scans show the same rows in the same order.
+Pass the two selections as `ranges` and `compare`.
+Choose equal numbers of rows and set `width` for the number of consecutive columns.
+Both selections use `source` unless you set `compareSource` for the second.
+
+```json
+{
+  "book": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "ranges": [{"page": 4, "first": 3, "last": 24, "firstColumn": 9}],
+  "compare": [{"page": 5, "first": 2, "last": 23}],
+  "width": 4
+}
+```
+
+The example compares columns 9 to 12 on page 4 with columns 1 to 4 on page 5.
+Compare the reading digests in `pages` and `comparePages` when following up.
+The result counts equal fields, including the subset of equal blanks in `equalBlank`.
+Spaces, leading zeros, and punctuation must match.
+Missing fields and fields longer than 40 UTF-16 code units count as unknown.
+
+The default `view` is `issues`.
+Use `different` to check unequal fields, `unknown` to trace unresolved pairs, or `all` to include matches.
+Each item gives the relative row and column and both printed locations.
+A missing row can shift the remaining pairs.
+Check the alignment before making a correction.
+
+For both tools, `total` in the response counts items after filtering.
+Pass `next` as `skip` with the same selection to continue.
+
 ## Compare tables by a printed key
 
 Use `table_groups` to compare [counts and sums by key](adr/compare-printed-rows-by-an-explicit-key.md) in one book.
