@@ -197,5 +197,79 @@ test("traces a literal reading to alternatives in recurring Japanese phrases", a
 	assert(
 		definitions.some((t) => t.name === name && t.annotations.readOnlyHint),
 	);
-	assert.equal(first.total, 2);
+	assert.deepEqual(
+		[
+			first.coverage.selected,
+			first.occurrences,
+			first.pages,
+			first.contexts,
+			first.total,
+			first.next,
+		],
+		[5, 3, 2, 1, 2, 1],
+	);
+	const { left, right, observed, alternative } = first.items[0];
+	assert.deepEqual(
+		[left, right, observed.form, observed.pages, observed.count],
+		["窓辺", "集う", "10", 2, 3],
+	);
+	assert.deepEqual(
+		[alternative.form, alternative.pages, alternative.count],
+		["に", 3, 3],
+	);
+	assert.deepEqual(
+		[
+			observed.sample.record,
+			observed.sample.from,
+			observed.sample.start,
+			observed.sample.end,
+			observed.sample.to,
+			observed.sample.match,
+		],
+		["x/pages/31", 2, 4, 6, 8, "10"],
+	);
+	assert.deepEqual(
+		[
+			alternative.sample.record,
+			alternative.sample.match,
+			alternative.sample.source,
+		],
+		["x/pages/32", "に", "current"],
+	);
+	const second = await run({ skip: 1, take: 1 });
+	assert.equal(second.next, null);
+	const gap = second.items[0].alternative;
+	assert.deepEqual(
+		[gap.form, gap.count, gap.sample.start, gap.sample.end],
+		["", 2, 26, 26],
+	);
+	assert.equal((await run({ gap: 0 })).items[0].alternative.form, "");
+	assert.equal((await run({ books: [book] })).total, 1);
+	assert.equal((await run({ minPages: 1 })).items[2].alternative.form, "で");
+	assert.equal((await run({ from: 2, through: 2 })).total, 0);
+});
+
+test("shares page boundaries when rejecting alternatives from the same page", async (t) => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const { clusters } = await import("../src/analysis/pages.mts");
+	const watch = t.mock.method(clusters, "segment");
+	const id = "4".repeat(64);
+	const both = "窓辺10集う。窓辺10集う。窓辺に集う";
+	const source = {
+		base: "x/",
+		books: async () => [{ id, title: "test", folder: "" }],
+		text: async () => ({ pages: ["窓辺10集う", both, "窓辺に集う"] }),
+	};
+	const result = await execute(
+		"reading_alternatives",
+		{ reading: "10", minPages: 1 },
+		source,
+		new AbortController().signal,
+	);
+	assert(result.ok, result.text);
+	const { occurrences, items } = JSON.parse(result.text);
+	assert.equal(occurrences, 3);
+	assert.equal(items[0].alternative.count, 1);
+	assert.equal(items[0].alternative.sample.page, 3);
+	assert(watch.mock.calls.filter((c) => c.arguments[0] === both).length <= 2);
 });
