@@ -44,6 +44,7 @@ import {
 } from "./search.mts";
 import { tableEntries } from "./table-entries.mts";
 import { tableGroups } from "./table-groups.mts";
+import { tableOverlap } from "./table-overlap.mts";
 import { tableRows } from "./table-rows.mts";
 import { tableSummary } from "./table-summary.mts";
 import { tableTotals } from "./table-totals.mts";
@@ -87,6 +88,7 @@ const analyses = [
 	tableGroups,
 	tableRows,
 	tableSummary,
+	tableOverlap,
 	tableTotals,
 	timelineEntries,
 	timelineOverlap,
