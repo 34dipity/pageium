@@ -356,6 +356,63 @@ A date, quantity, or label can appear inside a phrase.
 A frequent substitution can be wrong on another page.
 The `revision_patterns` and `digit_contexts` tools each support up to 50,000 distinct groups.
 
+## Trace a warning to the page
+
+Use `quality` to count possible errors by kind.
+The summary shows one example on each flagged page.
+Choose a key from `counts` as the required `kind` for `quality_hits` to inspect every occurrence.
+
+```sh
+printf '%s\n' '{"take":3}' | mise x -- just analyze "$LIBRARY" quality
+printf '%s\n' '{"kind":"bracket","take":3}' |
+    mise x -- just analyze "$LIBRARY" quality_hits
+```
+
+For the same selection, `total` in `quality_hits` equals the count for the requested kind.
+The `pages` field counts distinct pages with a hit.
+The [recognition rules](adr/keep-recognition-counts-and-citations-together.md) can match across spaces and line breaks.
+Each citation keeps the full source span.
+A blank reading has null offsets and a null match.
+
+For a bracket mismatch, check the closing mark and the cited `opening`.
+The `expected` character is the closing mark for the normalized opening.
+The rule checks mismatched pairs within a page.
+An isolated mark can belong to a quotation on another page.
+Check the scan before deciding which character to change.
+
+## Compare punctuation between letters
+
+Use `mark_contexts` to compare a literal mark between Japanese letters with the same letters side by side.
+The `mark` field accepts one to four punctuation marks, decimal digits, or mathematical symbols.
+Width matters.
+The optional `left` and `right` filters each accept one Japanese letter.
+The letter can include a combining voicing mark or a variation selector.
+The tool groups the letters by [Unicode Normalization Form C](https://unicode.org/reports/tr15/).
+Set `script` to `kana` for hiragana and katakana, including the prolonged sound mark.
+The default also includes kanji.
+Spaces and line breaks interrupt a match.
+
+```sh
+printf '%s\n' '{"mark":"」","script":"kana","min":2,"take":5}' |
+    mise x -- just analyze "$LIBRARY" mark_contexts
+printf '%s\n' '{"mark":"」","left":"て","right":"い"}' |
+    mise x -- just analyze "$LIBRARY" mark_hits
+```
+
+Compare `marked` and `adjacent` for each pair of letters.
+Each side reports occurrences, distinct pages, distinct books, and a sample when available.
+Both counts cover the full selection.
+The tool ranks up to 50,000 pairs by pages with the mark and then by occurrences.
+The `min` filter applies to marked occurrences per pair.
+The `total` field counts qualifying pairs.
+The `occurrences` and `pages` fields cover all marked matches before applying `min`.
+
+Pass the same `mark`, `left`, and `right` to `mark_hits` to inspect each cited example.
+The offsets `start` and `end` cover the mark.
+The offsets `from` and `to` include both letters.
+A common pair can occur on opposite sides of a genuine closing quotation mark.
+Compare the surrounding sentence and the scan before proposing an edit.
+
 ## Recover from a failed call
 
 A failed call provides no match count.

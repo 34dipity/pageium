@@ -16,49 +16,69 @@ const missingGlyph =
 
 const mixedNumber = /(?<=[0-9])[o〇](?=[0-9])/gu;
 const visible = (text: string) => fold(text.replace(/^[^\S\r\n]*□/gmu, "•"));
-function bracketMismatches(input: string) {
+export function* bracketSpans(input: string) {
 	const text = input.replace(/「[^「」]{1,240}」/gu, (quote) =>
 		/[a-z_$]\w*\.\w+\(/u.test(quote) ? quote.replace(/[()]/gu, " ") : quote,
 	);
-	let first: number | undefined;
 	const pairs = "「」『』〈〉《》【】〔〕()[]";
-	const expected: string[] = [];
-	let count = 0;
+	const openings: number[] = [];
 	for (let offset = 0; offset < text.length; offset++) {
 		const mark = text.charAt(offset);
 		const index = pairs.indexOf(mark);
 		if (index < 0) continue;
 		if (
 			mark === ")" &&
-			expected.at(-1) !== ")" &&
+			text.charAt(openings.at(-1) ?? -1) !== "(" &&
 			(/[0-9]$/u.test(text.charAt(offset - 1)) ||
 				/[「『][a-z]$/u.test(text.slice(Math.max(0, offset - 2), offset)))
 		)
 			continue;
-		if (index % 2 === 0) expected.push(pairs.charAt(index + 1));
-		else if (expected.length && expected.pop() !== mark) {
-			first ??= offset;
-			count++;
+		if (index % 2 === 0) {
+			openings.push(offset);
+			continue;
 		}
+		const opening = openings.pop();
+		if (opening === undefined) continue;
+		const expected = pairs.charAt(pairs.indexOf(text.charAt(opening)) + 1);
+		if (expected !== mark)
+			yield { start: offset, end: offset + 1, opening, expected };
 	}
-	return { first, count };
+}
+function countPairs(text: string) {
+	let count = 0;
+	for (const _pair of bracketSpans(text)) count++;
+	return count;
 }
 
-export function firstFinding(text: string, kind: string) {
+const patterns = new Map([
+	["number", mixedNumber],
+	["unreadable", missingGlyph],
+	["lookalike", lookalikes],
+	["doubled", doubled],
+]);
+export interface FindingSpan {
+	start: number;
+	end: number;
+	opening?: number;
+	expected?: string;
+}
+export function* findingSpans(
+	text: string,
+	kind: string,
+): Generator<FindingSpan> {
 	const folded = visible(text);
 	if (kind === "bracket") {
-		const start = bracketMismatches(folded).first;
-		return start === undefined ? null : { start, end: start + 1 };
+		yield* bracketSpans(folded);
+		return;
 	}
-	const patterns: Record<string, RegExp> = {
-		number: mixedNumber,
-		unreadable: missingGlyph,
-		lookalike: lookalikes,
-		doubled,
-	};
-	const pattern = patterns[kind];
-	const hit = pattern ? folded.matchAll(pattern).next().value : null;
-	return hit ? { start: hit.index, end: hit.index + hit[0].length } : null;
+	const pattern = patterns.get(kind);
+	if (pattern)
+		for (const hit of folded.matchAll(pattern))
+			yield { start: hit.index, end: hit.index + hit[0].length };
+}
+export function firstFinding(text: string, kind: string) {
+	const hit = findingSpans(text, kind).next().value;
+	return hit ? { start: hit.start, end: hit.end } : null;
 }
 
 export function findings(text: string): Record<string, number> {
@@ -69,7 +89,7 @@ export function findings(text: string): Record<string, number> {
 		doubled: count(doubled),
 		lookalike: count(lookalikes),
 		unreadable: count(missingGlyph),
-		bracket: bracketMismatches(folded).count,
+		bracket: countPairs(folded),
 		number: count(mixedNumber),
 	};
 }

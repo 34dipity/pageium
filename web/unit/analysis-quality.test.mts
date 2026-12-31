@@ -78,3 +78,47 @@ test("maps composed syllables and expanded marks back to whole source clusters",
 		{ start: 3, end: 4 },
 	]);
 });
+
+test("exposes both folded offsets for each mismatched pair in closing order", async () => {
+	const mod = await import("../src/recognition.mts");
+	const each = Reflect.get(mod, "bracketSpans");
+	assert.equal(typeof each, "function");
+	const text = "𠮷[「朝】夕)。「a.b(x」(1)2)「末』";
+	const expected = [
+		["「", "】", "」"],
+		["[", ")", "]"],
+		["「", "』", "」"],
+	];
+	const hits = [...each(text)];
+	assert.deepEqual(
+		hits.map((x) => [text[x.opening], text.slice(x.start, x.end), x.expected]),
+		expected,
+	);
+	assert.deepEqual(
+		hits.map((x) => x.opening),
+		[3, 2, text.lastIndexOf("「")],
+	);
+	assert.equal(hits.length, mod.findings(text).bracket);
+	assert.deepEqual(mod.firstFinding(text, "bracket"), { start: 5, end: 6 });
+});
+
+test("enumerates each normalized recognition hit without changing the summary", async () => {
+	const api = await import("../src/recognition.mts");
+	const each = Reflect.get(api, "findingSpans");
+	assert.equal(typeof each, "function");
+	const text =
+		"□ 項目\n㍍２Ｏ３。 。 朝、、夕。ア口マとア口マ。「話】と（本』。３〇４。海辺の□小学校と〓";
+	for (const [k, count] of Object.entries(api.findings(text))) {
+		if (k === "empty") continue;
+		const spans = [...each(text, k)];
+		assert.equal(count, 2);
+		assert.equal(spans.length, count);
+		assert(spans[0] && spans[1]);
+		assert(spans[0].start < spans[1].start);
+		assert.deepEqual(api.firstFinding(text, k), {
+			start: spans[0].start,
+			end: spans[0].end,
+		});
+	}
+	assert.deepEqual([...each(text, "other")], []);
+});

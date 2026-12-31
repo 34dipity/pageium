@@ -202,6 +202,17 @@ A regression test puts two passages on one page.
 A passage with more shared terms falls below the threshold.
 The search returns the qualifying passage.
 
+Compare the [warning counts](analysis.md#trace-a-warning-to-the-page) with `quality_hits` for every kind.
+Use both library formats and the same selection in the command and MCP.
+Check the offsets of both brackets and include a mismatch after a line break.
+Test two occurrences on one page and include a blank page.
+Withdraw a book and verify that its citations disappear.
+
+Use `mark_hits` to check the counts in `mark_contexts` for a pair of letters.
+Count each occurrence of the adjacent letters, including overlapping matches.
+Check composed and decomposed kana, repeated punctuation, and variation selectors.
+Verify the counts and the order before and after applying a page range or `min`.
+
 For [review comparisons](analysis.md#trace-a-reviewed-change), test a page with two changes and a page with repeated symbols.
 Apply each span in reverse order to reconstruct the current text from the imported reading.
 Swap the two sides to restore the imported text.
