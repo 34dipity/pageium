@@ -133,3 +133,26 @@ test("keeps readings from separate contexts independent on one page", async () =
 		],
 	);
 });
+
+test("counts distinct contexts on the page before filtering by frequency", async () => {
+	const api = await import("../src/analysis/reading-alternatives.mts").catch(
+		() => null,
+	);
+	assert(api);
+	const page = { book: "x", page: 1, url: "/" };
+	const observed = api.observed(
+		[
+			{ ...page, text: "山5海。山5海。川5海" },
+			{ ...page, page: 2, text: "山5海。" },
+		],
+		"5",
+		1,
+	);
+	assert.equal(observed.pages, 2);
+	assert.equal(observed.occurrences, 4);
+	assert.equal(observed.contexts, 2);
+	const row = observed.pairs.get("山")?.get("海");
+	assert.equal(row?.observed.pages, 2);
+	assert.equal(row?.observed.count, 3);
+	assert.equal(row?.observed.first.page, 1);
+});
