@@ -40,3 +40,30 @@ test("long runs retain both edges and the first longest citation", async () => {
 	assert.equal(api.textRuns(pages, { ...opts, source: "current" }).total, 1);
 	assert.equal(api.textRuns([], opts).longest, null);
 });
+
+test("spaces with combining marks still separate repeated characters", async () => {
+	const { textRuns } = await import("../src/analysis/text-runs.mts");
+	const joined = " \u0300".repeat(10);
+	const visible = `。${"\u0301".repeat(25)}`.repeat(24);
+	const data = {
+		page: 1,
+		book: "a",
+		url: "u",
+		text: `${joined}\r\n${visible}`,
+		original: "",
+	};
+	const args = {
+		source: "current",
+		kind: "repeated",
+		min: 2,
+		take: 8,
+		skip: 0,
+	} as const;
+	const r = textRuns([data], args);
+	assert.equal(r.total, 1);
+	assert.equal(r.longest?.start, joined.length + 2);
+	assert.equal(r.longest?.first, "");
+	assert.equal(r.longest?.last, "");
+	assert.equal(r.longest?.match, null);
+	assert.equal(textRuns([data], { ...args, source: "original" }).total, 0);
+});

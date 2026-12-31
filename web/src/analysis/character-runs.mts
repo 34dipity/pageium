@@ -22,7 +22,7 @@ export function* characterRuns(
 			set?.has(segment) ??
 			(kind === "mixed"
 				? /^[\p{Nd}\p{P}\p{Sm}○●〇━─ー]\p{M}*$/u.test(segment)
-				: /[^\s\p{Cf}\p{Cc}]/u.test(segment));
+				: !/[\s\p{Cc}]/u.test(segment) && /[^\p{Cf}]/u.test(segment));
 		if (!valid || (kind === "repeated" && segment !== previous)) {
 			if (length >= min) yield { start, end: index, length };
 			length = 0;

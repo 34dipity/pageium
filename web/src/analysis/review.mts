@@ -12,7 +12,6 @@ import { revisionPatterns } from "./revision-patterns.mts";
 import { revisionSpans } from "./revision-spans.mts";
 import { revisions } from "./revisions.mts";
 import { onPages } from "./scope.mts";
-
 import { textRuns } from "./text-runs.mts";
 
 const kind = choice([
