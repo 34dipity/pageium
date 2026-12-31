@@ -379,6 +379,71 @@ An empty form can represent adjacent phrases or intervening whitespace.
 Check the cited `sample` to distinguish them.
 A common form can still be wrong for a particular passage.
 
+## Find alternative readings in context
+
+Use `reading_alternatives` when you know the suspect text but need to find the [phrases around it](adr/compare-readings-between-japanese-letters.md).
+For example, a scan can read a letter as a digit.
+Start with a literal from `digit_contexts` or `revision_patterns`.
+
+```sh
+printf '%s\n' '{"reading":"10","take":5}' |
+    mise x -- just analyze "$LIBRARY" reading_alternatives
+printf '%s\n' '{"reading":"11","width":1,"gap":1,"minPages":1,"source":"original"}' |
+    mise x -- just analyze "$LIBRARY" reading_alternatives
+```
+
+The literal contains one to eight Unicode code points.
+Omit whitespace, control characters, and format characters.
+Case and character width matter.
+Each match starts and ends on a grapheme boundary.
+Choose `width` from one to four Japanese letters on each side.
+The default is two.
+Spaces, punctuation, and line breaks interrupt a sequence of letters.
+
+Each item pairs an `observed` reading with an `alternative` between the same `left` and `right` letters.
+The comparison groups letters by [Unicode Normalization Form C](https://unicode.org/reports/tr15/).
+The tool excludes alternatives with the same canonical form as the literal.
+Set `gap` from zero to four to limit the number of letters in an alternative.
+The default is three.
+An empty `form` means the two sides are adjacent.
+The tool counts overlapping occurrences.
+Two alternatives can start at the same position and end at different positions.
+
+For each context, the default `evidence` value of `other_pages` excludes pages with the literal between those letters from the alternative counts.
+Use `all` to include them.
+For a single page, also set `minPages` to 1.
+By default, each alternative must appear on at least two pages.
+The tool ranks alternatives by distinct pages and then by occurrences.
+
+Check `occurrences`, `pages`, and `contexts` for the literal before filtering.
+The `total` field counts qualifying pairs of a context and an alternative.
+The tool accepts up to 50,000 contexts and 50,000 pairs before filtering by `minPages`.
+
+Each `sample` preserves the text and its citation.
+The offsets `start` and `end` cover the reading.
+The offsets `from` and `to` include the letters on both sides.
+Set `source` to `original` to compare imported readings where available.
+Use the source on each sample with `read_page`.
+A frequent alternative can belong to another word.
+Check the scans before changing a reading.
+
+Use `reading_examples` to follow every occurrence in a row.
+Keep the same selection, source, and evidence setting.
+Pass the row's `left`, `right`, and the literal `reading`.
+Both sides must have the same number of letters.
+Omit `alternative` for the literal matches.
+Set it to `alternative.form` to inspect that form, including an empty string for adjacent letters.
+
+```sh
+printf '%s\n' '{"reading":"10","left":"学校","right":"来る"}' |
+    mise x -- just analyze "$LIBRARY" reading_examples
+printf '%s\n' '{"reading":"10","left":"学校","right":"来る","alternative":"に"}' |
+    mise x -- just analyze "$LIBRARY" reading_examples
+```
+
+If the literal no longer occurs in the same context, the query returns no examples.
+Check the selection and repeat the comparison if counts change.
+
 ## Trace a reviewed change
 
 Use `revisions` for the first difference on each reviewed page.
