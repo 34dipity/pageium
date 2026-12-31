@@ -83,3 +83,34 @@ test("keeps both printed years together in either order", async () => {
 	])
 		assert.deepEqual([...printedDates(v)], [], v);
 });
+
+test("locates a marked date across a single line break in the original offsets", async () => {
+	const { wrappedDates } = await import("../src/analysis/printed-dates.mts");
+	assert(wrappedDates);
+	const text =
+		"😀明治四十\n二年一月一日、昭和2年\r\n3月、令和２年１月三\n日。二千二十四年\n五月、一九三三(昭和八)\n年四月。";
+	assert.deepEqual(
+		Array.from(wrappedDates(text), (d) => [
+			text.slice(d.start, d.end),
+			d.year,
+			d.month,
+			d.day,
+		]),
+		[
+			["明治四十\n二年一月一日", 42, 1, 1],
+			["昭和2年\r\n3月", 2, 3, null],
+			["令和２年１月三\n日", 2, 1, 3],
+			["二千二十四年\n五月", 2024, 5, null],
+			["一九三三(昭和八)\n年四月", 8, 4, null],
+		],
+	);
+	for (const t of [
+		"令和元年",
+		"昭和三年\n平成三年",
+		"昭和2年\n\n三月",
+		"令和三\n年\uFE00",
+		"2020.1.\n3",
+		"2020年\n2022年",
+	])
+		assert.deepEqual([...wrappedDates(t)], [], t);
+});

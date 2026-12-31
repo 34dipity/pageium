@@ -83,3 +83,27 @@ export function* printedDates(text: string) {
 		};
 	}
 }
+
+const dateChars =
+	"[0-9０-９〇零一二三四五六七八九十百千明治大正昭和平成令元年月日度(（)） 　\\t]";
+const split = new RegExp(`(?<=${dateChars})\\r?\\n(?=${dateChars})`, "gu");
+export function* wrappedDates(text: string) {
+	for (const gap of text.matchAll(split)) {
+		const left = text.slice(Math.max(0, gap.index - 96), gap.index);
+		const offset = gap.index - left.length + left.lastIndexOf("\n") + 1;
+		const right = gap.index + gap[0].length;
+		const joined =
+			text.slice(offset, gap.index) +
+			text
+				.slice(right, right + 96)
+				.split("\n", 1)
+				.join("");
+		if (!joined.includes("年")) continue;
+		for (const hit of printedDates(joined)) {
+			const start = hit.start + offset;
+			const end = hit.end + offset + gap[0].length;
+			if (hit.format === "marked" && start < gap.index && end > right)
+				yield { ...hit, start, end };
+		}
+	}
+}
