@@ -699,3 +699,34 @@ test("validates quotation queries before reading and keeps each call within its 
 	ctrl.abort();
 	for (const tool of [spans, changes]) assert(!(await run(tool, {})).ok);
 });
+
+test("filters long quotations before pagination and preserves counts for the selection", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const source = {
+		base: "local/",
+		books: async () => [{ id: "c".repeat(64), title: "t", folder: "" }],
+		text: async () => ({
+			pages: ["「「例」川", "空", "風」「光", "池」「声", "山", "雨」"],
+		}),
+	};
+	const run = (minPages: number, skip = 0) =>
+		execute(
+			"quotation_spans",
+			{ kind: "crossing", minPages, skip, take: 1 },
+			source,
+			new AbortController().signal,
+		);
+	const first = await run(3);
+	assert(first.ok);
+	const v = JSON.parse(first.text);
+	assert.equal(v.counts.paired, 4);
+	assert.equal(v.counts.crossing, 3);
+	assert.equal(v.total, 2);
+	assert.equal(v.next, 1);
+	assert.equal(v.items[0].pages, 3);
+	const next = JSON.parse((await run(3, 1)).text);
+	assert.equal(next.next, null);
+	assert.equal(next.items[0].closing.page, 6);
+	assert.equal(JSON.parse((await run(4)).text).total, 0);
+	for (const n of [0, 2.5, 100001]) assert(!(await run(n)).ok);
+});

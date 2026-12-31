@@ -5,13 +5,14 @@ import { quotations } from "./quotations.mts";
 interface Options {
 	source: "original" | "current";
 	kind: "all" | "paired" | "open" | "close" | "mismatch" | "crossing";
+	minPages?: number;
 	skip: number;
 	take: number;
 }
 
 export function quotationSpans(
 	pages: Page[],
-	{ source, kind, skip, take }: Options,
+	{ source, kind, minPages = 1, skip, take }: Options,
 ) {
 	const selected =
 		source === "current"
@@ -37,6 +38,7 @@ export function quotationSpans(
 			opening && closing ? 1 + closing.page.page - opening.page.page : 1;
 		const crossing = span > 1 && q.kind === "paired";
 		if (crossing) counts.crossing++;
+		if (span < minPages) continue;
 		if (kind !== "all" && kind !== q.kind && !(kind === "crossing" && crossing))
 			continue;
 		if (total++ < skip || items.length >= take) continue;

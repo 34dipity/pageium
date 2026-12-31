@@ -109,9 +109,10 @@ export const locateMarks = onPages(
 
 export const traceQuotations = onPages(
 	"quotation_spans",
-	"Trace Japanese quotation marks across consecutive pages. Select original to use imported text on reviewed pages. Crossing pairs span multiple pages. Treat unpaired marks as observations.",
+	"Trace Japanese quotation marks across consecutive pages. Select original to use imported text on reviewed pages. Set minPages to count both endpoint pages in a long span. Treat unpaired marks as observations.",
 	{
 		source: choice(["current", "original"], "current"),
+		minPages: integer(1, 100000, 1),
 		kind: choice(
 			["all", "paired", "crossing", "open", "close", "mismatch"],
 			"all",
