@@ -140,9 +140,6 @@
 .text-reader h1 {
 	font-size: 1.625rem;
 }
-.text-reader .page-reading {
-	padding: 0;
-}
 .text-reader nav {
 	display: flex;
 	flex-wrap: wrap;
@@ -206,6 +203,9 @@
 	max-inline-size: 40ic;
 	font-size: 1.125rem;
 	overflow-wrap: anywhere;
+}
+.text-reader .page-reading {
+	padding: 0;
 }
 .page-reading p {
 	white-space: pre-wrap;
