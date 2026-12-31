@@ -78,3 +78,26 @@ test("maps composed syllables and expanded marks back to whole source clusters",
 		{ start: 3, end: 4 },
 	]);
 });
+
+test("exposes both folded offsets for each mismatched pair in closing order", async () => {
+	const mod = await import("../src/recognition.mts");
+	const each = Reflect.get(mod, "bracketSpans");
+	assert.equal(typeof each, "function");
+	const text = "𠮷[「朝】夕)。「a.b(x」(1)2)「末』";
+	const expected = [
+		["「", "】", "」"],
+		["[", ")", "]"],
+		["「", "』", "」"],
+	];
+	const hits = [...each(text)];
+	assert.deepEqual(
+		hits.map((x) => [text[x.opening], text.slice(x.start, x.end), x.expected]),
+		expected,
+	);
+	assert.deepEqual(
+		hits.map((x) => x.opening),
+		[3, 2, text.lastIndexOf("「")],
+	);
+	assert.equal(hits.length, mod.findings(text).bracket);
+	assert.deepEqual(mod.firstFinding(text, "bracket"), { start: 5, end: 6 });
+});

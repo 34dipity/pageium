@@ -16,38 +16,44 @@ const missingGlyph =
 
 const mixedNumber = /(?<=[0-9])[o〇](?=[0-9])/gu;
 const visible = (text: string) => fold(text.replace(/^[^\S\r\n]*□/gmu, "•"));
-function bracketMismatches(input: string) {
+export function* bracketSpans(input: string) {
 	const text = input.replace(/「[^「」]{1,240}」/gu, (quote) =>
 		/[a-z_$]\w*\.\w+\(/u.test(quote) ? quote.replace(/[()]/gu, " ") : quote,
 	);
-	let first: number | undefined;
 	const pairs = "「」『』〈〉《》【】〔〕()[]";
-	const expected: string[] = [];
-	let count = 0;
+	const openings: number[] = [];
 	for (let offset = 0; offset < text.length; offset++) {
 		const mark = text.charAt(offset);
 		const index = pairs.indexOf(mark);
 		if (index < 0) continue;
 		if (
 			mark === ")" &&
-			expected.at(-1) !== ")" &&
+			text.charAt(openings.at(-1) ?? -1) !== "(" &&
 			(/[0-9]$/u.test(text.charAt(offset - 1)) ||
 				/[「『][a-z]$/u.test(text.slice(Math.max(0, offset - 2), offset)))
 		)
 			continue;
-		if (index % 2 === 0) expected.push(pairs.charAt(index + 1));
-		else if (expected.length && expected.pop() !== mark) {
-			first ??= offset;
-			count++;
+		if (index % 2 === 0) {
+			openings.push(offset);
+			continue;
 		}
+		const opening = openings.pop();
+		if (opening === undefined) continue;
+		const expected = pairs.charAt(pairs.indexOf(text.charAt(opening)) + 1);
+		if (expected !== mark)
+			yield { start: offset, end: offset + 1, opening, expected };
 	}
-	return { first, count };
+}
+function countPairs(text: string) {
+	let count = 0;
+	for (const _pair of bracketSpans(text)) count++;
+	return count;
 }
 
 export function firstFinding(text: string, kind: string) {
 	const folded = visible(text);
 	if (kind === "bracket") {
-		const start = bracketMismatches(folded).first;
+		const start = bracketSpans(folded).next().value?.start;
 		return start === undefined ? null : { start, end: start + 1 };
 	}
 	const patterns: Record<string, RegExp> = {
@@ -69,7 +75,7 @@ export function findings(text: string): Record<string, number> {
 		doubled: count(doubled),
 		lookalike: count(lookalikes),
 		unreadable: count(missingGlyph),
-		bracket: bracketMismatches(folded).count,
+		bracket: countPairs(folded),
 		number: count(mixedNumber),
 	};
 }
