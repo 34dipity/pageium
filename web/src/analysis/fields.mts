@@ -51,18 +51,19 @@ export const book: Field<string> = {
 	schema: { type: "string", pattern: "^[a-f0-9]{64}$" },
 	accepts: isBookId,
 };
+export const bookLimit = 256;
 export const books: Field<string[]> = {
 	schema: {
 		type: "array",
 		items: book.schema,
 		uniqueItems: true,
 		minItems: 1,
-		maxItems: 256,
+		maxItems: bookLimit,
 	},
 	accepts: (v): v is string[] =>
 		Array.isArray(v) &&
 		v.length > 0 &&
-		v.length <= 256 &&
+		v.length <= bookLimit &&
 		v.every(isBookId) &&
 		new Set(v).size === v.length,
 };
