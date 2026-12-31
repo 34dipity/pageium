@@ -18,3 +18,22 @@ export function applyPageSizes<T extends Paper>(
 		sizes.clear();
 	});
 }
+
+type PageStyle = Pick<CSSStyleDeclaration, "getPropertyValue">;
+
+export function sizeStack(
+	stack: PageStyle & Pick<CSSStyleDeclaration, "setProperty">,
+	nearby: readonly { surface: { style: PageStyle } }[],
+	defaultRatio: string,
+): void {
+	if (!nearby.length) return;
+	const widest = String(
+		Math.max(
+			...nearby.map(({ surface }) =>
+				Number(surface.style.getPropertyValue("--page-ratio") || defaultRatio),
+			),
+		),
+	);
+	if (stack.getPropertyValue("--widest-ratio") !== widest)
+		stack.setProperty("--widest-ratio", widest);
+}
