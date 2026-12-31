@@ -1,5 +1,10 @@
 import type { Page } from "./corpus.mts";
-import { type Border, borders, type Selection } from "./mark-borders.mts";
+import {
+	adjacentBorders,
+	type Border,
+	borders,
+	type Selection,
+} from "./mark-borders.mts";
 import { MarkCount } from "./mark-count.mts";
 import { AnalysisError } from "./problems.mts";
 
@@ -50,7 +55,7 @@ export function markContexts(
 	const window = new Map(sorted.slice(a.skip, end));
 	if (window.size)
 		for (const p of pages)
-			for (const b of borders(p.text, { ...a, mark: "" }))
+			for (const b of adjacentBorders(p.text, window))
 				window.get(key(b))?.adjacent.add(p, b);
 	const items = [...window.values()].map((x) => ({
 		left: x.left,

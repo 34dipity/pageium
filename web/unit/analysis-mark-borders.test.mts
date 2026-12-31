@@ -36,3 +36,27 @@ test("finds an exact mark between adjacent graphemes without crossing spaces", a
 	);
 	assert.equal(Array.from(api.borders("あああ", { mark: "" })).length, 2);
 });
+
+test("restricts adjacent counts to complete pairs on the requested result page", async () => {
+	const api = await import("../src/analysis/mark-borders.mts");
+	assert("adjacentBorders" in api);
+	const window = new Map([
+		["ああ", { left: "あ", right: "あ" }],
+		["海山", { left: "海", right: "山" }],
+		["が字", { left: "が", right: "字" }],
+		["𠮷々", { left: "𠮷", right: "々" }],
+	]);
+	for (const text of [
+		"あああ。海山\u{e0100} 海山 雨風 𠮷々 が字",
+		"海山 か\u3099字 海山 あああ。鳥獣",
+		"あ\u200dあ 海山\u200d 𠮷々",
+	]) {
+		const all = [...api.borders(text, { mark: "" })].filter((x) =>
+			window.has(x.left + x.right),
+		);
+		const got = [...api.adjacentBorders(text, window)].sort(
+			(a, b) => a.start - b.start,
+		);
+		assert.deepEqual(got, all);
+	}
+});

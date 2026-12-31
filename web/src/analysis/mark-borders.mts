@@ -49,3 +49,38 @@ export function* borders(text: string, filter: Selection): Generator<Border> {
 		previous = segment;
 	}
 }
+
+export function* adjacentBorders(
+	text: string,
+	window: ReadonlyMap<string, Pick<Border, "left" | "right">>,
+): Generator<Border> {
+	if (text.normalize("NFC") !== text || window.size > 20) {
+		for (const b of borders(text, { mark: "" }))
+			if (window.has(b.left + b.right)) yield b;
+		return;
+	}
+	const parts = clusters.segment(text);
+	for (const [pair, { left, right }] of window) {
+		for (
+			let from = text.indexOf(pair);
+			from >= 0;
+			from = text.indexOf(pair, from + 1)
+		) {
+			const start = from + left.length;
+			const a = parts.containing(from);
+			if (
+				a?.index === from &&
+				a.segment === left &&
+				parts.containing(start)?.segment === right
+			)
+				yield {
+					left,
+					right,
+					from,
+					start,
+					end: start,
+					to: start + right.length,
+				};
+		}
+	}
+}
