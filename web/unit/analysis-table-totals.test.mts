@@ -85,3 +85,43 @@ test("pairs each column with its printed total after shorter headings", async ()
 		assert.equal(series[1].cells[1].column, 3);
 	}
 });
+
+test("sums every selected amount when a table has no printed total", async () => {
+	const book = "a".repeat(64),
+		source = {
+			base: "https://host/",
+			books: async () => [{ id: book, title: "A", folder: "" }],
+			text: async () => ({ pages: ["a　1　2　３\nb　－　2　４\nc　1　3"] }),
+		};
+	const run = (args: object) =>
+		execute(
+			"table_totals",
+			{
+				book,
+				page: 1,
+				lines: [1, 2, 3],
+				columns: [2, 3, 4],
+				total: "none",
+				...args,
+			},
+			source,
+			new AbortController().signal,
+		);
+	const r = await run({ blanks: "zero" });
+	assert(r.ok, r.text);
+	const { series, total } = JSON.parse(r.text);
+	assert.equal(total, "none");
+	const [a, b, c] = series;
+	assert.deepEqual(
+		[a.sum, a.status, a.difference, a.printed],
+		["6", "summed", null, null],
+	);
+	assert.equal(b.sum, "6");
+	assert(b.cells[0].assumedZero);
+	assert.equal(c.status, "incomplete");
+	assert.equal(c.sum, null);
+	const col = await run({ axis: "columns", columns: [2] });
+	assert(col.ok, col.text);
+	assert.equal(JSON.parse(col.text).series[0].status, "incomplete");
+	assert(!(await run({ axis: "columns", totalColumns: [2, 3, 4] })).ok);
+});

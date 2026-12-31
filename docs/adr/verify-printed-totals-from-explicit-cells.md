@@ -18,7 +18,7 @@ Keep adjacent delimiters and report the location of each field in a cited readin
 Let the caller choose the separator, number format, and lines on each page.
 Read the following page when the caller selects lines there.
 
-Use the last selected cell in each series as the printed total.
+Use the last selected cell as the printed total or sum the full series without a comparison.
 Sum decimal values with integer arithmetic.
 Keep missing values unknown.
 Callers can choose to count blank fields and dashes as zero in the sum.
