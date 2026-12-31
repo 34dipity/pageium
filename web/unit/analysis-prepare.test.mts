@@ -40,3 +40,30 @@ test("rejects an existing index before contacting the library", async () => {
 	assert(!r.stderr.includes(file));
 	assert(!r.stderr.includes("private"));
 });
+
+test("fails before accessing the library for missing arguments and existing word indexes", async () => {
+	const { spawnSync } = await import("node:child_process");
+	const { fileURLToPath } = await import("node:url");
+	const file = fileURLToPath(
+		new URL("../src/analysis/index-words.mts", import.meta.url),
+	);
+	const run = (args: string[]) =>
+		spawnSync(process.execPath, [file, ...args], {
+			encoding: "utf8",
+			timeout: 12000,
+		});
+	const address = "https://private.invalid/library";
+	for (const args of [[], [address], [address, file, "extra"]]) {
+		const invalid = run(args);
+		assert.equal(invalid.status, 2);
+		assert(!invalid.stdout);
+		assert.match(invalid.stderr, /unused/u);
+		assert(!invalid.stderr.includes("private"));
+	}
+	const blocked = run([address, file]);
+	assert.equal(blocked.status, 1);
+	assert(!blocked.stdout);
+	assert.match(blocked.stderr, /destination already exists/u);
+	assert(!blocked.stderr.includes("private"));
+	assert(!blocked.stderr.includes(file));
+});

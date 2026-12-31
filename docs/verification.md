@@ -160,6 +160,12 @@ For each sample, read the cited page and compare its text from `start` up to `en
 Check `coverage` before comparing two groups.
 Keep library addresses, book names, and page text out of shared logs.
 
+Compare [word analysis](analysis.md#reuse-word-analysis) with and without `PAGEIUM_ANALYSIS_WORDS`.
+Repeat the same book selection and verify the words, counts, citations, and offsets.
+Check the reuse counts for each run.
+Change a space on a test page, withdraw a book, and damage one row in a disposable index.
+Check that changed text uses the dictionary and that the tool can't cite the withdrawn book.
+
 Dictionary tests map byte positions to UTF-16 offsets and compare each token with its source.
 They cover unknown words, combining marks, wrapped lines, and paragraph boundaries.
 For a live check, run `lemma_search` and pass a result's book, page, and start offset to `morphology`.

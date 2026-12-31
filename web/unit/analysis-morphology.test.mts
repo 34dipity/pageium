@@ -60,3 +60,41 @@ test("reuses a dictionary entry within one scan and discards it before the next"
 	withDictionary((t) => analyze(t, "島"));
 	assert(calls.mock.callCount() > done);
 });
+
+test("keeps the full dictionary classification for reuse across word searches", async () => {
+	const { withDictionary, analyze } = await import(
+		"../src/analysis/morphology.mts"
+	);
+	const words = withDictionary((t) => analyze(t, "東京へ行く。𠮷"));
+	assert.deepEqual(
+		words.slice(0, 1).map((w) => [w.subtype, w.subtype2, w.subtype3]),
+		[["固有名詞", "地域", "一般"]],
+	);
+	assert.equal(words.at(-1)?.unknown, true);
+	assert.equal(words.at(-1)?.subtype2, null);
+	assert.equal(words.at(-1)?.subtype3, null);
+});
+
+test("waits for the first uncached page to initialize and release one tokenizer", async (context) => {
+	const { withDictionary, analyze } = await import(
+		"../src/analysis/morphology.mts"
+	);
+	const { Tokenizer, TokenizerBuilder } = await import(
+		"lindera-wasm-ipadic-nodejs"
+	);
+	const build = context.mock.method(TokenizerBuilder.prototype, "build"),
+		free = context.mock.method(Tokenizer.prototype, "free");
+	withDictionary((t) => assert.deepEqual(analyze(t, ""), []));
+	assert.equal(build.mock.callCount(), 0);
+	assert.throws(
+		() =>
+			withDictionary((t) => {
+				analyze(t, "空");
+				analyze(t, "海");
+				throw new Error("stop");
+			}),
+		/stop/u,
+	);
+	assert.equal(build.mock.callCount(), 1);
+	assert.equal(free.mock.callCount(), 1);
+});

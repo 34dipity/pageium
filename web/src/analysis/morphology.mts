@@ -14,6 +14,8 @@ function details(token: Token, unknown: boolean) {
 	return {
 		part: detail(0),
 		subtype: detail(1),
+		subtype2: detail(2),
+		subtype3: detail(3),
 		conjugation: detail(4),
 		form: detail(5),
 		lemma: detail(6),
@@ -24,15 +26,24 @@ interface Dictionary {
 	tokenizer: Tokenizer;
 	entries: Map<number, ReturnType<typeof details>>;
 }
-export function withDictionary<T>(run: (dictionary: Dictionary) => T): T {
+function build() {
 	const b = new TokenizerBuilder();
 	b.setDictionary("embedded://ipadic");
 	b.setMode("normal");
-	const tokenizer = b.build();
+	return b.build();
+}
+export function withDictionary<T>(run: (dictionary: Dictionary) => T): T {
+	let tokenizer: Tokenizer | undefined;
 	try {
-		return run({ tokenizer, entries: new Map() });
+		return run({
+			get tokenizer() {
+				tokenizer ??= build();
+				return tokenizer;
+			},
+			entries: new Map(),
+		});
 	} finally {
-		tokenizer.free();
+		tokenizer?.free();
 	}
 }
 function tokenize({ tokenizer, entries }: Dictionary, text: string) {
@@ -75,6 +86,7 @@ function tokenize({ tokenizer, entries }: Dictionary, text: string) {
 export type Word = ReturnType<typeof tokenize>[number];
 
 export function analyze(dictionary: Dictionary, text: string): Word[] {
+	if (text === "") return [];
 	const raw = tokenize(dictionary, text);
 	const boundaries = new Uint8Array(text.length + 1);
 	for (const part of clusters.segment(text)) boundaries[part.index] = 1;
@@ -105,6 +117,8 @@ export function analyze(dictionary: Dictionary, text: string): Word[] {
 			reading: null,
 			part: null,
 			subtype: null,
+			subtype2: null,
+			subtype3: null,
 			form: null,
 			conjugation: null,
 		});
