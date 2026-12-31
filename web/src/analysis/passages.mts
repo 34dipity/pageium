@@ -2,11 +2,10 @@ import assert from "node:assert/strict";
 import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
 import { cover } from "./cover.mts";
-import { type Target, wordKey } from "./find-word.mts";
 import { scan } from "./lexicon.mts";
 import type { Word } from "./morphology.mts";
 import { sentences } from "./sentences.mts";
-import { InputError } from "./tool.mts";
+import { passageKeys, type Target, wordKey } from "./word-query.mts";
 
 function sample(page: Page, words: Word[], positions: number[]) {
 	const terms = positions.map((i) => {
@@ -30,13 +29,7 @@ export function passages(
 	skip: number,
 	take: number,
 ) {
-	const keys = queries.map((q) => wordKey(q.trim(), field));
-	if (
-		new Set(keys).size !== keys.length ||
-		keys.some((q) => !q || /\s/u.test(q)) ||
-		limit < keys.length
-	)
-		throw new InputError();
+	const keys = passageKeys(queries, field, limit);
 	const rows: ReturnType<typeof sample>[] = [];
 	let matches = 0;
 	const analysis = scan(pages, (p, words) => {

@@ -4,6 +4,7 @@ import { choice, integer, optional, query } from "./fields.mts";
 import { AnalysisError, atStage } from "./problems.mts";
 import { onPages } from "./scope.mts";
 import { tool } from "./tool.mts";
+import { passageKeys, singleWord, type Target } from "./word-query.mts";
 export const morphology = tool(
 	"morphology",
 	"Inspect Japanese word forms, readings and parts of speech on a page. Start at a UTF-16 offset. Treat dictionary readings as estimates.",
@@ -32,6 +33,9 @@ const target = {
 	field: choice(["lemma", "reading", "surface"], "lemma"),
 	...part,
 };
+function checkWord(a: Target) {
+	singleWord(a.query, a.field);
+}
 export const lemmaSearch = onPages(
 	"lemma_search",
 	"Find a single word by dictionary form, surface or kana reading. Filter by Japanese part and subtype. Unknown words require surface.",
@@ -43,6 +47,7 @@ export const lemmaSearch = onPages(
 			a.skip,
 			a.take,
 		),
+	checkWord,
 );
 
 const terms = {
@@ -71,6 +76,9 @@ export const findPassages = onPages(
 		);
 		return passages(pages, a.terms, a.field, a.span, a.skip, a.take);
 	},
+	(a) => {
+		passageKeys(a.terms, a.field, a.span);
+	},
 );
 export const wordForms = onPages(
 	"word_forms",
@@ -98,4 +106,5 @@ export const nearbyTerms = onPages(
 			a.skip,
 			a.take,
 		),
+	checkWord,
 );

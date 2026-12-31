@@ -1,6 +1,7 @@
 import { InputError, type Source } from "./tool.mts";
 
 const messages = {
+	output: "The result exceeds 64 KiB. Reduce take, size or the book selection.",
 	settings:
 		"Set the local model and vector index settings before a semantic search.",
 	index: "Could not read valid page vectors. Check the local index.",
@@ -58,4 +59,10 @@ export function problem(error: unknown) {
 	if (error instanceof InputError) return "Check the tool arguments.";
 	if (error instanceof AnalysisError) return messages[error.stage];
 	return "Analysis failed. Try fewer books or pages.";
+}
+
+export function encodeResult(result: object) {
+	const text = JSON.stringify(result);
+	if (Buffer.byteLength(text) > 65536) throw new AnalysisError("output");
+	return text;
 }

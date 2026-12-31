@@ -3,29 +3,18 @@ import type { Page } from "./corpus.mts";
 import { display, scan } from "./lexicon.mts";
 import type { Word } from "./morphology.mts";
 import { cite } from "./pages.mts";
-import { InputError } from "./tool.mts";
-export interface Target {
-	query: string;
-	field: "lemma" | "surface" | "reading";
-	part?: string;
-	subtype?: string;
-}
+import { singleWord, type Target, wordKey } from "./word-query.mts";
+
+export { type Target, wordKey };
 export function selected(w: Word, filter: { part?: string; subtype?: string }) {
 	return (
 		(!filter.part || filter.part === w.part) &&
 		(!filter.subtype || filter.subtype === w.subtype)
 	);
 }
-export function wordKey(s: string, field: Target["field"]) {
-	const n = s.normalize("NFKC").toLowerCase();
-	return field === "reading"
-		? n.replace(/[ぁ-ゖ]/gu, (c) => String.fromCharCode(c.charCodeAt(0) + 96))
-		: n;
-}
 export function wordMatcher(target: Target) {
 	const { field } = target;
-	const q = wordKey(target.query.trim(), field);
-	if (!q || /\s/u.test(q)) throw new InputError();
+	const q = singleWord(target.query, field);
 	return (w: Word) => {
 		const value = w[field];
 		return (

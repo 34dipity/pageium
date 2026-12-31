@@ -45,3 +45,30 @@ test("rejects unknown keys and applies declared defaults before tool execution",
 	});
 	assert.equal(count, 1);
 });
+
+test("checks argument combinations before preparing a read", async () => {
+	const { tool, InputError } = await import("../src/analysis/tool.mts");
+	const { integer } = await import("../src/analysis/fields.mts");
+	let reads = 0;
+	const t = tool(
+		"range",
+		"Read pages.",
+		{ from: integer(1, 10, 2), through: integer(1, 10) },
+		async ({ from, through }) => {
+			reads++;
+			return through - from + 1;
+		},
+		({ from, through }) => {
+			if (from > through) throw new InputError();
+		},
+	);
+	assert.equal(typeof t.prepare, "function");
+	for (const v of [{}, { through: 1 }, { through: 11 }, { through: 2, x: 1 }])
+		assert.throws(() => t.prepare(v), InputError);
+	const read = t.prepare({ through: 5 });
+	const source = { base: "", books: async () => [], text: async () => null };
+	await assert.rejects(read(source, AbortSignal.abort()));
+	assert.equal(reads, 0);
+	assert.equal(await read(source, new AbortController().signal), 4);
+	assert.equal(reads, 1);
+});

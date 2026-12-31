@@ -50,6 +50,36 @@ The tools skip missing books when computing statistics.
 Counts can change between calls if a book or its permissions change.
 For lists, set `take` from 1 to 20 and pass `next` as `skip` until it returns null.
 
+## Run analyses together
+
+Use `analyze_batch` to [share the first reading of each book](adr/share-book-readings-within-one-request.md) across one to six analyses.
+For example, compare a warning count with the first three affected passages.
+
+```sh
+mise x -- just analyze "$LIBRARY" analyze_batch <<'JSON'
+{
+  "calls": [
+    {"tool": "quality", "arguments": {"take": 1}},
+    {"tool": "quality_hits", "arguments": {"kind": "bracket", "take": 3}}
+  ]
+}
+JSON
+```
+
+Each entry takes the usual arguments for its tool.
+Use `{}` for the defaults.
+Choose independent analyses and keep batches separate.
+The command checks names and arguments before reading the catalog.
+Each entry in `results` contains the tool name and its `result` in request order.
+Check `coverage.missing` for books without text.
+An error stops the group and returns no partial results.
+
+The [limits](#connect-an-assistant) apply to the entire call.
+Each distinct book counts once, even when two tools request it.
+The worker reads the catalog once and downloads each selected book at most once.
+Different books can change between downloads.
+The next call reads the catalog again, including after a change in access.
+
 ## Search and compare
 
 Use `concordance` to count non-overlapping matches within pages.
@@ -445,7 +475,7 @@ A client can store results or send them to a model provider.
 Check its permissions and data handling before connecting private books.
 
 The process handles up to eight outstanding calls in sequence.
-Each analysis runs for up to 90 seconds.
+Each call runs for up to 90 seconds.
 Input and tool output each have a limit of 64 KiB.
 A call can read up to 256 books, 100,000 pages, and 32 million UTF-16 code units including original readings.
 The limit for a single reading is 262,144 code units.

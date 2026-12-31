@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { bookLimit } from "./fields.mts";
 import type { Library } from "./library.mts";
 
 import { AnalysisError } from "./problems.mts";
@@ -13,6 +14,11 @@ export interface Page {
 
 export type Corpus = Awaited<ReturnType<typeof collect>>;
 
+export function checkSelection(books: number, pages: number, units: number) {
+	if (books > bookLimit || pages > 100_000 || units > 32_000_000)
+		throw new AnalysisError("scope");
+}
+
 export async function collect(
 	library: Pick<Library, "books" | "text" | "base">,
 	ids: readonly string[] | undefined,
@@ -21,7 +27,7 @@ export async function collect(
 	const catalog = await library.books(signal);
 	const found = new Map(catalog.map((item) => [item.id, item]));
 	const scope = ids ?? Array.from(found.keys());
-	if (scope.length > 256) throw new AnalysisError("scope");
+	checkSelection(scope.length, 0, 0);
 	assert(new Set(scope).size === scope.length);
 	const books = scope.map((id) => {
 		const title = found.get(id);
@@ -46,8 +52,7 @@ export async function collect(
 			const citation = data.citations?.[i],
 				original = data.originals?.[page];
 			size += text.length + (original?.length ?? 0);
-			if (size > 32_000_000 || pages.length >= 100_000)
-				throw new AnalysisError("scope");
+			checkSelection(scope.length, pages.length + 1, size);
 			if (!text.trim()) empty++;
 			if (original !== undefined) reviewed++;
 			const record = citation ? `${library.base}pages/${citation}` : undefined;

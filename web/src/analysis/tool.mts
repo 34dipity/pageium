@@ -23,6 +23,7 @@ export function tool<S extends Shape, T>(
 	description: string,
 	shape: S,
 	invoke: (args: Args<S>, source: Source, signal: AbortSignal) => Promise<T>,
+	check?: (args: Args<S>) => void,
 ) {
 	const fields = Object.entries(shape);
 	const properties = Object.fromEntries(
@@ -42,23 +43,30 @@ export function tool<S extends Shape, T>(
 		destructiveHint: false,
 		openWorldHint: false,
 	};
-	return {
-		info: { name, description, inputSchema, annotations },
-		async run(input: unknown, source: Source, signal: AbortSignal) {
-			if (
-				!isRecord(input) ||
-				Object.keys(input).some((k) => !Object.hasOwn(shape, k))
-			)
-				throw new InputError();
-			const values: Record<string, unknown> = Object.fromEntries(
-				fields.map(([k, f]) => [
-					k,
-					Object.hasOwn(input, k) ? input[k] : f.schema.default,
-				]),
-			);
-			if (!valid(shape, values)) throw new InputError();
+	function prepare(input: unknown) {
+		if (
+			!isRecord(input) ||
+			Object.keys(input).some((k) => !Object.hasOwn(shape, k))
+		)
+			throw new InputError();
+		const values: Record<string, unknown> = Object.fromEntries(
+			fields.map(([k, f]) => [
+				k,
+				Object.hasOwn(input, k) ? input[k] : f.schema.default,
+			]),
+		);
+		if (!valid(shape, values)) throw new InputError();
+		check?.(values);
+		return async (source: Source, signal: AbortSignal) => {
 			signal.throwIfAborted();
 			return invoke(values, source, signal);
+		};
+	}
+	return {
+		info: { name, description, inputSchema, annotations },
+		prepare,
+		async run(input: unknown, source: Source, signal: AbortSignal) {
+			return prepare(input)(source, signal);
 		},
 	};
 }
