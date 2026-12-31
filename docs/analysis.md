@@ -712,10 +712,20 @@ printf '%s\n' '{"kind":"bracket","take":3}' |
 ```
 
 By default, `total` in `quality_hits` equals the count for the requested kind in `quality` for the same selection.
+The `counts` object omits kinds with zero hits.
 The `pages` field counts distinct pages with a hit.
 The [recognition rules](adr/keep-recognition-counts-and-citations-together.md) can match across spaces and line breaks.
 Each citation keeps the full source span.
 A blank reading has null offsets and a null match.
+
+The `number` rule checks for `O`, `o`, or `〇` between digits after normalization.
+It [recognizes five printed oxides](adr/recognize-printed-oxide-formulas-before-folding.md) before normalization.
+Fe₂O₃, Fe₃O₄, Al₂O₃, Cr₂O₃, and P₂O₅ can also use ordinary digits throughout, as in Fe3O4.
+Each formula must use the case shown and stand apart from Latin letters, numbers, combining marks, format characters, and underscores.
+A period or comma followed by a digit can extend a number.
+
+The rule still flags Fe3O1, Fe3o4, and Fe3O followed by a line break and 4.
+Use `concordance` with `mode` set to `verbatim` to find the printed formulas.
 
 For a bracket mismatch, check the closing mark and the cited `opening`.
 The `expected` character is the closing mark for the normalized opening.
