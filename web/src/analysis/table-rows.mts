@@ -1,7 +1,7 @@
 import { location } from "./catalog.mts";
 import { collect } from "./corpus.mts";
 import { choice, integer } from "./fields.mts";
-import { readPage } from "./pages.mts";
+import { pageReading } from "./pages.mts";
 import { display, fields, lines } from "./table-cells.mts";
 import { tool } from "./tool.mts";
 
@@ -24,11 +24,9 @@ export const tableRows = tool(
 	},
 	async (a, source, signal) => {
 		const { pages } = await collect(source, [a.book], signal);
-		const { text, ...citation } = readPage(
+		const { text, ...citation } = pageReading(
 			pages,
 			a.page,
-			0,
-			32000000,
 			a.source === "original",
 		);
 		const columns = Array.from(
