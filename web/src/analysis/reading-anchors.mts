@@ -42,21 +42,36 @@ function anchors(a: Reading, b: Reading) {
 	return pairs;
 }
 
-export function alignedGaps(a: Reading, b: Reading) {
+export function alignedGaps(
+	a: Reading,
+	b: Reading,
+	alignment: Alignment = "strict",
+) {
+	const { pairs, counts } = ordered(a, b, alignment);
+	const rank =
+		alignment === "longest" && counts.crossed
+			? new Map(
+					pairs
+						.map((p) => p.y)
+						.sort((a, b) => a - b)
+						.map((y, i) => [y, i]),
+				)
+			: null;
 	const gaps = [];
 	let matched = 0,
-		crossed = 0,
 		through = 0;
 	let previous: ReturnType<typeof anchors>[number] | undefined;
-	for (const p of anchors(a, b)) {
+	for (const p of pairs) {
 		if (p.crossed) {
-			crossed++;
 			previous = undefined;
 			continue;
 		}
 		matched += p.x + width - Math.max(p.x, through);
 		through = p.x + width;
-		if (previous) {
+		if (
+			previous &&
+			(!rank || rank.get(p.y) === (rank.get(previous.y) ?? -2) + 1)
+		) {
 			const start = previous.x + width,
 				otherStart = previous.y + width;
 			if (
@@ -68,7 +83,7 @@ export function alignedGaps(a: Reading, b: Reading) {
 		}
 		previous = p;
 	}
-	return { matched, crossed, gaps };
+	return { matched, ...counts, gaps };
 }
 
 function ordered(a: Reading, b: Reading, alignment: Alignment) {

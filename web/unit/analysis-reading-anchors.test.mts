@@ -118,3 +118,30 @@ test("measures recovered context on both sides without deciding a tie", async ()
 	assert.equal(tie.page.matched, 0);
 	assert.equal(tie.recovered, 0);
 });
+
+test("blocks suggestions across a discarded match on either side", async () => {
+	const { reading, alignedGaps } = await import(
+		"../src/analysis/reading-anchors.mts"
+	);
+	const a = reading("01234567X89abcdYefghijLINK");
+	const b = reading("01234567LINK89abcdZefghij");
+	const normal = alignedGaps(a, b);
+	assert.equal(normal.gaps.length, 0);
+	assert.deepEqual(alignedGaps(a, b, "strict"), normal);
+	const forward = alignedGaps(a, b, "longest");
+	assert.equal(forward.matched, 20);
+	assert.equal(forward.crossed, 7);
+	assert.equal(forward.recovered, 6);
+	assert.deepEqual(forward.gaps, [
+		{ start: 15, end: 16, otherStart: 18, otherEnd: 19 },
+	]);
+	const reverse = alignedGaps(b, a, "longest");
+	assert.deepEqual(reverse.gaps, [
+		{ start: 18, end: 19, otherStart: 15, otherEnd: 16 },
+	]);
+	assert.equal(reverse.matched, forward.matched);
+	assert.deepEqual(
+		alignedGaps(reading("abcdXefgh"), reading("efghQabcd"), "longest"),
+		{ matched: 0, crossed: 2, recovered: 0, gaps: [] },
+	);
+});
