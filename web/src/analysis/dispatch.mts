@@ -1,3 +1,4 @@
+import { batch } from "./batch.mts";
 import { listBooks, page } from "./catalog.mts";
 import { contexts } from "./context-variants.mts";
 import {
@@ -30,7 +31,7 @@ import {
 } from "./search.mts";
 import type { Source } from "./tool.mts";
 
-const tools = [
+const analyses = [
 	listBooks,
 	page,
 	find,
@@ -60,6 +61,7 @@ const tools = [
 	nameMentions,
 	namePairs,
 ];
+const tools = [...analyses, batch(analyses)];
 export const definitions = tools.map((t) => t.info);
 export interface ResponseText {
 	ok: boolean;
