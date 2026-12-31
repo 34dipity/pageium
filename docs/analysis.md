@@ -565,6 +565,10 @@ The `total` and `pages` fields include the kind filter.
 
 Use `timeline_overlap` to compare complete dates from at least two books.
 Raise `minBooks` to require more books.
+To compare one volume with the rest, pass its identifier as `anchorBook`.
+Include the volume in `books` if you limit the selection.
+The first sample for each matching date comes from the selected volume.
+Check `list_books` if you get no matches.
 Both tools accept the same date filters and `source`.
 Select `original` to use imported readings where available.
 Check each citation for the reading that supplied the row.
@@ -574,9 +578,9 @@ printf '%s\n' '{"year":1930,"take":3}' |
     mise x -- just analyze "$LIBRARY" timeline_overlap
 ```
 
-The `entries` and `dates` fields count rows and distinct dates before applying `minBooks`.
+The `entries` and `dates` fields count rows and distinct dates before applying `minBooks` and `anchorBook`.
 The comparison supports up to 50,000 distinct dates.
-The `matchedEntries` and `total` fields count rows and dates after applying the threshold.
+The `matchedEntries` and `total` fields count rows and dates after applying both filters.
 Each result includes two samples from different books.
 Pass the year, month and day to `timeline_entries` with `kind` set to `day` to read every matching row.
 

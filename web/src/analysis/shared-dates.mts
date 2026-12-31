@@ -20,7 +20,11 @@ interface Group {
 	samples: { page: Page; row: Row }[];
 }
 
-export function sharedDates(selection: Page[], a: Args<typeof dateFields>) {
+export function sharedDates(
+	selection: Page[],
+	a: Args<typeof dateFields>,
+	anchorBook?: string,
+) {
 	const dates = new Map<number, Group>();
 	let entries = 0;
 	for (const page of readings(selection, a.source)) {
@@ -54,7 +58,9 @@ export function sharedDates(selection: Page[], a: Args<typeof dateFields>) {
 			if (group.last !== page) group.pages++;
 			if (group.last.book !== page.book) {
 				group.books++;
-				if (group.samples.length === 1) group.samples.push({ page, row });
+				if (page.book === anchorBook)
+					group.samples = [{ page, row }, ...group.samples.slice(0, 1)];
+				else if (group.samples.length === 1) group.samples.push({ page, row });
 			}
 			group.last = page;
 		}

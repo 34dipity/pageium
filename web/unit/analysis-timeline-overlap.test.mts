@@ -85,3 +85,52 @@ test("rejects a chronology selection with over fifty thousand dates", async () =
 	assert.equal(data.dates, 252);
 	assert.equal(data.total, 0);
 });
+
+test("includes the chosen book first even when two books precede it", async () => {
+	const ids = ["a", "b", "c", "d"].map((s) => s.repeat(64)),
+		[first, second, anchor] = ids;
+	assert(first && second && anchor);
+	const page = (label: string) =>
+		["2000年", "月日　町の動向", `${label}　記事`].join("\n");
+	let reads = 0;
+	const source = {
+		base: "https://host/",
+		books: async () => {
+			reads++;
+			return ids.map((id) => ({ id, title: "sample", folder: "" }));
+		},
+		text: async (id: string) => ({
+			pages:
+				id === anchor
+					? [page("5・2"), page("5・2")]
+					: [page("5・1"), page("5・2")],
+		}),
+	};
+	const run = (args: object) =>
+		execute("timeline_overlap", args, source, new AbortController().signal);
+	assert(!(await run({ anchorBook: anchor, books: [first, second] })).ok);
+	assert(!(await run({ anchorBook: 4 })).ok);
+	assert.equal(reads, 0);
+	const r = await run({ anchorBook: anchor, minBooks: 4 });
+	assert(r.ok, r.text);
+	const data = JSON.parse(r.text);
+	assert.equal(data.total, 1);
+	assert.equal(data.entries, 8);
+	assert.equal(data.dates, 2);
+	assert.equal(data.matchedEntries, 5);
+	const date = data.items[0];
+	assert.equal(date.day, 2);
+	const [a, b] = date.samples;
+	assert.equal(a.book, anchor);
+	assert.equal(a.page, 1);
+	assert.equal(b.book, first);
+	const early = await run({
+		books: [anchor, second, first],
+		anchorBook: anchor,
+	});
+	assert(early.ok);
+	assert.equal(JSON.parse(early.text).items[0].samples[1].book, second);
+	const absent = await run({ anchorBook: anchor, day: 1 });
+	assert(absent.ok);
+	assert.equal(JSON.parse(absent.text).total, 0);
+});
