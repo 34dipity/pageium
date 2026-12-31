@@ -5,8 +5,8 @@ import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
 import { cite } from "./pages.mts";
 
-const controls = /(?![\n\r\t\f])\p{Cc}/gu;
-const direction = /\p{Bidi_Control}/gu;
+export const controls = /(?![\n\r\t\f])\p{Cc}/gu;
+export const direction = /\p{Bidi_Control}/gu;
 function locate(text: string, kind: string) {
 	const direct =
 		kind === "control" ? controls : kind === "direction" ? direction : null;
