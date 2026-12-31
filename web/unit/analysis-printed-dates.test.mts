@@ -114,3 +114,23 @@ test("locates a marked date across a single line break in the original offsets",
 	])
 		assert.deepEqual([...wrappedDates(t)], [], t);
 });
+
+test("preserves an unmarked year after a word that ends in an era initial", async () => {
+	const { printedDates, wrappedDates } = await import(
+		"../src/analysis/printed-dates.mts"
+	);
+	const a = "説明2024年、多大２０００年度、昭・4・7・15";
+	assert.deepEqual(
+		Array.from(printedDates(a), (d) => [a.slice(d.start, d.end), d.era]),
+		[
+			["2024年", null],
+			["２０００年度", null],
+			["昭・4・7・15", "昭和"],
+		],
+	);
+	const b = `${"年\n".repeat(10000)}令和\n元年`;
+	assert.deepEqual(
+		Array.from(wrappedDates(b), (d) => b.slice(d.start, d.end)),
+		["令和\n元年"],
+	);
+});

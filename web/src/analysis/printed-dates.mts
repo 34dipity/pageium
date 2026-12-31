@@ -7,7 +7,8 @@ const number = "[0-9０-９〇零一二三四五六七八九十百千]{1,7}";
 const positional = /^[0-9０-９〇零一二三四五六七八九]{4}$/u;
 const separator = "[・.．/／-]";
 const edge = "[0-9０-９〇零一二三四五六七八九十百千万億兆]";
-const prefix = `(?:(${eras.join("|")}|[明大昭平令])${blank}(?:・${blank})?|(?<!${edge})(?<!${edge}${separator}))`;
+const short = `[明大昭平令](?=${blank}(?:・${blank})?(?:元|${number})${blank}${separator})`;
+const prefix = `(?:(${eras.join("|")}|${short})${blank}(?:・${blank})?|(?<!${edge})(?<!${edge}${separator}))`;
 const other = `(?:([(（])${blank}(${eras.join("|")})?(元|${number})${blank}([)）])${blank})?`;
 const marked = `${other}年(?:度|${blank}(?<monthText>${number})${blank}月(?:${blank}(?<dayText>${number})${blank}日)?)?`;
 const compact = `(?<separator>${separator})${blank}(?<compactMonth>${number})${blank}\\k<separator>${blank}(?<compactDay>${number})(?!${edge}|${separator}${edge})`;
@@ -38,7 +39,7 @@ function years(hit: RegExpMatchArray) {
 	return { era, year, unmarkedYear };
 }
 export function* printedDates(text: string) {
-	const parts = clusters.segment(text);
+	let parts: Intl.Segments | undefined;
 	for (const hit of text.matchAll(date)) {
 		const [form, label, first = ""] = hit;
 		const {
@@ -59,6 +60,7 @@ export function* printedDates(text: string) {
 		const month = printedNumber(m ?? mm ?? ""),
 			day = printedNumber(d ?? dd ?? "");
 		if (((m || mm) && month === null) || ((d || dd) && day === null)) continue;
+		parts ??= clusters.segment(text);
 		const start = hit.index,
 			end = start + form.length;
 		if (
@@ -98,7 +100,7 @@ export function* wrappedDates(text: string) {
 				.slice(right, right + 96)
 				.split("\n", 1)
 				.join("");
-		if (!joined.includes("年")) continue;
+		if (joined.length < 4 || !joined.includes("年")) continue;
 		for (const hit of printedDates(joined)) {
 			const start = hit.start + offset;
 			const end = hit.end + offset + gap[0].length;
