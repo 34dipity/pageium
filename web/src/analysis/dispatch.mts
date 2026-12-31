@@ -1,3 +1,4 @@
+import { annotationHits } from "./annotation-hits.mts";
 import { batch } from "./batch.mts";
 import { listBooks, page } from "./catalog.mts";
 import { compareOcr } from "./compare-ocr.mts";
@@ -75,6 +76,7 @@ const analyses = [
 	contexts,
 	readingAlternatives,
 	readingExamples,
+	annotationHits,
 	dates,
 	tableRows,
 	tableTotals,
