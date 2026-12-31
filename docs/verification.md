@@ -161,6 +161,13 @@ The second request withdraws access to one book.
 The test checks the cited matches and the exact sequence of read requests.
 Other tests cover invalid replies, input limits, cancellations, and original readings.
 
+Compare each result of [a batch](analysis.md#run-analyses-together) with the same call on its own.
+Include overlapping selections, a missing reading, and both library formats.
+Check the request log for one catalog read and at most one text request per book.
+Edit a page and withdraw a book between calls.
+Check the updated citations and confirm that errors reveal no earlier passages.
+Compare elapsed times for the same six analyses in both orders.
+
 For a local comparison, select a phrase with complete graphemes and run `concordance` in `verbatim` mode.
 Count non-overlapping occurrences in each current page of a private copy.
 Compare the sum with `total` and the number of matching pages with `pages`.
