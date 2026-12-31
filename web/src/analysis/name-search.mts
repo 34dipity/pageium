@@ -7,8 +7,8 @@ import { type Options, results, sample, spelling } from "./name-results.mts";
 
 export function candidates(pages: Page[], a: Options & { min: number }) {
 	const counts = new NameCounts();
-	const analysis = scan(pages, (page, words) => {
-		for (const n of names(page.text, words, a.mode === "joined"))
+	const analysis = scan(pages, (page, words, probe) => {
+		for (const n of names(page.text, words, a.mode === "joined", probe))
 			counts.add(page, n);
 	});
 	return { analysis, ...results(counts, a) };
@@ -21,9 +21,9 @@ export function mentions(pages: Page[], a: Options & { query: string }) {
 	const items: ReturnType<typeof hit>[] = [];
 	let total = 0,
 		found = 0;
-	const analysis = scan(pages, (page, words) => {
+	const analysis = scan(pages, (page, words, probe) => {
 		let first = true;
-		for (const n of names(page.text, words, a.mode === "joined")) {
+		for (const n of names(page.text, words, a.mode === "joined", probe)) {
 			if (!matches(n, filter)) continue;
 			if (first) found++;
 			first = false;

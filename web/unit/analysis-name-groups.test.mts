@@ -40,3 +40,24 @@ test("joins adjacent name parts without crossing punctuation or a new line", asy
 			assert(!values(`山田${gap}太郎`, true).some((n) => n.role === "full"));
 	});
 });
+
+test("uses the scan dictionary to verify ambiguous joins at the same word boundaries", async () => {
+	const { scan } = await import("../src/analysis/lexicon.mts");
+	const { names } = await import("../src/analysis/name-groups.mts");
+	const text = "山田 太郎。";
+	scan([{ book: "a", page: 1, url: "u", text }], (_, words, probe) => {
+		assert.equal(typeof probe, "function");
+		const terms: string[] = [];
+		const both = Array.from(
+			names(text, words, true, (s) => {
+				terms.push(s);
+				return probe(s);
+			}),
+		);
+		assert.deepEqual(terms, ["山田太郎"]);
+		assert.equal(both[0]?.role, "full");
+		const other = Array.from(names(text, words, true, () => probe("東京大学")));
+		assert.equal(other.length, 2);
+		assert.equal(other[1]?.kind, "place");
+	});
+});

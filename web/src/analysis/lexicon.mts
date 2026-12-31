@@ -9,7 +9,7 @@ export const checkSize = (text: string) => {
 };
 export function scan(
 	pages: Page[],
-	visit: (page: Page, words: Word[]) => void,
+	visit: (page: Page, words: Word[], probe: (text: string) => Word[]) => void,
 ) {
 	let tokens = 0,
 		unknown = 0,
@@ -30,7 +30,7 @@ export function scan(
 					if (w.unknown) unknown++;
 					if (w.surface.length > 120) oversized++;
 				}
-				visit(p, words);
+				visit(p, words, (text) => analyze(t, text));
 			}
 		});
 	} finally {

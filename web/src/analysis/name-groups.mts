@@ -1,9 +1,10 @@
 import { analyze, type Word, withDictionary } from "./morphology.mts";
 import { classify, type Name } from "./name-parts.mts";
 
-function compact(a: Name, b: Word) {
+type Probe = (text: string) => Word[];
+function compact(a: Name, b: Word, probe: Probe) {
 	if (a.end === b.start || !classify(b)) return false;
-	const [x, y, ...rest] = withDictionary((t) => analyze(t, a.term + b.surface));
+	const [x, y, ...rest] = probe(a.term + b.surface);
 	return (
 		!!x &&
 		!!y &&
@@ -14,7 +15,7 @@ function compact(a: Name, b: Word) {
 		classify(y)?.role === "given"
 	);
 }
-function joined(a: Name, b: Word): Name | null {
+function joined(a: Name, b: Word, probe: Probe): Name | null {
 	if (b.unknown) return null;
 	const place =
 		a.kind === "place" &&
@@ -22,7 +23,8 @@ function joined(a: Name, b: Word): Name | null {
 		b.subtype === "接尾" &&
 		b.subtype2 === "地域";
 	const person =
-		a.role === "family" && (classify(b)?.role === "given" || compact(a, b));
+		a.role === "family" &&
+		(classify(b)?.role === "given" || compact(a, b, probe));
 	if (!person && !place) return null;
 	return {
 		...a,
@@ -32,7 +34,12 @@ function joined(a: Name, b: Word): Name | null {
 		parts: [...a.parts, b],
 	};
 }
-export function* names(text: string, words: Word[], combine: boolean) {
+export function* names(
+	text: string,
+	words: Word[],
+	combine: boolean,
+	probe: Probe = (s) => withDictionary((t) => analyze(t, s)),
+) {
 	let pending: Name | null = null;
 	for (const w of words) {
 		if (pending) {
@@ -40,7 +47,7 @@ export function* names(text: string, words: Word[], combine: boolean) {
 			const pair =
 				w.end - pending.start <= 120 &&
 				/^[\t\p{Zs}]*$/u.test(text.slice(pending.end, w.start))
-					? joined(pending, w)
+					? joined(pending, w, probe)
 					: null;
 			if (pair) {
 				yield pair;
