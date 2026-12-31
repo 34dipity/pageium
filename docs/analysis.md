@@ -782,6 +782,66 @@ A run over 512 UTF-16 units has a null `match`.
 The `first` and `last` fields show complete characters within 24 UTF-16 units of each end.
 An edge can be empty when a single character exceeds the limit.
 
+## Verify a printed total
+
+Use `table_rows` to [inspect the fields on a page](adr/verify-printed-totals-from-explicit-cells.md).
+Supply `book` and `page` as for `read_page`.
+Check the digest of each reading when you compare results across calls.
+Use `source` set to `original` for a separate imported reading on each requested page.
+
+Lines and columns start at 1.
+A carriage return and line feed together count as one line break.
+A single carriage return, line feed, line separator, or paragraph separator also starts a line.
+Each separator starts a field.
+The tools preserve consecutive and trailing empty fields.
+The default separator is an ideographic space.
+Use `separator` to choose `space`, `tab`, or `pipe` for an ASCII delimiter.
+
+Pass `next` as `firstLine` for more rows or a row's `nextColumn` as `firstColumn` for more fields.
+Use `take` for rows and `width` for columns.
+The response covers up to 128 cells.
+Use the offsets to read a field longer than 40 UTF-16 code units.
+It has a null text and value.
+
+Use `table_totals` with the same reading and format.
+The default `axis` is `rows`.
+The example compares the sum of columns 2 and 4 with the printed total in column 6.
+Include `book` and `page` in your request.
+
+```json
+{"lines":[3,4,5],"columns":[2,4,6],"axis":"rows"}
+```
+
+For `axis` set to `columns`, the last selected line contains the totals.
+Use `nextLines` to append lines from the following page.
+If the total row omits headings, use `totalColumns` to pair each selected column with a field in the total row.
+For example, a total row on the next page can omit two date fields.
+
+```json
+{"lines":[3,4,5],"nextLines":[1],"columns":[4,5],"totalColumns":[2,3],"axis":"columns"}
+```
+
+Use distinct numbers within each list.
+The tool follows the order you supply.
+Select up to 32 lines across both pages, 32 columns, and 128 cells in total.
+By default, each series needs at least one amount and a printed total.
+For a table without a printed total, set `total` to `none` and omit `totalColumns`.
+The tool adds all selected fields and reports a complete sum as `summed`.
+
+The tools read positional kanji digits, ASCII digits, fullwidth digits, optional signs, commas for groups of three digits, and a decimal point.
+The default leaves a value with an ideographic comma unresolved.
+Set `comma` to `thousands` to read `一、二三四` as 1234 or `decimal` to read it as 1.234.
+Check amounts and percentages in separate calls when they use different conventions.
+
+Values and sums are exact decimal strings.
+The difference is the sum minus the printed total.
+Each comparison has status `balanced`, `different`, or `incomplete`.
+Use `blanks` set to `zero` to count empty fields and a single hyphen or minus sign as zero in the sum.
+Check `assumedZero` on each cell.
+A missing column, unreadable value, or blank total keeps the series incomplete.
+Inspect the scan before correcting a reading.
+A printed discrepancy can survive a faithful transcription.
+
 ## Check repeated phrases within a line
 
 Use `phrase_runs` to [find the shortest repeating unit](adr/report-the-shortest-period-of-a-repeated-phrase.md).
