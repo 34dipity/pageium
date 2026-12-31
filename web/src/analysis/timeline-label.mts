@@ -2,7 +2,13 @@ import { printedNumber } from "./printed-number.mts";
 
 const numeral =
 	/^(?:[0-9０-９零〇一二三四五六七八九]{1,2}|[一二三四五六七八九]?十[一二三四五六七八九]?)$/u;
-const missing = /^[□〓\uFFFD]?$/u;
+function missing(part: string) {
+	return (
+		part === "" ||
+		(/[□〓\uFFFD]/u.test(part) &&
+			/^[0-9０-９零〇一二三四五六七八九十□〓\uFFFD]{1,3}$/u.test(part))
+	);
+}
 export const labelKinds = [
 	"day",
 	"month",
@@ -21,12 +27,12 @@ export function timelineLabel(year: number, label: string) {
 	const month = numeral.test(left) ? printedNumber(left) : null;
 	const second = numeral.test(right) ? printedNumber(right) : null;
 	const range = mark === "～";
-	if (range && (month === null || second === null)) return null;
-	if (second === null && !missing.test(right)) return null;
+	if (range && (!left || !right)) return null;
+	if (second === null && !missing(right)) return null;
 	if (
 		month === null &&
-		!missing.test(left) &&
-		!(second !== null && /^\p{Ideographic}$/u.test(left))
+		!missing(left) &&
+		!(!range && second !== null && /^\p{Ideographic}$/u.test(left))
 	)
 		return null;
 	const day = range ? null : second,
@@ -39,8 +45,8 @@ export function timelineLabel(year: number, label: string) {
 			(throughMonth > 12 || throughMonth < (month ?? 1)));
 	let kind: (typeof labelKinds)[number];
 	if (outside) kind = "invalid";
+	else if (month === null || (second === null && right)) kind = "unclear";
 	else if (range) kind = "range";
-	else if (month === null || (day === null && right)) kind = "unclear";
 	else kind = day === null ? "month" : "day";
 	return { kind, month, day, throughMonth };
 }

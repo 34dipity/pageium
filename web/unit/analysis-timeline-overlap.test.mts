@@ -134,3 +134,72 @@ test("includes the chosen book first even when two books precede it", async () =
 	assert(absent.ok);
 	assert.equal(JSON.parse(absent.text).total, 0);
 });
+
+test("keeps later chronology dates after a partly legible number", async () => {
+	const ids = ["1".repeat(64), "2".repeat(64)];
+	const labels = [
+		"1・2□",
+		"2□・3",
+		"〓二・十\uFFFD",
+		"１□～十二",
+		"三～□十",
+		"1・3",
+	];
+	const text = (list: string[]) =>
+		["2000年", "月日　地域", ...list.map((t) => `${t}　記事`)].join("\n");
+	const source = {
+		base: "https://host/",
+		books: async () => ids.map((id) => ({ id, title: "example", folder: "" })),
+		text: async (id: string) => ({
+			pages: [text(id === ids[0] ? labels : ["1・3"])],
+		}),
+	};
+	const { signal } = new AbortController();
+	const r = await execute(
+		"timeline_entries",
+		{ books: [ids[0]] },
+		source,
+		signal,
+	);
+	assert(r.ok, r.text);
+	const { counts, items } = JSON.parse(r.text);
+	assert.deepEqual(
+		items.map((row: { label: string }) => row.label),
+		labels,
+	);
+	assert.equal(counts.unclear, 5);
+	assert.deepEqual(
+		items.map(
+			(row: {
+				month: number | null;
+				day: number | null;
+				throughMonth: number | null;
+			}) => [row.month, row.day, row.throughMonth],
+		),
+		[
+			[1, null, null],
+			[null, 3, null],
+			[null, null, null],
+			[null, null, 12],
+			[3, null, null],
+			[1, 3, null],
+		],
+	);
+	const shared = await execute("timeline_overlap", {}, source, signal);
+	assert(shared.ok);
+	const data = JSON.parse(shared.text);
+	assert.equal(data.entries, 2);
+	assert.equal(data.total, 1);
+	assert.equal(data.items[0].day, 3);
+	const { timelineLabel } = await import("../src/analysis/timeline-label.mts");
+	for (const bad of [
+		"1・2日",
+		"1・字□",
+		"□意・3",
+		"1～",
+		"～□",
+		"一一十・四",
+		"山～3",
+	])
+		assert.equal(timelineLabel(2000, bad), null, bad);
+});

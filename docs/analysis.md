@@ -551,7 +551,9 @@ The `label` field keeps the printed date.
 The default `kind` is `all`.
 Choose `day` for a complete date such as `三・二一` or `month` for a month such as `3・`.
 Choose `range` for months such as `3～5`.
-Use `unclear` to check a label with missing digits such as `三・□`.
+Use `unclear` to check labels with missing digits such as `三・□`, `1・2□`, and `三～□十`.
+A field that includes `□`, `〓`, or the Unicode replacement character has a null value.
+Read the next row under the same headings.
 Use `invalid` for a number outside its range, such as April 31 in the Gregorian calendar.
 
 Use `year` for the four printed digits.
