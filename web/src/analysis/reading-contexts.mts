@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Page } from "./corpus.mts";
 import { japaneseLetter } from "./mark-fields.mts";
 import { clusters } from "./pages.mts";
 
@@ -116,6 +117,42 @@ export function* betweenLetters<T>(
 			const context = matches.get(letters(j, j + width));
 			if (context !== undefined)
 				yield { context, form: letters(i, j), at: span(i, j, width) };
+		}
+	}
+}
+
+interface Comparison {
+	reading: string;
+	width: number;
+	gap: number;
+	evidence: "all" | "other_pages";
+}
+export function* alternatives<T>(
+	pages: Page[],
+	a: Comparison,
+	pairs: ReadonlyMap<string, ReadonlyMap<string, T>>,
+) {
+	if (!pairs.size) return;
+	const target = a.reading.normalize("NFC");
+	for (const page of pages) {
+		const parts =
+			a.evidence === "other_pages" && page.text.includes(a.reading)
+				? clusters.segment(page.text)
+				: undefined;
+		const excluded = new Set<T>();
+		if (parts)
+			for (const { left, right } of aroundReading(
+				page.text,
+				a.reading,
+				a.width,
+				parts,
+			)) {
+				const seen = pairs.get(left)?.get(right);
+				if (seen !== undefined) excluded.add(seen);
+			}
+		for (const hit of betweenLetters(page.text, a.width, a.gap, pairs, parts)) {
+			if (hit.form !== target && !excluded.has(hit.context))
+				yield { ...hit, page };
 		}
 	}
 }

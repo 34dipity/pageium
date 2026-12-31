@@ -94,3 +94,42 @@ test("locates overlapping literal readings at whole grapheme boundaries", async 
 		["山"],
 	);
 });
+
+test("keeps readings from separate contexts independent on one page", async () => {
+	const { alternatives } = await import("../src/analysis/reading-contexts.mts");
+	assert.equal(typeof alternatives, "function");
+	const { readings } = await import("../src/analysis/reading-forms.mts");
+	const phrases = new Map([
+		[
+			"海",
+			new Map([
+				["山", "land"],
+				["港", "water"],
+			]),
+		],
+	]);
+	const pages = readings(
+		[
+			{
+				book: "a",
+				page: 1,
+				url: "/",
+				text: "海と山",
+				original: "海5山。海と山。海と港。海と港。",
+			},
+		],
+		"original",
+	);
+	const hits = alternatives(
+		pages,
+		{ reading: "5", width: 1, gap: 1, evidence: "other_pages" },
+		phrases,
+	);
+	assert.deepEqual(
+		Array.from(hits, (h) => [h.context, h.form, h.at.start]),
+		[
+			["water", "と", 9],
+			["water", "と", 13],
+		],
+	);
+});
