@@ -569,3 +569,59 @@ test("retrieves all quality hits by kind in the visible page range", async () =>
 	assert.equal(d.items[0].record, "https://host/pages/2");
 	assert.equal(d.next, 2);
 });
+
+test("compares printed marks and traces examples after validating the selection", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const id = "c".repeat(64);
+	let catalogs = 0;
+	const source = {
+		base: "https://host/",
+		books: async () => {
+			catalogs++;
+			return [{ id, title: "t", folder: "" }];
+		},
+		text: async () => ({
+			pages: ["て」い てい", "て」い 海」山", "てい", "て」い"],
+		}),
+	};
+	const run = (name: string, args: object) =>
+		execute(
+			name,
+			{ books: [id], through: 3, ...args },
+			source,
+			new AbortController().signal,
+		);
+	for (const name of ["mark_contexts", "mark_hits"]) {
+		for (const args of [
+			{},
+			{ mark: "*1234" },
+			{ mark: "a" },
+			{ mark: "」", right: "いい" },
+			{ mark: "」", left: " " },
+			{ mark: "」", script: "any" },
+		]) {
+			assert.match((await run(name, args)).text, /arguments/);
+		}
+	}
+	assert.equal(catalogs, 0);
+	const args = { mark: "」", script: "kana" };
+	const r = await run("mark_contexts", { ...args, min: 2 });
+	assert(r.ok);
+	const v = JSON.parse(r.text);
+	assert.equal(v.total, 1);
+	const { marked, adjacent, left, right } = v.items[0];
+	assert.deepEqual(
+		[left, right, marked.count, adjacent.count],
+		["て", "い", 2, 2],
+	);
+	const hits = await run("mark_hits", { mark: "」", left, right, take: 1 });
+	assert(hits.ok);
+	const p = JSON.parse(hits.text);
+	assert.equal(p.next, 1);
+	assert.equal(p.total, marked.count);
+	assert.equal(p.items[0].start, marked.sample.start);
+	assert.match(
+		(await run("mark_contexts", { ...args, books: ["a".repeat(64)] })).text,
+		/catalog/,
+	);
+});

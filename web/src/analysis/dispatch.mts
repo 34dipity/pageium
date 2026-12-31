@@ -12,9 +12,11 @@ import { nameCandidates, nameMentions, namePairs } from "./name-tools.mts";
 import { guarded, problem } from "./problems.mts";
 import {
 	changes,
+	compareMarks,
 	digitsInKana,
 	eachIssue,
 	issues,
+	locateMarks,
 	patterns,
 	repeated,
 	spans,
@@ -46,6 +48,8 @@ const tools = [
 	spans,
 	patterns,
 	digitsInKana,
+	compareMarks,
+	locateMarks,
 	contexts,
 	morphology,
 	lemmaSearch,
