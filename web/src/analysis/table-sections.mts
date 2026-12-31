@@ -2,7 +2,7 @@ import { isRecord } from "../prepared-text.mts";
 import { windowFields } from "./catalog.mts";
 import { type Field, integer } from "./fields.mts";
 import { cellLimit } from "./table-amounts.mts";
-import { layout } from "./table-rows.mts";
+import { layout, tableScope } from "./table-rows.mts";
 
 type Range = { page: number; first: number; last: number };
 export interface Table {
@@ -95,12 +95,8 @@ const table: Field<Table> = {
 		Object.hasOwn(v, "ranges") &&
 		withinBudget(v.ranges),
 };
-const { book, source, separator, comma } = layout;
 export const groupedTable = {
-	book,
-	source,
-	separator,
-	comma,
+	...tableScope,
 	table,
 	...windowFields,
 };

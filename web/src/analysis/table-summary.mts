@@ -4,6 +4,7 @@ import { collect } from "./corpus.mts";
 import { choice } from "./fields.mts";
 import { sumTable } from "./sum-table.mts";
 import { blockScope, positions, rowCount } from "./table-blocks.mts";
+import { tableFormat } from "./table-rows.mts";
 import { InputError, tool } from "./tool.mts";
 export const tableSummary = tool(
 	"table_summary",
@@ -18,8 +19,7 @@ export const tableSummary = tool(
 	},
 	async (a, source, signal) => {
 		const { pages } = await collect(source, [a.book], signal);
-		const { columns, axis, blanks, total, separator, comma, view, skip, take } =
-			a;
+		const { columns, axis, blanks, total, view, skip, take } = a;
 		const data = readBlock(pages, a, a.source, a.ranges, columns);
 		const series = sumTable(data.rows, axis, blanks, total);
 		const all = series.map(({ cells, ...result }, i) => {
@@ -53,8 +53,7 @@ export const tableSummary = tool(
 			axis,
 			blanks,
 			totalMode: total,
-			separator,
-			comma,
+			...tableFormat(a),
 			series: all.length,
 			unreadable: all.reduce((n, s) => n + s.unreadable, 0),
 			assumedZero: all.reduce((n, s) => n + s.assumedZero, 0),

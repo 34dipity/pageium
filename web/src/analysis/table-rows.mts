@@ -2,19 +2,26 @@ import { location } from "./catalog.mts";
 import { collect } from "./corpus.mts";
 import { choice, integer } from "./fields.mts";
 import { pageReading } from "./pages.mts";
-import { display, fields, lines } from "./table-cells.mts";
+import { display, fields, type Layout, lines } from "./table-cells.mts";
 import { tool } from "./tool.mts";
 
-export const layout = {
-	...location,
+export const tableScope = {
+	book: location.book,
 	source: choice(["current", "original"], "current"),
 	separator: choice(["ideographic", "space", "tab", "pipe"], "ideographic"),
 	comma: choice(["standard", "thousands", "decimal"], "standard"),
+	kanji: choice(["digits", "units"], "digits"),
+	negativeMark: choice(["none", "△", "▲"], "none"),
 };
+export const layout = { ...tableScope, page: location.page };
+export function tableFormat({ separator, comma, kanji, negativeMark }: Layout) {
+	return { separator, comma, kanji, negativeMark };
+}
+
 export const cellBudget = 128;
 export const tableRows = tool(
 	"table_rows",
-	"Inspect one page by line and column, starting at 1. Use next as firstLine and nextColumn as firstColumn. Set comma to interpret the ideographic comma.",
+	"Inspect one page by line and column, starting at 1. Use next as firstLine and nextColumn as firstColumn. Set comma for the ideographic comma, kanji to units for unit notation, and negativeMark for a specific leading triangle.",
 	{
 		...layout,
 		firstLine: integer(1, 32000001, 1),
@@ -50,6 +57,6 @@ export const tableRows = tool(
 				nextColumn: after <= row.count ? after : null,
 			});
 		}
-		return { ...citation, separator: a.separator, comma: a.comma, rows, next };
+		return { ...citation, ...tableFormat(a), rows, next };
 	},
 );

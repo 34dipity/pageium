@@ -38,3 +38,45 @@ test("parses exact decimal amounts using the selected punctuation", () => {
 	])
 		assert.equal(value(s), null, s);
 });
+
+test("requires explicit conventions for kanji units and triangle signs", () => {
+	const options = { kanji: "units", negativeMark: "△" } as const;
+	for (const [form, expected] of [
+		["十", "10"],
+		["一〇", "10"],
+		["－十一", "-11"],
+		["＋百", "100"],
+		["−一万一", "-10001"],
+		["△一兆", "-1000000000000"],
+		["△５,６７８．０１", "-5678.01"],
+		["△零", "0"],
+		["-2.5", "-2.5"],
+	] as const) {
+		const value = amount(form, "standard", options);
+		assert.notEqual(value, null, form);
+		assert.equal(decimal(value ?? 0n), expected, form);
+	}
+	for (const s of ["十", "△3", "▲3", "-十"])
+		assert.equal(amount(s, "standard"), null);
+	for (const s of [
+		"▲3",
+		"△",
+		"△-5",
+		"＋△7",
+		"△＋一",
+		"△０百",
+		"△ 1",
+		"△→2",
+		"−-一",
+		"△3、2",
+		"△十.二",
+		"△一万一万",
+	])
+		assert.equal(amount(s, "standard", options), null, s);
+	assert.equal(
+		amount("▲一、二", "decimal", { negativeMark: "▲" }),
+		amount("-1.2", "standard"),
+	);
+	assert.equal(amount("▲十", "standard", { negativeMark: "▲" }), null);
+	assert.equal(amount("△十", "standard", { kanji: "units" }), null);
+});

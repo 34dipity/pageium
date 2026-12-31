@@ -3,6 +3,7 @@ import { compareCells } from "./compare-cells.mts";
 import { collect } from "./corpus.mts";
 import { choice, optional } from "./fields.mts";
 import { blockScope, ranges, rowCount, width } from "./table-blocks.mts";
+import { tableFormat } from "./table-rows.mts";
 import { InputError, tool } from "./tool.mts";
 
 export const tableOverlap = tool(
@@ -31,8 +32,7 @@ export const tableOverlap = tool(
 			comparePages: right.pages,
 			rows: left.rows.length,
 			width: a.width,
-			separator: a.separator,
-			comma: a.comma,
+			...tableFormat(a),
 			...compareCells(left.rows, right.rows, a.view, a.skip, a.take),
 		};
 	},

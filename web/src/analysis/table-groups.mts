@@ -2,6 +2,7 @@ import { collect } from "./corpus.mts";
 import { choice, optional } from "./fields.mts";
 import { compareGroups, grouped } from "./group-totals.mts";
 import { keyedRows } from "./keyed-rows.mts";
+import { tableFormat } from "./table-rows.mts";
 import { groupedTable } from "./table-sections.mts";
 import { InputError, tool } from "./tool.mts";
 
@@ -41,8 +42,7 @@ export const tableGroups = tool(
 		);
 		const end = a.skip + a.take;
 		return {
-			separator: a.separator,
-			comma: a.comma,
+			...tableFormat(a),
 			absent: a.absent,
 			table: left.summary,
 			compare: right?.summary ?? null,

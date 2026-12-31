@@ -1,6 +1,7 @@
 import { collect } from "./corpus.mts";
 import { choice, optional } from "./fields.mts";
 import { entry, keyedRows } from "./keyed-rows.mts";
+import { tableFormat } from "./table-rows.mts";
 import { groupedTable, label } from "./table-sections.mts";
 import { InputError, tool } from "./tool.mts";
 
@@ -24,8 +25,7 @@ export const tableEntries = tool(
 		const end = a.skip + a.take;
 		return {
 			pages,
-			separator: a.separator,
-			comma: a.comma,
+			...tableFormat(a),
 			total: selected.length,
 			items: selected.slice(a.skip, end).map(entry),
 			next: end < selected.length ? end : null,
