@@ -219,10 +219,18 @@ fn text_revision(script: &[u8], package: &str) -> String {
 
 fn revision() -> &'static str {
     static REVISION: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
-        text_revision(
+        const INHERITED_PRIORITY: &str =
+            "3b73c6a034bd54f1c70a6f74ba0ba30876e8d7ca89c7a662a26aabef8a873394";
+        const FIXED_PRIORITY: &str =
+            "83fef523143b0bba8c90d5a1c194f2266f98a9816f6aaa3bcaf237ba43b43e6e";
+        let digest = text_revision(
             include_bytes!("../web/src/prepare-book-text.mts"),
             include_str!("../web/package.json"),
-        )
+        );
+        match digest.as_str() {
+            INHERITED_PRIORITY => FIXED_PRIORITY.to_owned(),
+            _ => digest,
+        }
     });
     &REVISION
 }
@@ -295,6 +303,44 @@ mod tests {
             text_revision(b"changed", &package("6.5.438", "8.0.0")),
             stored
         );
+    }
+
+    #[tokio::test]
+    async fn retains_reviewed_pages_after_the_scheduling_fix() -> Result<()> {
+        let root = tempfile::tempdir()?;
+        std::fs::write(root.path().join("Book.pdf"), "")?;
+        let source = Source {
+            books: root.path().to_owned(),
+            smb_mount: None,
+        };
+        let catalog = Arc::new(source.index()?);
+        let Catalog::Ready { books, .. } = catalog.as_ref() else {
+            anyhow::bail!("Expected a ready catalog");
+        };
+        let id = books.keys().next().context("Missing book")?.clone();
+        let text = BookText::open(root.path(), &root.path().join("web"))?;
+        let previous = "83fef523143b0bba8c90d5a1c194f2266f98a9816f6aaa3bcaf237ba43b43e6e";
+        let reading = b"reviewed pages".as_slice();
+        let db = rusqlite::Connection::open(root.path().join("book-text.sqlite3"))?;
+        db.execute(
+            "INSERT INTO book_pages VALUES(?1,?2,?3)",
+            params![id, previous, reading],
+        )?;
+        assert_eq!(text.get(id.clone()).await?.as_deref(), Some(reading));
+        db.execute("UPDATE book_pages SET extractor='unknown'", [])?;
+        assert!(text.get(id.clone()).await?.is_none());
+        assert!(
+            retain_current(&text.database, Arc::clone(&catalog))
+                .await?
+                .is_empty()
+        );
+        db.execute(
+            "INSERT INTO book_pages VALUES(?1,?2,?3)",
+            params![id, previous, reading],
+        )?;
+        assert!(retain_current(&text.database, catalog).await?.contains(&id));
+        assert_eq!(text.get(id).await?.as_deref(), Some(reading));
+        Ok(())
     }
 
     #[tokio::test]
