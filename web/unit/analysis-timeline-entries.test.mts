@@ -50,3 +50,63 @@ test("returns chronology rows in page order with their selected reading", async 
 	assert.equal(original.items.at(-1).kind, "range");
 	assert.equal((await read({ from: 2, through: 2 })).total, 0);
 });
+
+test("counts timeline labels for the selected words and date before paging", async () => {
+	const group = { year: 2000, month: 2 };
+	const a = await read({ ...group, kind: "day", take: 1 });
+	assert.equal(a.total, 2);
+	assert.equal(a.pages, 1);
+	assert.equal(a.next, 1);
+	assert.deepEqual(a.counts, {
+		day: 2,
+		month: 1,
+		range: 0,
+		invalid: 0,
+		unclear: 0,
+	});
+	assert.equal(
+		(await read({ ...group, day: 29, skip: 1 })).items[0].start,
+		text.lastIndexOf(row),
+	);
+	assert.equal(
+		(await read({ ...group, kind: "month" })).items[0].match,
+		"二・　船便",
+	);
+	assert.equal((await read({ year: 1999 })).total, 0);
+	assert.equal((await read({ day: 31, kind: "invalid" })).total, 1);
+	assert.equal((await read({ month: 5 })).total, 0);
+	assert.equal((await read({ query: "２９" })).total, 0);
+	assert.equal((await read({ query: "朝 の", section: "地 域" })).total, 2);
+	assert.equal((await read({ section: "国外" })).total, 0);
+	const sourceText = await read({
+		source: "original",
+		query: "記事",
+		kind: "unclear",
+		skip: 2,
+	});
+	assert.equal(sourceText.total, 2);
+	assert.equal(sourceText.items.length, 0);
+	assert.equal(sourceText.next, null);
+	for (const args of [
+		{ day: 32 },
+		{ month: 0 },
+		{ year: 999 },
+		{ kind: "maybe" },
+		{ section: " " },
+		{ query: "" },
+	]) {
+		const r = await execute(
+			"timeline_entries",
+			args,
+			{
+				...source,
+				books: async () => {
+					throw Error();
+				},
+			},
+			new AbortController().signal,
+		);
+		assert(!r.ok);
+		assert.equal(r.text, "Check the tool arguments.");
+	}
+});
