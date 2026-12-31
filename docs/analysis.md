@@ -484,6 +484,38 @@ A zero total can mean too little shared context.
 Check the scan for differences near the edges, columns, and repeated passages.
 Different labels can refer to the same engine, and different engines can agree on a mistake.
 
+## Check comparison coverage
+
+Use `ocr_gaps` to [locate uncovered passages](adr/trace-unmatched-passages-on-each-side.md) when you have one reading or need to investigate a comparison.
+Pass `book`, `page`, and one `reading` object with `engine` and `text`.
+Use the same source, normalization, and text as in `compare_ocr`.
+
+If the page reads `Spring rain` and the engine reads `rain`, the tool returns `Spring` at the start of the page.
+The shared word covers four units on each side.
+The gap has six units and spans offsets 0 to 6 on the page.
+
+Check `analysis.page` and `analysis.reading` for the number of units on each side and how many are `matched` or `unmatched`.
+Overlapping matches cover a unit once.
+Each side can have a different count.
+The comparison excludes sequences that disagree on order and reports their count in `analysis.crossed`.
+Layouts with columns can cause gaps on both sides.
+
+Results include both sides in descending order of gap length.
+For ties, page gaps come first and each side follows the order of its text.
+Set `side` to `page` or `reading` to inspect one text.
+Set `min` to 12 to return gaps of at least 12 units.
+The filters apply to `total` and the results.
+The counts in `analysis` cover both complete texts.
+
+A gap can occur at the `start`, in the `middle`, or at the `end`.
+A `whole` gap means that no match covers any of the units on that side.
+A side with no units has no gaps.
+Check `side` before using a result's offsets.
+They refer to the original text of that side and include any whitespace between the first and last uncovered units.
+A `match` longer than 512 code units returns null.
+Check the scan before interpreting a gap.
+Repeated passages can lack a unique match even when both readings agree.
+
 ## Trace a warning to the page
 
 Use `quality` to count possible errors by kind.
