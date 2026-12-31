@@ -13,6 +13,7 @@ import {
 } from "./language.mts";
 import { contrast, frequency, pairs } from "./metrics.mts";
 import { nameCandidates, nameMentions, namePairs } from "./name-tools.mts";
+import { ocrGaps } from "./ocr-gaps.mts";
 import { encodeResult, guarded, problem } from "./problems.mts";
 import {
 	changedQuotations,
@@ -41,6 +42,7 @@ const analyses = [
 	listBooks,
 	page,
 	compareOcr,
+	ocrGaps,
 	find,
 	forms,
 	rankPages,
