@@ -899,6 +899,72 @@ A missing column, unreadable value, or blank total keeps the series incomplete.
 Inspect the scan before correcting a reading.
 A printed discrepancy can survive a faithful transcription.
 
+## Compare tables by a printed key
+
+Use `table_groups` to compare [counts and sums by key](adr/compare-printed-rows-by-an-explicit-key.md) in one book.
+Inspect the columns with `table_rows` first.
+Select one `table` and an optional second table in `compare`.
+Both use the same `source`, `separator`, and `comma` settings.
+The original reading must exist on each requested page when `source` is `original`.
+
+In each table, select up to 16 ranges in page and line order.
+Use inclusive line numbers and skip headings by leaving gaps.
+The ranges must cover at most 512 distinct lines per table without overlap.
+Set `keyColumn` to the field that identifies a group.
+Omit `valueColumn` to count rows or set it to a different field to sum amounts.
+
+A sample summary lists each code with its count on page 5.
+Page 7 lists one event per row with the same code after a prefix.
+The request compares the count with the number of events.
+
+```json
+{
+  "book": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "table": {
+    "ranges": [
+      { "page": 5, "first": 2, "last": 12 },
+      { "page": 5, "first": 14, "last": 22 }
+    ],
+    "keyColumn": 1,
+    "valueColumn": 2
+  },
+  "compare": {
+    "ranges": [{ "page": 7, "first": 3, "last": 41 }],
+    "keyColumn": 1,
+    "prefix": "区"
+  },
+  "view": "different"
+}
+```
+
+Keys keep leading zeros, punctuation, case, and character width.
+The tools trim the field before removing a literal prefix and trim the remaining key.
+The field limit of 40 UTF-16 code units includes the prefix and spaces.
+A missing field, blank key, single dash, prefix mismatch, or long field increases `omitted`.
+The table summary includes every selected row, even when its key is unusable.
+An unreadable amount increases `unreadable` and makes the affected sum unknown.
+
+Each group shows the first page and line on each side.
+The result lists keys in order of first appearance in the first table and then adds keys from the second.
+The `difference` is the left value minus the right value.
+An absent group has a null entry and the difference is unknown.
+Set `absent` to `zero` to count the absence as zero when the side with the missing group has no omitted keys.
+The group entry stays null.
+
+Use `view` set to `repeated` to find keys on two or more rows in either table.
+Use `unknown` for unknown differences or unknown sums in a single table.
+For two tables, use `unpaired` for keys on one side and `different` for known differences other than zero.
+Omit `view` to see all groups.
+
+Use `table_entries` to trace a key.
+Pass one table as `table`, the same reading and layout, and the returned `key`.
+Omit `key` to check every selected row.
+Use `issue` set to `key` without a key filter to see omitted rows.
+Use `value` with a value column to find unreadable amounts.
+Each row identifies the page, line, and UTF-16 offsets in the cited text.
+Follow `next` with `skip` in both tools.
+Check the page digest and the scan before proposing a change.
+
 ## Check repeated phrases within a line
 
 Use `phrase_runs` to [find the shortest repeating unit](adr/report-the-shortest-period-of-a-repeated-phrase.md).
