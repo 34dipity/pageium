@@ -368,3 +368,75 @@ test("checks access and grapheme boundaries when comparing imported and current 
 		["か"],
 	);
 });
+
+test("counts evidence on other pages separately for each surrounding phrase", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const book = "1".repeat(64);
+	const source = {
+		base: "x/",
+		books: async () => [{ id: book, title: "test", folder: "" }],
+		text: async (id: string) => {
+			assert.equal(id, book);
+			return {
+				pages: [
+					"本のの山。川に橋",
+					"本の山。川の橋",
+					"本のの山。川の橋。川に橋",
+					"本の山。川に橋",
+				],
+			};
+		},
+	};
+	const run = (args: object) =>
+		execute(
+			"reading_alternatives",
+			{ reading: "の", width: 1, gap: 1, ...args },
+			source,
+			new AbortController().signal,
+		);
+	const result = await run({});
+	assert(result.ok);
+	const out = JSON.parse(result.text);
+	const counts = (a: typeof out) =>
+		a.items
+			.map(
+				(r: {
+					left: string;
+					alternative: {
+						form: string;
+						count: number;
+						pages: number;
+						sample: { page: number };
+					};
+				}) => [
+					r.left,
+					r.alternative.form,
+					r.alternative.pages,
+					r.alternative.count,
+					r.alternative.sample.page,
+				],
+			)
+			.sort();
+	assert.deepEqual(
+		counts(out),
+		[
+			["本", "", 2, 2, 2],
+			["の", "", 2, 2, 2],
+			["川", "に", 2, 2, 1],
+		].sort(),
+	);
+	assert.equal(out.evidence, "other_pages");
+	const self = JSON.parse((await run({ through: 1, minPages: 1 })).text);
+	assert.equal(self.total, 0);
+	const all = await run({ evidence: "all" });
+	assert(all.ok);
+	assert.deepEqual(
+		counts(JSON.parse(all.text)),
+		[
+			["本", "", 4, 4, 1],
+			["の", "", 4, 4, 1],
+			["川", "に", 3, 3, 1],
+		].sort(),
+	);
+	assert(!(await run({ evidence: "book" })).ok);
+});
