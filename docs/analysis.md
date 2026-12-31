@@ -336,7 +336,11 @@ A term is a run of kanji or katakana before the opening parenthesis.
 Up to eight spaces, fullwidth spaces, or tabs can separate the term and the note.
 The parentheses must match in width.
 Choose `kind: "kana"` for hiragana and katakana or `kind: "latin"` for a note with at least one Latin letter.
-A Latin note can include digits, subscript digits, and symbols such as a hyphen or a plus sign.
+A Latin note can include accented letters, Greek symbols, digits, subscript digits, and symbols such as a hyphen or a plus sign.
+Single spaces can separate words when the note includes two adjacent Latin letters.
+A middle dot can separate parts of a Latin or kana note.
+Use the entire note in a filter.
+For example, `Magnetite:Fe₃O₄` matches `Magnetite:Fe3O4`.
 The default includes both kinds.
 
 Each side supports 1 to 24 code points before and after [Unicode compatibility normalization](https://unicode.org/reports/tr15/) with `NFKC`.

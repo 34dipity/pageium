@@ -22,7 +22,7 @@ export function termKey(raw: string) {
 	return;
 }
 const latinSymbols =
-	/^[\p{sc=Latin}Α-ΡΣ-Ωα-ω0-9_.:%+\-＋０-９－：％．＿₀-₉・･·'’＇ \u3000]+$/u;
+	/^[\p{sc=Latin}ℓΑ-ΡΣ-Ωα-ω0-9_.:%+\-＋０-９－：％．＿₀-₉・･·'’＇ \u3000]+$/u;
 function latin(raw: string, key: string) {
 	if (
 		!latinSymbols.test(raw.normalize("NFC")) ||

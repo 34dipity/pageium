@@ -98,3 +98,30 @@ test("preserves case and reports the actual source on each page", async () => {
 		1,
 	);
 });
+
+test("matches script l in symbols and preserves the printed form", async () => {
+	const { annotationHits } = await import(
+		"../src/analysis/annotation-hits.mts"
+	);
+	const source = {
+		base: "x/",
+		books: async () => [{ id: "a".repeat(64), folder: "", title: "One" }],
+		text: async () => ({
+			pages: ["金属（Aℓ）と金属(Al)、別名(ＡＬ)、別名(Ⓐl)"],
+		}),
+	};
+	for (const annotation of ["Al", "Aℓ"]) {
+		const result = await annotationHits.run(
+			{ annotation },
+			source,
+			new AbortController().signal,
+		);
+		assert.deepEqual(
+			result.items.map((r) => [r.match, r.annotation]),
+			[
+				["金属（Aℓ）", "Al"],
+				["金属(Al)", "Al"],
+			],
+		);
+	}
+});
