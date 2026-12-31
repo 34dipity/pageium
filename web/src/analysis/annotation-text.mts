@@ -21,21 +21,35 @@ export function termKey(raw: string) {
 		return key;
 	return;
 }
+const latinSymbols =
+	/^[\p{sc=Latin}Α-ΡΣ-Ωα-ω0-9_.:%+\-＋０-９－：％．＿₀-₉・･·'’＇ \u3000]+$/u;
+function latin(raw: string, key: string) {
+	if (
+		!latinSymbols.test(raw.normalize("NFC")) ||
+		!latinSymbols.test(key) ||
+		/\p{Nl}/u.test(raw) ||
+		!/\p{sc=Latin}/u.test(key)
+	)
+		return false;
+	if (key.includes(" ") && !/\p{sc=Latin}{2}/u.test(key)) return false;
+	return key.split(/[ ・·'’]/u).every((part) => part.length > 0);
+}
 export function noteKind(raw: string) {
 	if (Array.from(raw).length > 24) return;
 	const key = raw.normalize("NFKC");
 	if (Array.from(key).length > 24) return;
+	if (latin(raw, key)) return "latin";
 	if (
-		/^[A-Za-z0-9_.:%+\-＋０-９Ａ-Ｚａ-ｚ－：％．＿₀-₉]+$/u.test(raw) &&
-		/[A-Za-z]/u.test(key)
-	)
-		return "latin";
-	if (
-		/^[\p{sc=Hiragana}\p{sc=Katakana}ーｰ\u3099\u309a\uff9e\uff9f]+$/u.test(
+		/^[\p{sc=Hiragana}\p{sc=Katakana}ーｰ\u3099\u309a\uff9e\uff9f・･]+$/u.test(
 			raw,
 		) &&
-		/^[\p{sc=Hiragana}\p{sc=Katakana}ー]+$/u.test(key) &&
-		/[\p{sc=Hiragana}\p{sc=Katakana}]/u.test(key)
+		key
+			.split("・")
+			.every(
+				(part) =>
+					/^[\p{sc=Hiragana}\p{sc=Katakana}ー]+$/u.test(part) &&
+					/[\p{sc=Hiragana}\p{sc=Katakana}]/u.test(part),
+			)
 	)
 		return "kana";
 	return;

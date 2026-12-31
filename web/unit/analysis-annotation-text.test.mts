@@ -74,3 +74,46 @@ test("keeps valid boundaries and rejects incomplete pairings", () => {
 		assert.deepEqual([...annotations(invalid, "line")], [], invalid);
 	}
 });
+
+test("recognizes short printed phrases and mineral labels without loose spacing", async () => {
+	const { noteKind } = await import("../src/analysis/annotation-text.mts");
+	const line =
+		"率（ＴＰＲ：Ｔｒｕｅ　Ｐｏｓｉｔｉｖｅ　Ｒａｔｅ）と鉱物(Ｗu\u0308stite:FeO)、鉱物（Goethite:α-FeO・OH）と名(オキ・ナワ)と名（O'Connor）";
+	const pairs = [...annotations(line, "line")];
+	assert.deepEqual(
+		pairs.map((p) => [p.annotation, p.kind]),
+		[
+			["TPR:True Positive Rate", "latin"],
+			["Wüstite:FeO", "latin"],
+			["Goethite:α-FeO・OH", "latin"],
+			["オキ・ナワ", "kana"],
+			["O'Connor", "latin"],
+		],
+	);
+	for (const x of pairs)
+		assert.equal(
+			line.slice(x.noteStart, x.end - 1).normalize("NFKC"),
+			x.annotation,
+		);
+	for (const s of [
+		" False",
+		"End ",
+		"Two  words",
+		"First\tsecond",
+		"Ａ Ｂ",
+		"A'",
+		"'Test'",
+		"X・",
+		"・カ",
+		"カ・・ナ",
+		"・",
+		"ギリシャα",
+		"x=1",
+		"α",
+		"Ⅳ",
+		"a\u0308\u0308",
+		"Rate\u200b",
+		"A:甲",
+	])
+		assert.equal(noteKind(s), undefined, s);
+});
