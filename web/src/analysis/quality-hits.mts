@@ -20,6 +20,45 @@ function* spans(text: string, kind: string): Generator<FindingSpan | null> {
 	for (const hit of text.matchAll(raw))
 		yield { start: hit.index, end: hit.index + hit[0].length };
 }
+type Layout = "all" | "independent" | "joined";
+
+function* lineFindings(text: string, kind: string) {
+	let offset = 0;
+	for (const [line] of text.matchAll(/[^\r\n\u2028\u2029]+/gu)) {
+		for (const { start, end, opening } of findingSpans(line, kind)) {
+			yield {
+				start: offset + start,
+				end: offset + end,
+				opening: opening === undefined ? undefined : offset + opening,
+			};
+		}
+		offset += fold(line).length;
+	}
+}
+
+function withinLine(text: string, kind: string) {
+	if (
+		kind === "empty" ||
+		kind === "control" ||
+		kind === "direction" ||
+		!/[\r\n\u2028\u2029]/u.test(text)
+	)
+		return () => true;
+	const lines = lineFindings(text, kind);
+	let line: ReturnType<typeof lines.next> | undefined;
+	return (span: FindingSpan | null) => {
+		if (!span) return true;
+		line ??= lines.next();
+		while (!line.done && line.value.start < span.start) line = lines.next();
+		return (
+			!line.done &&
+			line.value.start === span.start &&
+			line.value.end === span.end &&
+			line.value.opening === span.opening
+		);
+	};
+}
+
 function hit(p: Page, kind: string, r: FindingSpan | null) {
 	const at = (s: FindingSpan) => {
 		const span =
@@ -46,13 +85,21 @@ export function qualityHits(
 	kind: string,
 	skip: number,
 	take: number,
+	layout: Layout = "all",
 ) {
 	const items = [];
+	const byLayout = { joined: 0, independent: 0 };
 	let total = 0,
 		found = 0;
 	for (const page of pages) {
 		let first = true;
+		const check = layout === "all" ? null : withinLine(page.text, kind);
 		for (const s of spans(page.text, kind)) {
+			if (check) {
+				const group = check(s) ? "independent" : "joined";
+				byLayout[group]++;
+				if (layout !== group) continue;
+			}
 			if (first) found++;
 			first = false;
 			if (total++ >= skip && items.length < take)
@@ -60,6 +107,7 @@ export function qualityHits(
 		}
 	}
 	return {
+		...(layout === "all" ? {} : { byLayout }),
 		total,
 		pages: found,
 		next: skip + take < total ? skip + take : null,

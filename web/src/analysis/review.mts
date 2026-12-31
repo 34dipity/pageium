@@ -34,9 +34,9 @@ export const issues = onPages(
 );
 export const eachIssue = onPages(
 	"quality_hits",
-	"Trace every occurrence of one quality warning on current pages. Mismatches cite both bracket positions. Verify the original scan.",
-	{ kind },
-	(pages, a) => qualityHits(pages, a.kind, a.skip, a.take),
+	"Trace every occurrence of one quality warning on current pages. Use joined for warnings that depend on joining lines and independent for the rest. Mismatches cite both bracket positions. Verify the original scan.",
+	{ kind, layout: choice(["all", "independent", "joined"], "all") },
+	(pages, a) => qualityHits(pages, a.kind, a.skip, a.take, a.layout),
 );
 export const changes = onPages(
 	"revisions",

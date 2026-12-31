@@ -649,7 +649,7 @@ printf '%s\n' '{"kind":"bracket","take":3}' |
     mise x -- just analyze "$LIBRARY" quality_hits
 ```
 
-For the same selection, `total` in `quality_hits` equals the count for the requested kind.
+By default, `total` in `quality_hits` equals the count for the requested kind in `quality` for the same selection.
 The `pages` field counts distinct pages with a hit.
 The [recognition rules](adr/keep-recognition-counts-and-citations-together.md) can match across spaces and line breaks.
 Each citation keeps the full source span.
@@ -660,6 +660,28 @@ The `expected` character is the closing mark for the normalized opening.
 The rule checks mismatched pairs within a page.
 An isolated mark can belong to a quotation on another page.
 Check the scan before deciding which character to change.
+
+Set `layout` to [compare warnings before and after joining lines](adr/compare-warnings-before-and-after-joining-lines.md).
+The default `all` keeps the page results in order.
+Choose `joined` for a warning that disappears when the same rule runs on each line.
+Choose `independent` for warnings that remain at the same positions.
+For a mismatched pair, both marks must match the positions on the page.
+
+```sh
+printf '%s\n' '{"kind":"lookalike","layout":"joined"}' |
+    mise x -- just analyze "$LIBRARY" quality_hits
+```
+
+With either filter, `byLayout` counts all occurrences in both groups before pagination.
+The two counts sum to the count for the requested kind in `quality`.
+The fields `total`, `pages`, and `next` describe the selected group.
+A page can appear in both groups.
+A warning found by a line check alone stays out of the page results.
+
+A line ends at a carriage return, a line feed, a Unicode line separator, or a Unicode paragraph separator.
+Spaces within the line keep their usual treatment.
+Blank pages, control characters, and text direction marks remain in `independent`.
+A word can span two lines, so check the scan for both groups.
 
 ## Inspect long runs
 
