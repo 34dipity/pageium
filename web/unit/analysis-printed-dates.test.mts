@@ -134,3 +134,29 @@ test("preserves an unmarked year after a word that ends in an era initial", asyn
 		["令和\n元年"],
 	);
 });
+
+test("rejects a compact date inside a longer number sequence with spaces", async () => {
+	const { printedDates } = await import("../src/analysis/printed-dates.mts");
+	for (const blanks of [" ", "\t", "　", " \t　"]) {
+		for (const part of ["2024.1.2", "昭2.1.2", "二〇二四.三.五"]) {
+			for (const form of [
+				`${part}${blanks}.3`,
+				`${part}.${blanks}3`,
+				`${part}${blanks}.${blanks}3`,
+			])
+				assert.deepEqual([...printedDates(form)], [], form);
+		}
+		for (const form of [
+			`7${blanks}.2024.1.2`,
+			`7.${blanks}2024.1.2`,
+			`７${blanks}／${blanks}２０２４／１／２`,
+		])
+			assert.deepEqual([...printedDates(form)], [], form);
+	}
+	const text =
+		"2024 . 1 . 2　. 予定 2025.3.4\n.5、昭3 ・ 三 ・ 五。1. 2024年度";
+	assert.deepEqual(
+		Array.from(printedDates(text), (d) => text.slice(d.start, d.end)),
+		["2024 . 1 . 2", "2025.3.4", "昭3 ・ 三 ・ 五", "2024年度"],
+	);
+});

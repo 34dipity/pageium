@@ -11,7 +11,8 @@ const short = `[明大昭平令](?=${blank}(?:・${blank})?(?:元|${number})${bl
 const prefix = `(?:(${eras.join("|")}|${short})${blank}(?:・${blank})?|(?<!${edge})(?<!${edge}${separator}))`;
 const other = `(?:([(（])${blank}(${eras.join("|")})?(元|${number})${blank}([)）])${blank})?`;
 const marked = `${other}年(?:度|${blank}(?<monthText>${number})${blank}月(?:${blank}(?<dayText>${number})${blank}日)?)?`;
-const compact = `(?<separator>${separator})${blank}(?<compactMonth>${number})${blank}\\k<separator>${blank}(?<compactDay>${number})(?!${edge}|${separator}${edge})`;
+const between = `${blank}${separator}${blank}`;
+const compact = `(?<!${edge}${between}${number}${blank})(?<separator>${separator})${blank}(?<compactMonth>${number})${blank}\\k<separator>${blank}(?<compactDay>${number})(?!${edge}|${between}${edge})`;
 const date = new RegExp(
 	`${prefix}(元|${number})${blank}(?:${marked}|${compact})`,
 	"gu",
