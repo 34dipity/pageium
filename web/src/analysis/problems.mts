@@ -22,6 +22,8 @@ const messages = {
 	boundary:
 		"Start at a character boundary within the page or use the next offset.",
 	size: "Increase size to include the first complete character.",
+	timeline:
+		"A comparison supports up to 50,000 distinct dates. Filter by year or select fewer pages.",
 	scope: "The selection exceeds the analysis limit. Choose fewer books.",
 	invalid:
 		"The library returned invalid data. Check the reader version and address.",

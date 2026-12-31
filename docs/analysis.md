@@ -527,6 +527,68 @@ The `outside` field lists the affected components.
 An impossible date such as February 31 can pass the numeric check.
 Compare the results with the scan before editing a page.
 
+## Compare chronology entries
+
+Use `timeline_entries` to [link a row to its year and section](adr/keep-chronology-entries-with-their-headings.md).
+Search event text with `query` or narrow a section heading with `section`.
+Both filters use [normalized text](#search-and-compare).
+The text filter excludes the date label.
+
+```sh
+printf '%s\n' '{"query":"開通","year":1930,"take":3}' |
+    mise x -- just analyze "$LIBRARY" timeline_entries
+```
+
+Look for a year heading such as `一九三〇(昭五)`, `一九三〇年(昭和五年)` or `1930年`.
+A section starts with `月日` and a title or ends in `関係事項`.
+Both headings must appear on the selected page.
+The tool can skip a sentence fragment after a section title.
+It leaves undated lines out of the results.
+Each item cites the whole line, the year in `heading`, and the title in `section`.
+Check the three spans and the page image before using a date.
+
+The `label` field keeps the printed date.
+The default `kind` is `all`.
+Choose `day` for a complete date such as `三・二一` or `month` for a month such as `3・`.
+Choose `range` for months such as `3～5`.
+Use `unclear` to check labels with missing digits such as `三・□`, `1・2□`, and `三～□十`.
+A field that includes `□`, `〓`, or the Unicode replacement character has a null value.
+Read the next row under the same headings.
+Use `invalid` for a number outside its range, such as April 31 in the Gregorian calendar.
+
+Use `year` for the four printed digits.
+The tool preserves the era label without converting it.
+A `month` filter checks the starting month of a range.
+The last month appears in `throughMonth`.
+A `day` filter checks the printed day.
+A missing number returns null.
+The `counts` object reports each kind before the kind filter and pagination.
+The `total` and `pages` fields include the kind filter.
+
+Use `timeline_overlap` to compare complete dates from at least two books.
+Raise `minBooks` to require more books.
+To compare one volume with the rest, pass its identifier as `anchorBook`.
+Include the volume in `books` if you limit the selection.
+The first sample for each matching date comes from the selected volume.
+Check `list_books` if you get no matches.
+Both tools accept the same date filters and `source`.
+Select `original` to use imported readings where available.
+Check each citation for the reading that supplied the row.
+
+```sh
+printf '%s\n' '{"year":1930,"take":3}' |
+    mise x -- just analyze "$LIBRARY" timeline_overlap
+```
+
+The `entries` and `dates` fields count rows and distinct dates before applying `minBooks` and `anchorBook`.
+The comparison supports up to 50,000 distinct dates.
+The `matchedEntries` and `total` fields count rows and dates after applying both filters.
+Each result includes two samples from different books.
+Pass the year, month and day to `timeline_entries` with `kind` set to `day` to read every matching row.
+
+The date can refer to a newspaper report.
+Check whether both books describe the same event and whether they share a source.
+
 ## Compare independent readings
 
 Use `compare_ocr` to [compare a page with independent readings](adr/compare-independent-readings-on-one-page.md) from two to four optical character recognition engines.
