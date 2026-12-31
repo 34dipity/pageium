@@ -730,3 +730,60 @@ test("filters long quotations before pagination and preserves counts for the sel
 	assert.equal(JSON.parse((await run(4)).text).total, 0);
 	for (const n of [0, 2.5, 100001]) assert(!(await run(n)).ok);
 });
+
+test("checks ordered queries before fetching and traces a ranked phrase in the same selection", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const id = "1".repeat(64);
+	let reads = 0;
+	const source = {
+		base: "https://test/",
+		books: async () => {
+			reads++;
+			return [{ id, title: "t", folder: "" }];
+		},
+		text: async () => ({
+			pages: ["猫と猫と猫。", "猫と猫。"],
+			citations: [3, 5],
+		}),
+	};
+	const controller = new AbortController();
+	const run = (name: string, args: object) =>
+		execute(name, args, source, controller.signal);
+	const list = "word_sequences",
+		hits = "sequence_hits";
+	for (const args of [
+		{ query: "猫 猫" },
+		{ query: "猫", width: 7 },
+		{ query: "猫", width: 1 },
+		{ query: "猫", min: 0 },
+		{ query: "猫", field: "kana" },
+	])
+		assert.match((await run(list, args)).text, /arguments/);
+	for (const terms of [[], ["猫"], ["猫", "犬 鳥"], Array(7).fill("猫")])
+		assert.match((await run(hits, { terms })).text, /arguments/);
+	assert.match(
+		(await run("find_passages", { terms: ["猫", "猫"] })).text,
+		/arguments/,
+	);
+	assert.equal(reads, 0);
+	const result = await run(list, { query: "猫", width: 3, min: 2, through: 1 });
+	assert(result.ok);
+	const a = JSON.parse(result.text);
+	assert.equal(a.coverage.selected, 1);
+	const row = a.sequences[0];
+	assert.equal(row.count, 2);
+	assert.deepEqual(row.terms, ["猫", "と", "猫"]);
+	const matches = await run(hits, {
+		terms: row.terms,
+		through: 1,
+		skip: 1,
+		take: 1,
+	});
+	assert(matches.ok);
+	const b = JSON.parse(matches.text);
+	assert.equal(b.total, row.count);
+	assert.equal(b.hits[0].context.record, "https://test/pages/3");
+	assert.equal(b.hits[0].context.start, 2);
+	controller.abort();
+	assert(!(await run(list, { query: "猫" })).ok);
+});
