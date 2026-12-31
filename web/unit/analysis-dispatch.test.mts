@@ -1158,3 +1158,40 @@ test("checks date filters and access before reading a page", async () => {
 	for (const v of [{ day: 1 }, { format: "compact" }, { range: "in_range" }])
 		assert.equal(JSON.parse((await call({ ...fields, ...v })).text).total, 0);
 });
+
+test("selects a date by the second printed year and distinguishes annual labels", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const book = "e".repeat(64);
+	const text =
+		"令和2年度 令和二年 ２０２０（令和二）年五月六日 2020年5月 令和二(0000)年";
+	const source = {
+		base: "x",
+		books: async () => [{ id: book, title: "t", folder: "" }],
+		text: async () => ({ pages: [text] }),
+	};
+	async function read(args: object) {
+		const r = await execute(
+			"date_mentions",
+			args,
+			source,
+			new AbortController().signal,
+		);
+		assert(r.ok);
+		return JSON.parse(r.text);
+	}
+	const a = await read({ unmarkedYear: 2020 });
+	assert.equal(a.total, 2);
+	const b = await read({ unmarkedYear: 2020, era: "令和", year: 2 });
+	assert.equal(b.total, 1);
+	assert.equal(b.items[0].match, "２０２０（令和二）年五月六日");
+	assert.equal(b.items[0].precision, "day");
+	assert.equal((await read({ precision: "month" })).total, 1);
+	assert.equal((await read({ precision: "year" })).total, 2);
+	assert.equal(
+		(await read({ precision: "fiscal" })).items[0].match,
+		"令和2年度",
+	);
+	assert.deepEqual((await read({ range: "out_of_range" })).items[0].outside, [
+		"unmarkedYear",
+	]);
+});

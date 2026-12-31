@@ -9,7 +9,7 @@ const separator = "[・.．/／-]";
 const edge = "[0-9０-９〇零一二三四五六七八九十百千万億兆]";
 const prefix = `(?:(${eras.join("|")}|[明大昭平令])${blank}(?:・${blank})?|(?<!${edge})(?<!${edge}${separator}))`;
 const other = `(?:([(（])${blank}(${eras.join("|")})?(元|${number})${blank}([)）])${blank})?`;
-const marked = `${other}年(?:${blank}(?<monthText>${number})${blank}月(?:${blank}(?<dayText>${number})${blank}日)?)?`;
+const marked = `${other}年(?:度|${blank}(?<monthText>${number})${blank}月(?:${blank}(?<dayText>${number})${blank}日)?)?`;
 const compact = `(?<separator>${separator})${blank}(?<compactMonth>${number})${blank}\\k<separator>${blank}(?<compactDay>${number})(?!${edge}|${separator}${edge})`;
 const date = new RegExp(
 	`${prefix}(元|${number})${blank}(?:${marked}|${compact})`,
@@ -72,6 +72,13 @@ export function* printedDates(text: string) {
 			...parsed,
 			month,
 			day,
+			precision: form.endsWith("年度")
+				? "fiscal"
+				: day !== null
+					? "day"
+					: month !== null
+						? "month"
+						: "year",
 			format: sep ? "compact" : "marked",
 		};
 	}

@@ -6,6 +6,8 @@ interface Options {
 	source: "original" | "current";
 	era?: (typeof eras)[number] | "unmarked";
 	year?: number;
+	unmarkedYear?: number;
+	precision?: "all" | "year" | "month" | "day" | "fiscal";
 	month?: number;
 	day?: number;
 	format: "all" | "marked" | "compact";
@@ -28,6 +30,10 @@ export function dateMentions(selection: Page[], a: Options) {
 			if (
 				(a.era !== undefined && a.era !== (era ?? "unmarked")) ||
 				(a.year !== undefined && a.year !== year) ||
+				(a.unmarkedYear !== undefined && a.unmarkedYear !== hit.unmarkedYear) ||
+				(a.precision !== undefined &&
+					a.precision !== "all" &&
+					hit.precision !== a.precision) ||
 				(a.month !== undefined && a.month !== month) ||
 				(a.day !== undefined && a.day !== day) ||
 				(a.format !== "all" && a.format !== format)
@@ -35,6 +41,7 @@ export function dateMentions(selection: Page[], a: Options) {
 				continue;
 			const outside = [];
 			if (!year) outside.push("year");
+			if (era && hit.unmarkedYear === 0) outside.push("unmarkedYear");
 			if (month !== null && (month < 1 || month > 12)) outside.push("month");
 			if (day !== null && (day < 1 || day > 31)) outside.push("day");
 			const range = outside.length ? "out_of_range" : "in_range";
