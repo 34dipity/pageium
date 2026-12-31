@@ -43,3 +43,53 @@ test("ranks phrases by occurrence and page coverage with a reusable citation", a
 	assert.equal(b.sequences[0]?.pages, 1);
 	assert.equal(b.matches, 3);
 });
+
+test("handles more than a hundred thousand distinct windows without losing repeated phrases", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const page = { book: "a", page: 1, url: "u", text: "猫 QZZZZZ。" };
+	const pages = Array.from({ length: 50 }, (_, n) => ({
+		...page,
+		page: n + 1,
+		text: Array.from(
+			{ length: 2000 },
+			(_, i) =>
+				"猫 Q" +
+				(n * 2000 + i)
+					.toString(26)
+					.replace(/[0-9a-p]/gu, (c) =>
+						String.fromCharCode(97 + Number.parseInt(c, 26)),
+					)
+					.padStart(4, "a") +
+				"。",
+		).join(""),
+	}));
+	const first = "a".repeat(64);
+	const books = [first, "b".repeat(64)].map((id) => ({
+		id,
+		title: "Title",
+		folder: "",
+	}));
+	const source = {
+		base: "local/",
+		books: async () => books,
+		text: async (id: string) => ({
+			pages:
+				id === first ? [...pages.map((p) => p.text), page.text] : [page.text],
+		}),
+	};
+	const reply = await execute(
+		"word_sequences",
+		{ query: "猫", width: 2, min: 2, field: "surface" },
+		source,
+		new AbortController().signal,
+	);
+	assert(reply.ok, reply.text);
+	const result = JSON.parse(reply.text);
+	assert.equal(result.distinct, 100001);
+	assert.equal(result.total, 1);
+	const item = result.sequences[0];
+	assert(item);
+	assert.deepEqual(item.terms, ["猫", "qzzzzz"]);
+	assert.deepEqual([item.count, item.pages, item.books], [2, 2, 2]);
+	assert.equal(item.sample.book, first);
+});
