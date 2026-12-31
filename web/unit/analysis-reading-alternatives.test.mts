@@ -76,3 +76,21 @@ test("uses direct offsets on plain pages and respects compound graphemes elsewhe
 		["に", 8],
 	]);
 });
+
+test("locates overlapping literal readings at whole grapheme boundaries", async () => {
+	const { aroundReading } = await import(
+		"../src/analysis/reading-contexts.mts"
+	);
+	assert.equal(typeof aroundReading, "function");
+	const hits = Array.from(aroundReading("山山山山山", "山山", 1), (h) => h.at);
+	assert.deepEqual(hits, [
+		{ from: 0, start: 1, end: 3, to: 4 },
+		{ from: 1, start: 2, end: 4, to: 5 },
+	]);
+	assert.deepEqual([...aroundReading("山か\u3099山", "か", 1)], []);
+	assert.deepEqual([...aroundReading("山か\u3099山", "が", 1)], []);
+	assert.deepEqual(
+		[...aroundReading("山が山", "が", 1)].map((x) => x.left),
+		["山"],
+	);
+});

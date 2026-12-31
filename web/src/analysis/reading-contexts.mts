@@ -54,6 +54,51 @@ function positions(text: string, parts?: Intl.Segments) {
 	return { consecutive, letters, span, size: preceding.length - 1 };
 }
 
+function borders(
+	parts: Intl.Segments,
+	start: number,
+	end: number,
+	width: number,
+): Span | undefined {
+	let from = start;
+	let to = end;
+	for (let i = 0; i < width; i++) {
+		const left = parts.containing(from - 1),
+			right = parts.containing(to);
+		if (
+			!left ||
+			left.index + left.segment.length !== from ||
+			right?.index !== to ||
+			!japaneseLetter(left.segment) ||
+			!japaneseLetter(right.segment)
+		)
+			return;
+		from = left.index;
+		to += right.segment.length;
+	}
+	return { from, start, end, to };
+}
+
+export function* aroundReading(
+	text: string,
+	reading: string,
+	width: number,
+	segments?: Intl.Segments,
+) {
+	let start = text.indexOf(reading);
+	if (start < 0 || !reading) return;
+	const parts = segments ?? clusters.segment(text);
+	for (; start >= 0; start = text.indexOf(reading, start + 1)) {
+		const at = borders(parts, start, start + reading.length, width);
+		if (at)
+			yield {
+				left: text.slice(at.from, at.start).normalize("NFC"),
+				right: text.slice(at.end, at.to).normalize("NFC"),
+				at,
+			};
+	}
+}
+
 export function* betweenLetters<T>(
 	text: string,
 	width: number,
