@@ -318,6 +318,53 @@ Each hit includes a passage and the original spelling and offsets of every word.
 For a span over 512 UTF-16 code units, `context.match` is null.
 Use `read_page` at `context.start` to check the text between words.
 
+## Compare terms with printed notes
+
+Use `annotation_pairs` to compare [Japanese terms and notes in parentheses](adr/pair-japanese-terms-with-printed-annotations.md).
+For example, `vary: "term"` finds a note that follows two or more different terms.
+Select `vary: "annotation"` to look for two or more notes beside one term.
+Choose `either` for both patterns or keep the default `all` for every pair.
+
+```sh
+printf '%s\n' '{"annotation":"Cu","vary":"term"}' |
+    mise x -- just analyze "$LIBRARY" annotation_pairs
+printf '%s\n' '{"annotation":"Cu","term":"銅"}' |
+    mise x -- just analyze "$LIBRARY" annotation_hits
+```
+
+A term is a run of kanji or katakana before the opening parenthesis.
+Up to eight spaces, fullwidth spaces, or tabs can separate the term and the note.
+The parentheses must match in width.
+Choose `kind: "kana"` for hiragana and katakana or `kind: "latin"` for a note with at least one Latin letter.
+A Latin note can include accented letters, Greek symbols, digits, subscript digits, and symbols such as a hyphen or a plus sign.
+Single spaces can separate words when the note includes two adjacent Latin letters.
+A middle dot can separate parts of a Latin or kana note.
+Use the entire note in a filter.
+For example, `Magnetite:Fe₃O₄` matches `Magnetite:Fe3O4`.
+The default includes both kinds.
+
+Each side supports 1 to 24 code points before and after [Unicode compatibility normalization](https://unicode.org/reports/tr15/) with `NFKC`.
+Matching preserves Latin case and groups compatible characters, so `Ｃｕ` matches `Cu`.
+The default `line` layout keeps each pair on one line.
+Use `layout: "joined"` to inspect a single line break inside a term or immediately after it.
+An annotation after a split word can appear in both views with different terms.
+Keep the counts separate.
+
+Each row gives the number of distinct `terms` for its note and the number of distinct `annotations` for its term.
+Both counts use the selected pages, source, layout, and kind before the exact `term` and `annotation` filters.
+The limit is 50,000 distinct pairs before those filters.
+The result reports the matching pairs in `total` and their combined frequency in `occurrences`.
+Pairs rank by frequency, then page count, then first occurrence.
+
+Pass both fields from a row to `annotation_hits` with the same selection, source, layout, and kind.
+Compare its `total` with the row's `count`.
+Each hit and each `sample` cites the original span of the term from `start` to `termEnd` and the note from `noteStart` to `noteEnd`.
+Offsets count UTF-16 code units and exclude the end.
+Use `source: "original"` for imported text.
+Pages without a separate import report `source: "current"`.
+Check the scan before interpreting any pair.
+A term can start midword, and a kana note can be a comment or a list marker.
+
 ## Check a name in context
 
 Use `name_candidates` to rank proper nouns by spelling and [dictionary role](adr/keep-name-candidates-tied-to-source-spellings.md).
