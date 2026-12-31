@@ -455,3 +455,58 @@ test("checks current visibility before reusing word spans and observes later cor
 		rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test("offers three read-only name searches with scope and original citations", async () => {
+	const { execute, definitions } = await import("../src/analysis/dispatch.mts");
+	const book = "a".repeat(64);
+	let visible = true,
+		reads = 0;
+	const source = {
+		base: "https://host/",
+		books: async () => (visible ? [{ id: book, title: "t", folder: "" }] : []),
+		text: async () => {
+			reads++;
+			return {
+				pages: ["東京に山田太郎。", "東京に山田太郎。"],
+				citations: [9, 8],
+			};
+		},
+	};
+	const run = (name: string, args: object) =>
+		execute(
+			name,
+			{ books: [book], through: 1, mode: "joined", ...args },
+			source,
+			new AbortController().signal,
+		);
+	const query = "山田太郎";
+	for (const [name, args] of [
+		["name_candidates", { role: "full" }],
+		["name_mentions", { query }],
+		["name_pairs", { anchor: query, anchorRole: "full", kind: "place" }],
+	] as const) {
+		assert(definitions.find((t) => t.name === name)?.annotations.readOnlyHint);
+		assert.match(
+			(await run(name, { ...args, kind: "title" })).text,
+			/arguments/,
+		);
+		assert.match(
+			(await run(name, { ...args, mode: "auto" })).text,
+			/arguments/,
+		);
+		assert.equal(reads, 0);
+		const r = await run(name, args);
+		assert(r.ok);
+		const p = JSON.parse(r.text);
+		assert.equal(p.total, 1);
+		assert.equal(p.coverage.selected, 1);
+		const row = p.items[0];
+		assert.equal((row.sample ?? row).record, "https://host/pages/9");
+		assert.equal((row.anchor ?? row.sample ?? row).match, query);
+		visible = false;
+		assert.match((await run(name, args)).text, /visible catalog/);
+		assert.equal(reads, 1);
+		reads = 0;
+		visible = true;
+	}
+});
