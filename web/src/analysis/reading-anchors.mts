@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { commonOrder } from "./common-order.mts";
 import { clusters } from "./pages.mts";
 
 const width = 4;
+export type Alignment = "strict" | "longest";
 export type Normalization = "NFC" | "NFKC";
 
 export function reading(text: string, normalization: Normalization = "NFC") {
@@ -69,6 +71,18 @@ export function alignedGaps(a: Reading, b: Reading) {
 	return { matched, crossed, gaps };
 }
 
+function ordered(a: Reading, b: Reading, alignment: Alignment) {
+	const pairs = anchors(a, b);
+	const crossed = pairs.filter((p) => p.crossed).length;
+	if (alignment === "strict") return { pairs, counts: { crossed } };
+	const keep = commonOrder(pairs.map((p) => p.y));
+	const recovered = pairs.filter((p) => p.crossed && keep.has(p.y)).length;
+	return {
+		pairs: pairs.map((p) => ({ ...p, crossed: !keep.has(p.y) })),
+		counts: { crossed, recovered },
+	};
+}
+
 function uncovered(
 	{ units }: Reading,
 	pairs: ReturnType<typeof anchors>,
@@ -104,11 +118,15 @@ function uncovered(
 	const matched = units.length - gaps.reduce((n, g) => n + g.units, 0);
 	return { units: units.length, matched, gaps };
 }
-export function coverage(a: Reading, b: Reading) {
-	const pairs = anchors(a, b);
+export function coverage(
+	a: Reading,
+	b: Reading,
+	alignment: Alignment = "strict",
+) {
+	const { pairs, counts } = ordered(a, b, alignment);
 	return {
 		page: uncovered(a, pairs, "x"),
 		reading: uncovered(b, pairs, "y"),
-		crossed: pairs.filter((p) => p.crossed).length,
+		...counts,
 	};
 }

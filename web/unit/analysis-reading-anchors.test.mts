@@ -79,3 +79,42 @@ test("counts uncovered graphemes on each side of an ordered comparison", async (
 	assert.equal(compare("aaaaa", "aaaaa").page.matched, 0);
 	assert.deepEqual(compare("  ", "a").page, { units: 0, matched: 0, gaps: [] });
 });
+
+test("measures recovered context on both sides without deciding a tie", async () => {
+	const { coverage, reading } = await import(
+		"../src/analysis/reading-anchors.mts"
+	);
+	const page = reading("LINK01234567X89abcd");
+	const other = reading("01234567Y89abcdLINK");
+	const strict = coverage(page, other);
+	assert.equal(strict.crossed, 9);
+	assert.equal(strict.page.matched, 0);
+	assert.deepEqual(strict, coverage(page, other, "strict"));
+	const pass = coverage(page, other, "longest");
+	assert.equal(pass.crossed, 9);
+	assert.equal(pass.recovered, 8);
+	assert.equal(pass.page.matched, 14);
+	assert.equal(pass.reading.matched, 14);
+	assert.deepEqual(
+		pass.page.gaps.map((g) => [g.start, g.end]),
+		[
+			[0, 4],
+			[12, 13],
+		],
+	);
+	assert.deepEqual(
+		pass.reading.gaps.map((g) => [g.start, g.end]),
+		[
+			[8, 9],
+			[15, 19],
+		],
+	);
+	assert.equal(coverage(page, page, "longest").recovered, 0);
+	const tie = coverage(
+		reading("abcde0fghij"),
+		reading("fghij1abcde"),
+		"longest",
+	);
+	assert.equal(tie.page.matched, 0);
+	assert.equal(tie.recovered, 0);
+});
