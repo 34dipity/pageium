@@ -1,7 +1,7 @@
 import { location } from "./catalog.mts";
 import { concordance } from "./concordance.mts";
 import { choice, integer, optional, query } from "./fields.mts";
-import { rank } from "./ranking.mts";
+import { queryTerms, rank } from "./ranking.mts";
 import { onPages } from "./scope.mts";
 import { similar } from "./similar.mts";
 import { spellings } from "./spellings.mts";
@@ -23,9 +23,9 @@ export const find = onPages(
 		exclude: optional(query),
 		distance: optional(integer(0, 10000)),
 	},
-	(pages, args) => {
+	(pages, args) => concordance(pages, args, args.skip, args.take),
+	(args) => {
 		if (args.distance !== undefined && !args.near) throw new InputError();
-		return concordance(pages, args, args.skip, args.take);
 	},
 );
 export const forms = onPages(
@@ -39,6 +39,9 @@ export const rankPages = onPages(
 	"Rank pages by BM25. Use width 1 for words or 2 to 5 for character groups.",
 	{ query, width },
 	(pages, a) => rank(pages, a.query, a.width, a.skip, a.take),
+	(a) => {
+		queryTerms(a.query, a.width);
+	},
 );
 export const similarPages = onPages(
 	"similar_pages",

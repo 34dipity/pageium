@@ -625,3 +625,28 @@ test("compares printed marks and traces examples after validating the selection"
 		/catalog/,
 	);
 });
+
+test("rejects inconsistent selections and searches before any catalog read", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	let reads = 0;
+
+	const source = {
+		base: "",
+		books: async () => {
+			reads++;
+			return [];
+		},
+		text: async () => null,
+	};
+	for (const [tool, args] of [
+		["concordance", { query: "川", distance: 1 }],
+		["quality", { from: 2, through: 1 }],
+		["rank_pages", { query: "春", width: 2 }],
+	] satisfies [string, unknown][]) {
+		assert.deepEqual(
+			await execute(tool, args, source, new AbortController().signal),
+			{ ok: false, text: "Check the tool arguments." },
+		);
+		assert.equal(reads, 0, tool);
+	}
+});

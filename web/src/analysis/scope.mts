@@ -9,20 +9,24 @@ const scope = {
 	through: integer(1, 100000, 100000),
 	...windowFields,
 };
+function checkedScope(range: Record<string, unknown>) {
+	if (!valid(scope, range) || range.from > range.through)
+		throw new InputError();
+	return range;
+}
 export function onPages<S extends Shape, T extends object>(
 	name: string,
 	description: string,
 	fields: S,
 	run: (pages: Page[], args: Args<S & typeof scope>) => T,
+	check?: (args: Args<S & typeof scope>) => void,
 ) {
 	return tool(
 		name,
 		description,
 		{ ...fields, ...scope },
 		async (args, source, signal) => {
-			const range: Record<string, unknown> = args;
-			if (!valid(scope, range) || range.from > range.through)
-				throw new InputError();
+			const range = checkedScope(args);
 			const { pages, coverage } = await collect(source, range.books, signal);
 			const selected = pages.filter(
 				({ page }) => page >= range.from && page <= range.through,
@@ -31,6 +35,10 @@ export function onPages<S extends Shape, T extends object>(
 				...(await run(selected, args)),
 				coverage: { ...coverage, selected: selected.length },
 			};
+		},
+		(args) => {
+			checkedScope(args);
+			check?.(args);
 		},
 	);
 }

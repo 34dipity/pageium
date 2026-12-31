@@ -3,6 +3,12 @@ import type { Page } from "./corpus.mts";
 import { firstToken, tokens } from "./terms.mts";
 
 import { InputError } from "./tool.mts";
+export function queryTerms(query: string, width: number) {
+	const wanted = new Set(tokens(query, width));
+	if (!wanted.size || wanted.size > 40)
+		throw new InputError("Use 1 to 40 distinct query terms");
+	return wanted;
+}
 export function rank(
 	pages: Page[],
 	query: string,
@@ -10,9 +16,7 @@ export function rank(
 	skip: number,
 	take: number,
 ) {
-	const wanted = new Set(tokens(query, width));
-	if (!wanted.size || wanted.size > 40)
-		throw new InputError("Use 1 to 40 distinct query terms");
+	const wanted = queryTerms(query, width);
 	let documents = 0,
 		total = 0;
 	const df = new Map<string, number>();
