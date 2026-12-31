@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+test("returns every exact name mention with component offsets and a current citation", async () => {
+	const api = await import("../src/analysis/name-search.mts").catch(() => null);
+	assert(api);
+	const a = {
+		book: "a",
+		page: 1,
+		url: "a1",
+		text: "📚山田　太郎が東京都で山田太郎に会う。",
+		original: "山田",
+	};
+	const pages = [
+		a,
+		{
+			...a,
+			page: 2,
+			url: "a2",
+			text: "山田太郎。山田\n太郎。東京大学。か\u3099",
+		},
+		{ ...a, book: "b", url: "b1", text: "山田 太郎。" },
+	];
+	const pick = { mode: "joined" as const, take: 2, skip: 0 };
+	const rows = api.candidates(pages, { ...pick, min: 2 });
+	assert.deepEqual(
+		rows.items.map((r) => [r.term, r.count, r.pages, r.books]),
+		[["山田太郎", 4, 3, 2]],
+	);
+	const mentions = api.mentions(pages, { ...pick, query: "山田 太郎" });
+	assert.equal(mentions.next, 2);
+	assert.equal(mentions.total, 4);
+	assert.deepEqual(
+		mentions.items.map((m) => m.match),
+		["山田　太郎", "山田太郎"],
+	);
+	const rest = api.mentions(pages, { ...pick, skip: 2, query: "山田太郎" });
+	assert.deepEqual(
+		rest.items.map((m) => m.url),
+		["a2", "b1"],
+	);
+	for (const x of mentions.items) {
+		assert.equal(a.text.slice(x.start, x.end), x.match);
+		for (const p of x.parts)
+			assert.equal(a.text.slice(p.start, p.end), p.surface);
+	}
+	assert.equal(
+		api.mentions([a], { ...pick, query: "山田太郎", kind: "place" }).total,
+		0,
+	);
+});

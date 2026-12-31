@@ -1,6 +1,19 @@
-import type { Word } from "./morphology.mts";
+import { analyze, type Word, withDictionary } from "./morphology.mts";
 import { classify, type Name } from "./name-parts.mts";
 
+function compact(a: Name, b: Word) {
+	if (a.end === b.start || !classify(b)) return false;
+	const [x, y, ...rest] = withDictionary((t) => analyze(t, a.term + b.surface));
+	return (
+		!!x &&
+		!!y &&
+		!rest.length &&
+		x.surface === a.term &&
+		y.surface === b.surface &&
+		classify(x)?.role === "family" &&
+		classify(y)?.role === "given"
+	);
+}
 function joined(a: Name, b: Word): Name | null {
 	if (b.unknown) return null;
 	const place =
@@ -8,7 +21,8 @@ function joined(a: Name, b: Word): Name | null {
 		b.part === "名詞" &&
 		b.subtype === "接尾" &&
 		b.subtype2 === "地域";
-	const person = a.role === "family" && classify(b)?.role === "given";
+	const person =
+		a.role === "family" && (classify(b)?.role === "given" || compact(a, b));
 	if (!person && !place) return null;
 	return {
 		...a,
