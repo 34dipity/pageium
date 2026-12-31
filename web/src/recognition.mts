@@ -50,21 +50,35 @@ function countPairs(text: string) {
 	return count;
 }
 
-export function firstFinding(text: string, kind: string) {
+const patterns = new Map([
+	["number", mixedNumber],
+	["unreadable", missingGlyph],
+	["lookalike", lookalikes],
+	["doubled", doubled],
+]);
+export interface FindingSpan {
+	start: number;
+	end: number;
+	opening?: number;
+	expected?: string;
+}
+export function* findingSpans(
+	text: string,
+	kind: string,
+): Generator<FindingSpan> {
 	const folded = visible(text);
 	if (kind === "bracket") {
-		const start = bracketSpans(folded).next().value?.start;
-		return start === undefined ? null : { start, end: start + 1 };
+		yield* bracketSpans(folded);
+		return;
 	}
-	const patterns: Record<string, RegExp> = {
-		number: mixedNumber,
-		unreadable: missingGlyph,
-		lookalike: lookalikes,
-		doubled,
-	};
-	const pattern = patterns[kind];
-	const hit = pattern ? folded.matchAll(pattern).next().value : null;
-	return hit ? { start: hit.index, end: hit.index + hit[0].length } : null;
+	const pattern = patterns.get(kind);
+	if (pattern)
+		for (const hit of folded.matchAll(pattern))
+			yield { start: hit.index, end: hit.index + hit[0].length };
+}
+export function firstFinding(text: string, kind: string) {
+	const hit = findingSpans(text, kind).next().value;
+	return hit ? { start: hit.start, end: hit.end } : null;
 }
 
 export function findings(text: string): Record<string, number> {
