@@ -35,6 +35,7 @@ import {
 	traceQuotations,
 	traceRuns,
 } from "./review.mts";
+import { revisionCandidates } from "./revision-candidates.mts";
 import {
 	find,
 	forms,
@@ -75,6 +76,7 @@ const analyses = [
 	changes,
 	spans,
 	patterns,
+	revisionCandidates,
 	digitsInKana,
 	compareMarks,
 	locateMarks,
