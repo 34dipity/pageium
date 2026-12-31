@@ -650,3 +650,52 @@ test("rejects inconsistent selections and searches before any catalog read", asy
 		assert.equal(reads, 0, tool);
 	}
 });
+
+test("validates quotation queries before reading and keeps each call within its scope", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const id = "c".repeat(64);
+	let reads = 0;
+	const source = {
+		base: "https://test/",
+		books: async () => {
+			reads++;
+			return [{ id, title: "t", folder: "" }];
+		},
+		text: async () => ({
+			pages: ["「猫", "花」", "𠮷『山』"],
+			originals: { 2: "」花" },
+			citations: [15, 16, 17],
+		}),
+	};
+	const ctrl = new AbortController();
+	const run = (tool: string, args: object) =>
+		execute(tool, args, source, ctrl.signal);
+	const spans = "quotation_spans",
+		changes = "quote_changes";
+	for (const tool of [spans, changes])
+		for (const args of [
+			{ kind: "missing" },
+			{ through: 1, from: 3 },
+			{ source: "other" },
+			{ take: 21 },
+		])
+			assert.match((await run(tool, args)).text, /arguments/);
+	assert.equal(reads, 0);
+	const q = await run("analyze_batch", {
+		calls: [
+			{ tool: spans, arguments: { kind: "crossing" } },
+			{ tool: changes, arguments: { through: 2 } },
+		],
+	});
+	assert(q.ok);
+	const [a, b] = JSON.parse(q.text).results;
+	assert.equal(reads, 1);
+	assert.equal(a.result.total, 1);
+	assert.equal(a.result.items[0].closing.record, "https://test/pages/16");
+	assert.equal(b.result.items[0].current.match, "花」");
+	assert.equal(b.result.items[0].original.match, "」花");
+	const range = await run(spans, { from: 2, kind: "close" });
+	assert.equal(JSON.parse(range.text).items[0].opening, null);
+	ctrl.abort();
+	for (const tool of [spans, changes]) assert(!(await run(tool, {})).ok);
+});
