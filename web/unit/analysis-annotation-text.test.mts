@@ -36,3 +36,41 @@ test("preserves both source spans and separates wrapped terms from inline pairs"
 		);
 	}
 });
+
+test("keeps valid boundaries and rejects incomplete pairings", () => {
+	for (const gap of ["\n", "\r\n", "\r", "\u2028", "\u2029"]) {
+		const text = `沼${gap}沢（A）と島${gap}  (しま)。森${gap}${gap}村（むら）`;
+		const joined = [...annotations(text, "joined")];
+		assert.deepEqual(
+			joined.map((x) => [x.term, text.slice(x.start, x.termEnd)]),
+			[
+				["沼沢", `沼${gap}沢`],
+				["島", "島"],
+			],
+		);
+		assert.deepEqual(
+			[...annotations(text, "line")].map((x) => x.term),
+			["沢", "村"],
+		);
+	}
+	const term = "𠮷".repeat(24);
+	assert.equal([...annotations(`${term}（ヨシ）`, "line")][0]?.term, term);
+	const ivs = "葛\u{e0101}飾";
+	assert.equal([...annotations(`${ivs}（カツシカ）`, "line")][0]?.term, ivs);
+	for (const invalid of [
+		"図（A)",
+		"図(A）",
+		"図(2)",
+		"図(ー)",
+		"図(Ａ Ｂ)",
+		"図(A\nB)",
+		"\u{e0101}（ヨシ）",
+		"甲         (A)",
+		"図(ア1)",
+		"図（㍿）",
+		`島${term}(A)`,
+		`字(${"A".repeat(25)})`,
+	]) {
+		assert.deepEqual([...annotations(invalid, "line")], [], invalid);
+	}
+});

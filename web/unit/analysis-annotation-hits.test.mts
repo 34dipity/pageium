@@ -28,3 +28,73 @@ test("traces every occurrence of a printed annotation in page order", async () =
 	assert.equal(hit.record, "https://host/pages/54");
 	assert.equal(text.slice(hit.noteStart, hit.end - 1), "Ｃｕ");
 });
+
+test("rejects conflicting and malformed annotation arguments before reading", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	let calls = 0;
+	const source = {
+		base: "x/",
+		books: async () => {
+			calls++;
+			return [];
+		},
+		text: async () => ({ pages: [] }),
+	};
+	for (const name of ["annotation_hits", "annotation_pairs"]) {
+		for (const args of [
+			{ kind: "kana", annotation: "Fe" },
+			{ kind: "latin", annotation: "かな" },
+			{ annotation: "1" },
+			{ term: " " },
+			{ layout: "both" },
+			{ term: 0 },
+			{ term: "が" },
+			{ term: "\u3099" },
+			{ annotation: "ー" },
+			{ term: "図".repeat(25) },
+			{ annotation: "𠮷".repeat(100) },
+		]) {
+			const result = await execute(
+				name,
+				args,
+				source,
+				new AbortController().signal,
+			);
+			assert.deepEqual(result, {
+				ok: false,
+				text: "Check the tool arguments.",
+			});
+		}
+	}
+	assert.equal(calls, 0);
+});
+
+test("preserves case and reports the actual source on each page", async () => {
+	const { annotationHits } = await import(
+		"../src/analysis/annotation-hits.mts"
+	);
+	const source = {
+		base: "x/",
+		books: async () => [{ id: "c".repeat(64), folder: "", title: "Title" }],
+		text: async () => ({
+			pages: ["別図(CO)", "図", "(Co)と図(CO)と島（Ｃｏ）"],
+			originals: { 1: "図(Co)と海(CO)" },
+		}),
+	};
+	const run = (args: object) =>
+		annotationHits.run(args, source, new AbortController().signal);
+	const r = await run({ source: "original", annotation: "Co" });
+	assert.deepEqual(
+		r.items.map((x) => [x.page, x.source, x.match]),
+		[
+			[1, "original", "図(Co)"],
+			[3, "current", "島（Ｃｏ）"],
+		],
+	);
+	assert.equal((await run({ source: "current", annotation: "Co" })).total, 1);
+	assert.equal((await run({ layout: "joined" })).total, 0);
+	assert.equal(
+		(await run({ source: "original", annotation: "CO", term: "図" })).total,
+		1,
+	);
+});
