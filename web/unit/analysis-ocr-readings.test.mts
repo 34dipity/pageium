@@ -54,3 +54,22 @@ test("requires two to four named readings before opening the catalog", async () 
 	])
 		assert(!accepts([a, { ...b, text }]));
 });
+
+test("validates a single OCR reading with the same limits as a comparison", async () => {
+	const { singleReading } = await import("../src/analysis/ocr-readings.mts");
+	assert(singleReading);
+	const valid = { engine: "left", text: "😀".repeat(16384) };
+	assert(singleReading.accepts(valid));
+	assert.deepEqual(singleReading.schema.required, ["engine", "text"]);
+	for (const value of [
+		{ ...valid, extra: false },
+		{ ...valid, engine: "bad name" },
+		{ ...valid, text: "\udc00" },
+		{ ...valid, text: " \u200B" },
+		{ ...valid, text: `${valid.text}a` },
+		null,
+		[],
+		42,
+	])
+		assert(!singleReading.accepts(value));
+});
