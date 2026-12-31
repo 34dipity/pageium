@@ -14,6 +14,7 @@ import {
 import { contrast, frequency, pairs } from "./metrics.mts";
 import { nameCandidates, nameMentions, namePairs } from "./name-tools.mts";
 import { ocrGaps } from "./ocr-gaps.mts";
+import { phraseRuns } from "./phrase-runs.mts";
 import { encodeResult, guarded, problem } from "./problems.mts";
 import { readingAlternatives } from "./reading-alternatives.mts";
 import { readingExamples } from "./reading-examples.mts";
@@ -58,6 +59,7 @@ const analyses = [
 	contrast,
 	repeated,
 	traceRuns,
+	phraseRuns,
 	issues,
 	eachIssue,
 	traceQuotations,

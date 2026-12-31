@@ -782,6 +782,49 @@ A run over 512 UTF-16 units has a null `match`.
 The `first` and `last` fields show complete characters within 24 UTF-16 units of each end.
 An edge can be empty when a single character exceeds the limit.
 
+## Check repeated phrases within a line
+
+Use `phrase_runs` to [find the shortest repeating unit](adr/report-the-shortest-period-of-a-repeated-phrase.md).
+A caption can contain many copies of a date after text recognition.
+A printed table can also repeat a heading.
+Check the scan before changing the text.
+
+```sh
+printf '%s\n' '{"min":3,"minPeriod":2,"take":4}' |
+    mise x -- just analyze "$LIBRARY" phrase_runs
+printf '%s\n' '{"kind":"all","source":"original"}' |
+    mise x -- just analyze "$LIBRARY" phrase_runs
+```
+
+The default `kind` of `japanese` requires a character from the Han, Hiragana, or Katakana script.
+The script alone can't identify the language.
+Use `letters` for a unit with any Unicode letter or `all` to include digits and punctuation on their own.
+The comparison preserves case, width, spacing, and combining sequences.
+A run stops at a page boundary, carriage return, line feed, Unicode line separator, or paragraph separator.
+
+The `period` counts grapheme clusters in one unit.
+Set `minPeriod` from 2 to 32, with a default of 2.
+The search excludes units longer than 32 clusters.
+A search with `minPeriod` set to 4 skips a two-cluster unit even if it repeats eight times.
+Use [`text_runs`](#inspect-long-runs) to find a single repeated character.
+
+Set `min` from 3 to 16,000,000 to require complete copies.
+The default is 4.
+For `白黒白黒白黒白黒白`, the `unit` is `白黒`, `copies` is 4, and `remainder` counts one extra cluster.
+The full span includes the partial copy.
+A different run can overlap it.
+
+The `items` follow page order, then the end position, with the longer period first in a tie.
+The `total`, `pages`, and `books` fields count matches and distinct pages and books before pagination.
+The `longest` field gives the first longest match in clusters or `null` if none qualify.
+
+Use `source` of `original` to check the imported text on reviewed pages.
+Each citation gives the actual reading and three UTF-16 offsets.
+The unit spans `start` to `unitEnd`, and the entire run spans `start` to `end`.
+Both intervals exclude the end offset.
+The `unit` and `match` fields each return `null` for text over 512 UTF-16 units.
+Use `read_page` to inspect a longer run.
+
 ## Follow a quotation across pages
 
 Use `quotation_spans` to [follow nested quotations](adr/match-quotations-across-consecutive-pages.md).
