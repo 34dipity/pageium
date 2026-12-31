@@ -37,7 +37,7 @@ export function sharedDates(selection: Page[], a: Args<typeof dateFields>) {
 			const key = year * 10000 + month * 100 + day;
 			const group = dates.get(key);
 			if (!group) {
-				if (dates.size >= 50000) throw new AnalysisError("scope");
+				if (dates.size >= 50000) throw new AnalysisError("timeline");
 				dates.set(key, {
 					year,
 					month,

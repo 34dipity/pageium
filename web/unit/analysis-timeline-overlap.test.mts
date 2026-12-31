@@ -72,5 +72,16 @@ test("rejects a chronology selection with over fifty thousand dates", async () =
 	const { signal } = new AbortController();
 	const result = await execute("timeline_overlap", {}, source, signal);
 	assert(!result.ok);
-	assert.match(result.text, /selection exceeds/u);
+	assert.match(result.text, /50,000 distinct dates/u);
+	assert.match(result.text, /year/u);
+	const part = await execute(
+		"timeline_overlap",
+		{ year: 1800 },
+		source,
+		signal,
+	);
+	assert(part.ok);
+	const data = JSON.parse(part.text);
+	assert.equal(data.dates, 252);
+	assert.equal(data.total, 0);
 });
