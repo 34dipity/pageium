@@ -617,6 +617,7 @@ test("keeps native macOS magnification aligned above and below the pinch peak", 
 test("zooms around the reading point across frames and respects reduced motion", async ({
 	page,
 }) => {
+	await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
 	await page.setViewportSize({ width: 800, height: 600 });
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await withLibrary(
@@ -626,32 +627,27 @@ test("zooms around the reading point across frames and respects reduced motion",
 			await page.locator(".book").click();
 			const paper = page.getByRole("group", { name: "Page 1", exact: true });
 			await expect(paper.locator("canvas")).toBeVisible();
-			const sample = () =>
-				paper.evaluate(async (surface) => {
-					const before = surface.getBoundingClientRect();
-					const anchor = (r: DOMRect) => (innerHeight / 2 - r.top) / r.height;
-					const start = performance.now();
-					window.dispatchEvent(new KeyboardEvent("keydown", { key: "+" }));
-					const ratios = [surface.getBoundingClientRect().width / before.width];
-					while (performance.now() - start < 240) {
-						await new Promise(requestAnimationFrame);
-						ratios.push(surface.getBoundingClientRect().width / before.width);
-					}
-					return {
-						ratios,
-						drift: Math.abs(
-							anchor(surface.getBoundingClientRect()) - anchor(before),
-						),
-					};
+			await page.clock.pauseAt(new Date("2026-01-01T00:01:00Z"));
+			const measure = () =>
+				paper.evaluate((surface) => {
+					const { top, width, height } = surface.getBoundingClientRect();
+					return { width, anchor: (innerHeight / 2 - top) / height };
 				});
-			const { ratios, drift } = await sample();
-			expect(drift).toBeLessThan(0.01);
-			expect(ratios.some((value) => value > 1.01 && value < 1.49)).toBe(true);
-			expect(ratios.at(-1)).toBeCloseTo(1.5, 2);
+			const before = await measure();
+			await page.keyboard.press("+");
+			await page.clock.runFor(64);
+			const ratio = (await measure()).width / before.width;
+			expect(ratio).toBeGreaterThan(1.01);
+			expect(ratio).toBeLessThan(1.49);
+			await page.clock.runFor(176);
+			const after = await measure();
+			expect(Math.abs(after.anchor - before.anchor)).toBeLessThan(0.01);
+			expect(after.width / before.width).toBeCloseTo(1.5, 2);
 			await page.emulateMedia({ reducedMotion: "reduce" });
 			await page.keyboard.press("0");
-			const immediate = await sample();
-			expect(immediate.ratios[0]).toBeCloseTo(1.5, 2);
+			expect((await measure()).width / before.width).toBeCloseTo(1, 2);
+			await page.keyboard.press("+");
+			expect((await measure()).width / before.width).toBeCloseTo(1.5, 2);
 		},
 		fixturePdf({ pages: 1, pagePadding: 0 }),
 	);
