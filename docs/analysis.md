@@ -890,6 +890,25 @@ The default leaves a value with an ideographic comma unresolved.
 Set `comma` to `thousands` to read `一、二三四` as 1234 or `decimal` to read it as 1.234.
 Check amounts and percentages in separate calls when they use different conventions.
 
+Set `kanji` to `units` when a table uses kanji for powers of ten.
+You can then add `十二` and `一〇` to get 22.
+The default, `digits`, leaves `十二` unresolved.
+Use descending units within each group, as in `千五百二十`.
+Use `兆`, `億`, and `万` in descending order with an explicit group before each unit.
+A group contains an integer from 1 to 9,999 in kanji.
+Mixed forms such as `2万`, repeated units, and fractions with units stay unresolved.
+
+Check the legend before interpreting a triangle as a minus sign.
+Set `negativeMark` to `△` to read `△3,150` as −3150.
+Select `▲` for a filled triangle.
+The default is `none`.
+Place the mark immediately before the amount in the same field.
+A mark on its own stays unresolved, even when `blanks` is `zero`.
+
+All table tools report the selected conventions.
+Keys and exact comparisons keep the printed text.
+For example, `table_overlap` reports a difference between `十` and `一〇` even when both have the value 10.
+
 Values and sums are exact decimal strings.
 The difference is the sum minus the printed total.
 Each comparison has status `balanced`, `different`, or `incomplete`.
