@@ -1,5 +1,6 @@
 import { batch } from "./batch.mts";
 import { listBooks, page } from "./catalog.mts";
+import { compareOcr } from "./compare-ocr.mts";
 import { contexts } from "./context-variants.mts";
 import {
 	findPassages,
@@ -39,6 +40,7 @@ import type { Source } from "./tool.mts";
 const analyses = [
 	listBooks,
 	page,
+	compareOcr,
 	find,
 	forms,
 	rankPages,

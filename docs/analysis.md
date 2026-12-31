@@ -425,6 +425,65 @@ A date, quantity, or label can appear inside a phrase.
 A frequent substitution can be wrong on another page.
 The `revision_patterns` and `digit_contexts` tools each support up to 50,000 distinct groups.
 
+## Compare independent readings
+
+Use `compare_ocr` to [compare a page with independent readings](adr/compare-independent-readings-on-one-page.md) from two to four optical character recognition engines.
+Run the engines on the same scan before calling the tool.
+The tool compares the supplied text in memory.
+It sends no readings to the library and makes no edits.
+
+Save a request like the following in a private file.
+Replace `BOOK_ID` with an identifier from `list_books` and use the engines' actual output.
+Set `source` to `original` for the imported text on a reviewed page.
+
+```json
+{
+  "book": "BOOK_ID",
+  "page": 1,
+  "source": "current",
+  "readings": [
+    {"engine": "paper", "text": "The blue boat left port."},
+    {"engine": "ink", "text": "The blue boat left port."}
+  ]
+}
+```
+
+```sh
+mise x -- just analyze "$LIBRARY" compare_ocr < readings.json
+```
+
+If the page reads `The blue bat left port.`, both readings suggest a missing `o` after `b`.
+Compare `before`, `match`, and `after` with the scan.
+Each entry in `support` cites offsets and text in one supplied reading.
+An empty span marks a possible insertion or deletion.
+The `match` and `text` fields return null for spans over 512 code units.
+Repeat the request with the same readings and `next` as `skip` to continue.
+Verify the page digest with `read_page`.
+
+Each engine name must be unique and start with a lowercase ASCII letter.
+Use up to 32 lowercase letters, digits, and hyphens.
+Each reading accepts up to 16,384 code points.
+The selected page and the whole request each have a separate limit of 64 KiB.
+
+The comparison counts [grapheme clusters](https://www.unicode.org/reports/tr29/) in `units`, ignoring whitespace and zero-width spaces.
+It uses [Unicode Normalization Form C](https://www.unicode.org/reports/tr15/) per cluster.
+Set `normalization` to `NFKC` to compare widths or radical characters with their equivalents.
+Compatibility normalization can hide superscripts and other distinctions.
+Each cluster still counts as one unit even if it expands.
+The result preserves the original text and offsets.
+
+A shared sequence of four units must occur once in each reading.
+For each engine, `crossed` counts sequences that disagree on order.
+The `matched` count covers distinct page units in the remaining sequences.
+The tool compares short gaps between matches in order.
+After trimming equal ends, it accepts up to 12 page units and 60 supplied units.
+The `required` count is a strict majority of all supplied engines.
+An engine with few matches still counts toward the threshold.
+
+A zero total can mean too little shared context.
+Check the scan for differences near the edges, columns, and repeated passages.
+Different labels can refer to the same engine, and different engines can agree on a mistake.
+
 ## Trace a warning to the page
 
 Use `quality` to count possible errors by kind.

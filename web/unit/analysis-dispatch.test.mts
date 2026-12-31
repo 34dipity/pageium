@@ -848,3 +848,90 @@ test("checks a run query before loading the library and bounds the result", asyn
 	controller.abort();
 	assert(!(await run({})).ok);
 });
+
+test("compares cited readings in a batch and rejects invalid comparisons before any read", async () => {
+	const { definitions, execute } = await import("../src/analysis/dispatch.mts");
+	const name = "compare_ocr",
+		book = "d".repeat(64);
+	const shape = definitions.find((t) => t.name === name)?.inputSchema;
+	assert(shape?.required.includes("readings"));
+	let catalogs = 0,
+		texts = 0;
+	const revised = "春夏秋冬ロ昼夜朝夕結び本文末尾";
+	const original = "春夏秋冬口昼夜朝夕本文末尾";
+	let value = revised;
+	const source = {
+		base: "https://host/",
+		books: async () => {
+			catalogs++;
+			return [{ id: book, title: "t", folder: "" }];
+		},
+		text: async () => {
+			texts++;
+			return { pages: [value, "second"], originals: { "1": original } };
+		},
+	};
+	const readings = ["ink", "note"].map((engine) => ({ engine, text: revised }));
+	const a = { book, page: 1, readings };
+	const signal = new AbortController().signal;
+	const run = (args: unknown) => execute(name, args, source, signal);
+	const batch = (args: unknown) =>
+		execute(
+			"analyze_batch",
+			{
+				calls: [
+					{ tool: "read_page", arguments: { book, page: 1 } },
+					{ tool: name, arguments: args },
+				],
+			},
+			source,
+			signal,
+		);
+	const invalid = await batch({ ...a, readings: [readings[0], readings[0]] });
+	assert.equal(invalid.text, "Check the tool arguments.");
+	assert.equal(catalogs, 0);
+	assert(!(await execute(name, a, source, AbortSignal.abort())).ok);
+	assert.equal(catalogs, 0);
+	const other = await run({ ...a, book: "e".repeat(64) });
+	assert.match(other.text, /visible catalog/u);
+	assert.equal(texts, 0);
+	const data = await batch(a);
+	assert(data.ok);
+	assert.equal(texts, 1);
+	const good = JSON.parse(data.text).results;
+	assert.equal(good[1].result.total, 0);
+	assert.equal(good[1].result.digest, good[0].result.digest);
+	const imported = { ...a, source: "original", take: 1 };
+	const first = JSON.parse((await run(imported)).text);
+	assert.equal(first.total, 2);
+	assert.equal(first.source, "original");
+	assert.equal(first.next, 1);
+	assert.equal(first.items[0].match, "口");
+	assert.notEqual(first.digest, good[0].result.digest);
+	const last = JSON.parse((await run({ ...imported, skip: first.next })).text);
+	assert.equal(last.next, null);
+	assert.equal(last.items[0].match, "");
+	assert.equal(last.items[0].support[0].text, "結び");
+	const huge = `x${"\u0301".repeat(513)}`;
+	value = `夏秋冬春${huge}最初冬夏`;
+	const edges = JSON.parse(
+		(
+			await run({
+				...a,
+				readings: readings.map((r) => ({
+					...r,
+					text: `夏秋冬春a${"\u0300".repeat(513)}最初冬夏`,
+				})),
+			})
+		).text,
+	);
+	assert.equal(edges.items[0].match, null);
+	assert.equal(edges.items[0].support[0].text, null);
+	assert.equal(edges.items[0].after, "最初冬夏");
+	assert.match((await run({ ...imported, page: 2 })).text, /imported/u);
+	assert.match((await run({ ...a, page: 3 })).text, /page number/u);
+	value = "𠮷".repeat(16384);
+	assert((await run(a)).ok);
+	value += "x";
+	assert.match((await run(a)).text, /64 KiB/u);
+});
