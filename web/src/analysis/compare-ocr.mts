@@ -15,6 +15,7 @@ export const compareOcr = tool(
 	{
 		...location,
 		source: choice(["current", "original"], "current"),
+		normalization: choice(["NFC", "NFKC"], "NFC"),
 		readings,
 		...windowFields,
 	},
@@ -30,7 +31,11 @@ export const compareOcr = tool(
 		);
 		const { text, ...citation } = page;
 		if (Buffer.byteLength(text) > 65536) throw new AnalysisError("comparison");
-		const { gaps, ...analysis } = agreement(text, args.readings);
+		const { gaps, ...analysis } = agreement(
+			text,
+			args.readings,
+			args.normalization,
+		);
 		const inputs = new Map(args.readings.map((r) => [r.engine, r.text]));
 		const end = args.skip + args.take;
 		const items = gaps.slice(args.skip, end).map(({ start, end, support }) => {

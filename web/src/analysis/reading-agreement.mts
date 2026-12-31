@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { alignedGaps, reading } from "./reading-anchors.mts";
+import {
+	alignedGaps,
+	type Normalization,
+	reading,
+} from "./reading-anchors.mts";
 
 export interface Recognition {
 	engine: string;
@@ -43,11 +47,15 @@ function difference(
 	return { key, page: span(a, i, m), other: span(b, j, n) };
 }
 
-export function agreement(text: string, readings: Recognition[]) {
-	const page = reading(text);
+export function agreement(
+	text: string,
+	readings: Recognition[],
+	normalization: Normalization = "NFC",
+) {
+	const page = reading(text, normalization);
 	const counts = new Map<string, Gap>();
 	const engines = readings.map(({ engine, text }) => {
-		const other = reading(text);
+		const other = reading(text, normalization);
 		const { matched, crossed, gaps } = alignedGaps(page, other);
 		for (const g of gaps) {
 			const d = difference(page.units, other.units, g);
@@ -65,5 +73,5 @@ export function agreement(text: string, readings: Recognition[]) {
 	const gaps = Array.from(counts.values())
 		.filter((g) => g.support.length >= required)
 		.sort((a, b) => a.start - b.start);
-	return { units: page.units.length, required, engines, gaps };
+	return { normalization, units: page.units.length, required, engines, gaps };
 }

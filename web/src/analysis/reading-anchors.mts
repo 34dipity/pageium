@@ -1,13 +1,15 @@
 import { clusters } from "./pages.mts";
 
 const width = 4;
-export function reading(text: string) {
+export type Normalization = "NFC" | "NFKC";
+
+export function reading(text: string, normalization: Normalization = "NFC") {
 	const units = [];
 	const positions = new Map<string, number>();
 	const window: string[] = [];
 	for (const { segment, index } of clusters.segment(text)) {
 		if (!/[^\s\u200b]/u.test(segment)) continue;
-		const value = segment.normalize("NFC");
+		const value = segment.normalize(normalization);
 		units.push({ start: index, end: index + segment.length, value });
 		window.push(value);
 		if (window.length < width) continue;
