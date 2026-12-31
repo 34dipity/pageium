@@ -27,7 +27,6 @@ export const contrast = tool(
 	{ books, reference: books, ...metrics, ...windowFields },
 	async (a, source, signal) => {
 		const selected = new Set(a.books);
-		if (a.reference.some((id) => selected.has(id))) throw new InputError();
 		const { pages, coverage } = await collect(
 			source,
 			[...a.books, ...a.reference],
@@ -39,5 +38,9 @@ export const contrast = tool(
 			coverage,
 			...compare(left, right, a.width, a.min, a.skip, a.take),
 		};
+	},
+	(a) => {
+		const selected = new Set(a.books);
+		if (a.reference.some((id) => selected.has(id))) throw new InputError();
 	},
 );
