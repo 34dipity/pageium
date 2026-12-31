@@ -39,6 +39,7 @@ Use [the analysis tools](docs/analysis.md) to inspect cited passages, compare vo
 [Check a name in context](docs/analysis.md#check-a-name-in-context) and compare different interpretations of a spelling.
 [Reuse word analysis](docs/analysis.md#reuse-word-analysis) to speed up searches across a library.
 [Locate words in one sentence](docs/analysis.md#find-words-in-one-sentence) and check the shortest passage on each page.
+[Compare sequences of words](docs/analysis.md#compare-word-sequences) and trace each occurrence in order.
 [Compare both readings](docs/analysis.md#trace-a-reviewed-change) and trace repeated corrections.
 [Follow a quotation](docs/analysis.md#follow-a-quotation-across-pages) across pages and compare reviewed marks.
 [Trace recognition warnings](docs/analysis.md#trace-a-warning-to-the-page) and compare punctuation with the surrounding text.

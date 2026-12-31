@@ -191,6 +191,13 @@ Use a known phrase pair to check `context_variants`, including gaps that contain
 The passage tests compare the shortest span with every candidate in 4,096 short sequences.
 Run `find_passages` with two known words and confirm their offsets with `read_page`.
 Compare the number of sentences with the number of distinct matching pages.
+
+Compare [word sequences](analysis.md#compare-word-sequences) with and without the local word index.
+Check repeated words, overlapping matches, and a phrase with a particle.
+Reverse the words and check each result in the text.
+Check unknown words, punctuation, and a page break.
+Pass a ranked sequence to `sequence_hits` and compare the counts and offsets.
+Repeat for one page and for both libraries.
 Check a failed request for the stage of failure and the absence of private details.
 
 For [names](analysis.md#check-a-name-in-context), compare dictionary tags and group adjacent words in a separate count.
