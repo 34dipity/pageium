@@ -78,6 +78,9 @@ They replace a prepared PDF and check that the server removes its obsolete text.
 The password scenario checks that the cache excludes books that require a password.
 The copy-restriction scenario checks that the server returns the prepared text and the reader highlights its matches.
 A Rust test stores text in a database that the previous release prepared.
+A Node test starts the PDF worker with a nice value of at least 14 and checks the page count and Japanese text.
+A second Rust test opens the database before a scan and checks the reviewed bytes after the scan.
+It covers the [priority change](adr/preserve-readings-across-the-priority-fix.md) and rejects an unknown extractor revision.
 
 The library search scenarios open a passage from the shelf and check its highlight, the unchanged reading position, and the way back to it.
 They keep the cited page in view when its text has no match, commit Japanese input once, and retry a failed search.

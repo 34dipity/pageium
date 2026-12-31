@@ -1,5 +1,5 @@
 import { fstatSync, readSync } from "node:fs";
-import { setPriority } from "node:os";
+import { getPriority, setPriority } from "node:os";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import {
@@ -32,7 +32,7 @@ class BookRanges extends PDFDataRangeTransport {
 }
 
 async function prepare(): Promise<Buffer | undefined> {
-	setPriority(0, 10);
+	if (getPriority() < 10) setPriority(10);
 	const task = getDocument({
 		range: new BookRanges(fstatSync(0).size, new Uint8Array()),
 		disableStream: true,
