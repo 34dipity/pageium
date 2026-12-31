@@ -11,6 +11,8 @@ const messages = {
 	unavailable: "The catalog is unavailable. Check the library and try again.",
 	dictionary:
 		"Could not load the Japanese dictionary. Check the local installation.",
+	comparison:
+		"A comparison supports up to 64 KiB of UTF-8 per page. Select a shorter page.",
 	longPage:
 		"Dictionary analysis supports up to 64 KiB of UTF-8 per page. Select shorter pages or use concordance.",
 	missing:
