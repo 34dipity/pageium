@@ -249,6 +249,55 @@ Check each entry in `terms` for the spelling and offsets in query order.
 Read `context` for the words in printed order and the page link.
 Read the passage before drawing conclusions about how the words relate.
 
+## Check a name in context
+
+Use `name_candidates` to rank proper nouns by spelling and [dictionary role](adr/keep-name-candidates-tied-to-source-spellings.md).
+Each row reports occurrences, distinct pages, distinct books, and a cited example.
+Set `min` to 3 to find names that occur at least three times.
+Use `kind` for `person`, `place`, `organization`, or `other`.
+Use `role` for `family`, `given`, `country`, or `general`.
+A single spelling can have more than one classification.
+Set `minInterpretations` to 2 to find such spellings.
+The count covers all observed combinations of kind and role before filtering.
+
+```sh
+printf '%s\n' '{"minInterpretations":2,"take":5}' |
+    mise x -- just analyze "$LIBRARY" name_candidates
+printf '%s\n' '{"query":"山田太郎","mode":"joined","role":"full"}' |
+    mise x -- just analyze "$LIBRARY" name_mentions
+printf '%s\n' '{"anchor":"山田太郎","mode":"joined","kind":"place"}' |
+    mise x -- just analyze "$LIBRARY" name_pairs
+```
+
+The default `single` mode counts individual words.
+In `joined` mode a family name and given name form a `full` name.
+A place and a geographic suffix form an `area`.
+A joined name replaces both components in the counts.
+Spaces and tabs can separate the parts.
+The span must fit in 120 UTF-16 code units on one line.
+The term omits the spaces and tabs.
+The citation preserves them.
+
+A space can change a dictionary tag.
+If a family name precedes another proper noun across a space, the tool can check the spelling without the space.
+It accepts a second reading when the two words keep their boundaries and form a family name and given name.
+Look for `joinedSpelling` in `basis` and check the original tags in `parts`.
+The `reclassified` count covers the mentions from the second reading.
+For pairs, it covers the first companion per sentence.
+
+Pass a term as `query` to `name_mentions` with the same mode.
+Inspect the cited passage and the offsets of each component.
+Omit the filters for kind and role to compare all interpretations.
+Use `concordance` for words the dictionary missed.
+
+Use `name_pairs` to find a different spelling in the same sentence as an `anchor`.
+Limit the anchor with `anchorKind` and `anchorRole`.
+Filters for `query`, `kind`, and `role` apply to the companion.
+The tool counts each companion classification once per sentence and cites the first occurrence of both names.
+Check `sentences` for the number of sentences containing the anchor.
+Shared spellings can refer to different people.
+Read both passages before inferring a connection.
+
 ## Compare a possible omission
 
 Use `context_variants` with phrases in `left` and `right`.

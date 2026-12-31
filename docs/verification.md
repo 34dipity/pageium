@@ -178,6 +178,14 @@ Run `find_passages` with two known words and confirm their offsets with `read_pa
 Compare the number of sentences with the number of distinct matching pages.
 Check a failed request for the stage of failure and the absence of private details.
 
+For [names](analysis.md#check-a-name-in-context), compare dictionary tags and group adjacent words in a separate count.
+Check totals by spelling, role, page, and book.
+Include a space that changes the tag on a given name.
+Trace a spelling with two roles to its mentions.
+Compare each part with the text at its offsets.
+Reverse a pair with the same filters on each name and check that the sentence counts agree.
+Withdraw a book and confirm that all three tools reject the selection.
+
 For [search by meaning](analysis.md#find-a-passage-by-meaning), prepare two books and remove one from the test catalog.
 Change one page in the remaining book.
 Check that the removed book has no hits and that the changed page counts as unindexed.

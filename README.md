@@ -36,6 +36,7 @@ See [how to inspect the page checks](docs/verification.md#check-a-prepared-libra
 
 Use [the analysis tools](docs/analysis.md) to inspect cited passages, compare vocabulary, and check readings.
 [Trace inflections](docs/analysis.md#trace-an-inflection) to their pages and inspect the words around them.
+[Check a name in context](docs/analysis.md#check-a-name-in-context) and compare different interpretations of a spelling.
 [Reuse word analysis](docs/analysis.md#reuse-word-analysis) to speed up searches across a library.
 [Locate words in one sentence](docs/analysis.md#find-words-in-one-sentence) and check the shortest passage on each page.
 [Compare both readings](docs/analysis.md#trace-a-reviewed-change) and trace repeated corrections.
