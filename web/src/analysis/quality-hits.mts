@@ -36,34 +36,27 @@ function* lineFindings(text: string, kind: string) {
 	}
 }
 
-function* selected(text: string, kind: string, layout: Layout) {
-	const hits = spans(text, kind);
-	if (layout === "all") {
-		yield* hits;
-		return;
-	}
+function withinLine(text: string, kind: string) {
 	if (
 		kind === "empty" ||
 		kind === "control" ||
 		kind === "direction" ||
 		!/[\r\n\u2028\u2029]/u.test(text)
-	) {
-		if (layout === "independent") yield* hits;
-		return;
-	}
+	)
+		return () => true;
 	const lines = lineFindings(text, kind);
 	let line: ReturnType<typeof lines.next> | undefined;
-	for (const span of hits) {
-		if (!span) continue;
+	return (span: FindingSpan | null) => {
+		if (!span) return true;
 		line ??= lines.next();
 		while (!line.done && line.value.start < span.start) line = lines.next();
-		const same =
+		return (
 			!line.done &&
 			line.value.start === span.start &&
 			line.value.end === span.end &&
-			line.value.opening === span.opening;
-		if (same === (layout === "independent")) yield span;
-	}
+			line.value.opening === span.opening
+		);
+	};
 }
 
 function hit(p: Page, kind: string, r: FindingSpan | null) {
@@ -95,11 +88,18 @@ export function qualityHits(
 	layout: Layout = "all",
 ) {
 	const items = [];
+	const byLayout = { joined: 0, independent: 0 };
 	let total = 0,
 		found = 0;
 	for (const page of pages) {
 		let first = true;
-		for (const s of selected(page.text, kind, layout)) {
+		const check = layout === "all" ? null : withinLine(page.text, kind);
+		for (const s of spans(page.text, kind)) {
+			if (check) {
+				const group = check(s) ? "independent" : "joined";
+				byLayout[group]++;
+				if (layout !== group) continue;
+			}
 			if (first) found++;
 			first = false;
 			if (total++ >= skip && items.length < take)
@@ -107,6 +107,7 @@ export function qualityHits(
 		}
 	}
 	return {
+		...(layout === "all" ? {} : { byLayout }),
 		total,
 		pages: found,
 		next: skip + take < total ? skip + take : null,

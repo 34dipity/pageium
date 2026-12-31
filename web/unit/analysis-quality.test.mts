@@ -170,3 +170,70 @@ test("separates joined warnings by their original positions before paging", asyn
 	assert.equal(local.start, pages[0]?.indexOf("Ｏ ３"));
 	assert.equal(second.start, pages[0]?.lastIndexOf("Ｏ"));
 });
+
+test("compares both ends of a mismatch across lines", async () => {
+	const { qualityHits } = await import("../src/analysis/quality-hits.mts");
+	const text = "𠮷㍍ [\r（朝】\n夕』 〔海》";
+	const pages = [{ book: "a", page: 1, url: "p", text }];
+	const all = qualityHits(pages, "bracket", 0, 8);
+	const joined = qualityHits(pages, "bracket", 0, 8, "joined");
+	const local = qualityHits(pages, "bracket", 0, 8, "independent");
+	assert.equal(all.total, 3);
+	assert.deepEqual(joined.items, [all.items[1]]);
+	assert.deepEqual(local.items, [all.items[0], all.items[2]]);
+	const pair = joined.items[0];
+	assert.equal(pair?.opening?.start, text.indexOf("["));
+	assert.equal(pair?.opening?.match, "[");
+	assert.equal(pair?.match, "』");
+	assert.equal(pair?.expected, "]");
+	assert.equal(local.items[0]?.opening?.match, "（");
+});
+
+test("keeps only page warnings when a line creates a different match", async () => {
+	const { qualityHits } = await import("../src/analysis/quality-hits.mts");
+	for (const [kind, text, single, joined] of [
+		["lookalike", "本\n口ラマ、二\nキロ、㍍\u2028口ナ、ア口マ", ["口"], ["口"]],
+		["unreadable", "□ 見出し\n表紙の□後\u2029書き〓□", ["〓"], ["□"]],
+		["doubled", "朝。。\n。夕、\r\n　、夜。\t。", ["。\t。"], ["、\r\n　、"]],
+		["empty", "\n　\r\n", [null], []],
+		["control", "表\u0001\n紙", ["\u0001"], []],
+		["direction", "あ\u202e\rい", ["\u202e"], []],
+	] as const) {
+		const pages = [{ book: "a", page: 1, url: "p", text }];
+		const local = qualityHits(pages, kind, 0, 8, "independent");
+		const cross = qualityHits(pages, kind, 0, 8, "joined");
+		const all = qualityHits(pages, kind, 0, 8);
+		assert.deepEqual(
+			local.items.map((p) => p.match),
+			single,
+		);
+		assert.deepEqual(
+			cross.items.map((p) => p.match),
+			joined,
+		);
+		assert.equal(local.total + cross.total, all.total);
+		assert.deepEqual(
+			[...local.items, ...cross.items].sort(
+				(a, b) => (a.start ?? 0) - (b.start ?? 0),
+			),
+			all.items,
+		);
+	}
+});
+
+test("reports both warning counts even when a filtered window is empty", async () => {
+	const { qualityHits } = await import("../src/analysis/quality-hits.mts");
+	const pages = ["1O\n2と1O2", "９\rＯ５", "３〇４", "1\nO2"].map(
+		(text, page) => ({ text, page: page + 1, url: "p", book: "a" }),
+	);
+	const expected = { joined: 3, independent: 2 };
+	const all = qualityHits(pages, "number", 0, 1);
+	assert(!Object.hasOwn(all, "byLayout"));
+	for (const key of ["joined", "independent"] as const) {
+		const slice = qualityHits(pages, "number", 3, 1, key);
+		assert.equal(slice.total, expected[key]);
+		assert.equal(slice.items.length, 0);
+		assert.equal(slice.next, null);
+		assert.deepEqual(Reflect.get(slice, "byLayout"), expected);
+	}
+});
