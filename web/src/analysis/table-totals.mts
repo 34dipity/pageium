@@ -24,12 +24,13 @@ const positions: Field<number[]> = {
 
 export const tableTotals = tool(
 	"table_totals",
-	"Sum rows across columns or columns across lines from table_rows. Select up to 128 fields. Put the printed total last in each series. Set nextLines for the following page. The difference is the sum minus the printed total.",
+	"Sum rows across columns or columns across lines from table_rows. Select up to 128 fields. Put the printed total last in each series. Set nextLines for the following page. Use totalColumns if the total row uses different columns. The difference is the sum minus the printed total.",
 	{
 		...layout,
 		lines: positions,
 		nextLines: optional(positions),
 		columns: positions,
+		totalColumns: optional(positions),
 		axis: choice(["rows", "columns"], "rows"),
 		blanks: choice(["unknown", "zero"], "unknown"),
 	},
@@ -51,6 +52,8 @@ export const tableTotals = tool(
 		const width = a.columns.length;
 		if (
 			n > 32 ||
+			(a.totalColumns &&
+				(a.axis !== "columns" || a.totalColumns.length !== width)) ||
 			n * width > cellBudget ||
 			(a.axis === "rows" ? width : n) < 2 ||
 			(a.nextLines && a.page === 100000)

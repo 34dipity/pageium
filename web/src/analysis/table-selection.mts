@@ -10,6 +10,7 @@ type Selection = Layout & {
 	lines: readonly number[];
 	nextLines?: readonly number[];
 	columns: readonly number[];
+	totalColumns?: readonly number[];
 };
 
 export function selectRows(pages: Page[], a: Selection) {
@@ -19,11 +20,14 @@ export function selectRows(pages: Page[], a: Selection) {
 			page,
 			a.source === "original",
 		);
+		const total = page === a.page && a.nextLines ? undefined : numbers.at(-1);
 		const wanted = new Set(numbers);
 		const found = new Map<number, ReturnType<typeof fields>>();
 		for (const row of lines(text)) {
-			if (wanted.has(row.line))
-				found.set(row.line, fields(text, row, [...a.columns], a));
+			if (!wanted.has(row.line)) continue;
+			const columns =
+				row.line === total && a.totalColumns ? a.totalColumns : a.columns;
+			found.set(row.line, fields(text, row, [...columns], a));
 			if (found.size === wanted.size) break;
 		}
 		const rows = numbers.map((n) => {
