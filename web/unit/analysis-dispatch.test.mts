@@ -1195,3 +1195,30 @@ test("selects a date by the second printed year and distinguishes annual labels"
 		"unmarkedYear",
 	]);
 });
+
+test("keeps wrapped dates separate and never joins pages", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const id = "d".repeat(64);
+	const source = {
+		base: "y",
+		books: async () => [{ id, title: "t", folder: "" }],
+		text: async () => ({
+			pages: ["昭和一\n二年五月　明治四十", "二年 明治元年"],
+			originals: { 1: "令和三年\r\n五月十日" },
+		}),
+	};
+	const call = (args: object) =>
+		execute("date_mentions", args, source, new AbortController().signal);
+	assert.equal(JSON.parse((await call({})).text).total, 1);
+	const one = await call({ line: "wrapped" });
+	assert(one.ok);
+	const a = JSON.parse(one.text);
+	assert.equal(a.total, 1);
+	assert.equal(a.items[0].year, 12);
+	assert.equal(a.items[0].match, "昭和一\n二年五月");
+	const b = JSON.parse(
+		(await call({ line: "wrapped", source: "original", day: 10 })).text,
+	);
+	assert.equal(b.items[0].match, "令和三年\r\n五月十日");
+	assert(!(await call({ line: "merge" })).ok);
+});

@@ -1,12 +1,13 @@
 import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
-import { type eras, printedDates } from "./printed-dates.mts";
+import { type eras, printedDates, wrappedDates } from "./printed-dates.mts";
 
 interface Options {
 	source: "original" | "current";
 	era?: (typeof eras)[number] | "unmarked";
 	year?: number;
 	unmarkedYear?: number;
+	line?: "single" | "wrapped";
 	precision?: "all" | "year" | "month" | "day" | "fiscal";
 	month?: number;
 	day?: number;
@@ -20,12 +21,13 @@ export function dateMentions(selection: Page[], a: Options) {
 	let pages = 0,
 		total = 0,
 		outOfRange = 0;
+	const find = a.line === "wrapped" ? wrappedDates : printedDates;
 	for (const p of selection) {
 		const source = p.original === undefined ? "current" : a.source;
 		const page =
 			source === "original" ? { ...p, text: p.original ?? p.text } : p;
 		let found = false;
-		for (const hit of printedDates(page.text)) {
+		for (const hit of find(page.text)) {
 			const { era, year, month, day, format, start, end } = hit;
 			if (
 				(a.era !== undefined && a.era !== (era ?? "unmarked")) ||

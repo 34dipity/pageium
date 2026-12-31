@@ -151,12 +151,13 @@ export const traceRuns = onPages(
 
 export const dates = onPages(
 	"date_mentions",
-	"Find Japanese dates and compact dates. Filter the printed components. Marked dates use 年. Filter an era year with year and a year printed without an era with unmarkedYear. Fiscal matches 年度. Check unusual numbers against the scan. Ranges do not validate a calendar. Choose original for imported readings on reviewed pages.",
+	"Find Japanese dates and compact dates. Filter the printed components. Marked dates use 年. Filter an era year with year and a year printed without an era with unmarkedYear. Fiscal matches 年度. Use wrapped to find dates containing one line break. Check unusual numbers against the scan. Ranges do not validate a calendar. Choose original for imported readings on reviewed pages.",
 	{
 		source: choice(["current", "original"], "current"),
 		era: optional(choice([...eras, "unmarked"])),
 		year: optional(integer(0, 9999)),
 		unmarkedYear: optional(integer(0, 9999)),
+		line: choice(["single", "wrapped"], "single"),
 		precision: choice(["all", "year", "month", "day", "fiscal"], "all"),
 		month: optional(integer(0, 9999)),
 		day: optional(integer(0, 9999)),
