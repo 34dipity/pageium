@@ -92,4 +92,87 @@ test("retrieves every cited example behind each alternative count", async () => 
 	const second = await run({ ...both, take: 1, skip: first.next });
 	assert(second.items[0].start > first.items[0].end);
 	assert.equal(second.next, null);
+	for (const item of summary.items) {
+		const { count, pages, sample, form } = item.alternative;
+		const data = await run({ ...both, alternative: form });
+		assert.deepEqual([data.total, data.pages], [count, pages]);
+		assert.deepEqual(data.items[0], sample);
+		assert(
+			data.items.every(
+				(h: { match: string; page: number }) =>
+					h.match === form && h.page !== 1,
+			),
+		);
+	}
+	const alt = await run({ ...both, alternative: "に" });
+	assert.deepEqual(
+		alt.items.map((h: { record: string; source: string }) => [
+			h.record,
+			h.source,
+		]),
+		[
+			["x/pages/12", "original"],
+			["x/pages/13", "current"],
+			["x/pages/16", "original"],
+		],
+	);
+	assert.equal(
+		(await run({ ...both, evidence: "all", alternative: "に" })).total,
+		4,
+	);
+	assert.equal(
+		(await run({ ...both, alternative: "に", through: 3 })).total,
+		2,
+	);
+	assert.equal((await run({ ...both, from: 2, alternative: "に" })).total, 0);
+	const gap = await run({ ...both, alternative: "" });
+	assert.deepEqual(
+		[gap.total, gap.items[0].match, gap.items[0].start, gap.items[0].end],
+		[2, "", 9, 9],
+	);
+});
+
+test("skips pages without either complete phrase before segmenting reading examples", async (t) => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const { clusters } = await import("../src/analysis/pages.mts");
+	const watch = t.mock.method(clusters, "segment");
+	const id = "2".repeat(64);
+	const unused = "が丘を見て10人が来た。丘。が。ば。".repeat(1000);
+	const source = {
+		base: "x/",
+		books: async () => [{ id, title: "test", folder: "" }],
+		text: async () => ({
+			pages: [unused, "か\u309910丘", "か\u3099は\u3099丘"],
+		}),
+	};
+	const result = await execute(
+		"reading_examples",
+		{ left: "が", reading: "10", right: "丘", alternative: "ば" },
+		source,
+		new AbortController().signal,
+	);
+	assert(result.ok, result.text);
+	const { total, items } = JSON.parse(result.text);
+	assert.equal(total, 1);
+	assert.equal(items[0].match, "は\u3099");
+	assert.equal(
+		watch.mock.calls.filter((c) => c.arguments[0] === unused).length,
+		0,
+	);
+});
+
+test("returns no alternative without a literal context", async () => {
+	const { execute } = await import("../src/analysis/dispatch.mts");
+	const result = await execute(
+		"reading_examples",
+		{ reading: "5", left: "海", right: "山", alternative: "と" },
+		{
+			base: "x/",
+			books: async () => [{ id: "e".repeat(64), title: "test", folder: "" }],
+			text: async () => ({ pages: ["海と山"] }),
+		},
+		new AbortController().signal,
+	);
+	assert(result.ok);
+	assert.equal(JSON.parse(result.text).total, 0);
 });
