@@ -1095,3 +1095,66 @@ test("uses the requested match order for both reading tools and rejects unknown 
 		assert.equal(result.crossed, gaps.result.analysis.crossed);
 	}
 });
+
+test("checks date filters and access before reading a page", async () => {
+	const { execute, definitions } = await import("../src/analysis/dispatch.mts");
+	const name = "date_mentions",
+		book = "e".repeat(64);
+	let lists = 0,
+		reads = 0;
+	const source = {
+		base: "x/",
+		books: async () => {
+			lists++;
+			return [{ id: book, title: "test", folder: "" }];
+		},
+		text: async () => {
+			reads++;
+			return {
+				pages: ["令和元年", "昭3・２・3", "平成九年"],
+				originals: { 2: "昭和3年2月35日" },
+				citations: [1, 2, 3],
+			};
+		},
+	};
+	const call = (args: object) =>
+		execute(name, args, source, new AbortController().signal);
+	assert(
+		definitions.some((t) => t.name === name && t.annotations.readOnlyHint),
+	);
+	for (const v of [
+		{ year: -1 },
+		{ era: "昭" },
+		{ month: 10000 },
+		{ day: 1.5 },
+		{ range: "invalid" },
+		{ format: "date" },
+		{ source: "copy" },
+		{ from: 3, through: 2 },
+		{ convert: true },
+	])
+		assert.match((await call(v)).text, /arguments/);
+	assert.equal(lists, 0);
+	assert(!(await call({ books: [book, "c".repeat(64)] })).ok);
+	assert.equal(reads, 0);
+	const a = JSON.parse((await call({ from: 2, through: 2 })).text);
+	assert.equal(a.coverage.selected, 1);
+	assert.equal(a.total, 1);
+	assert.equal(a.items[0].record, "x/pages/2");
+	assert.equal(a.items[0].match, "昭3・２・3");
+	const fields = {
+		books: [book],
+		source: "original",
+		range: "out_of_range",
+		era: "昭和",
+		year: 3,
+		month: 2,
+		day: 35,
+		format: "marked",
+	};
+	const b = JSON.parse((await call(fields)).text);
+	assert.equal(b.items[0].match, "昭和3年2月35日");
+	assert.deepEqual(b.items[0].outside, ["day"]);
+	for (const v of [{ day: 1 }, { format: "compact" }, { range: "in_range" }])
+		assert.equal(JSON.parse((await call({ ...fields, ...v })).text).total, 0);
+});
