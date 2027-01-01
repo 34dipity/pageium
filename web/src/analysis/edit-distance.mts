@@ -57,7 +57,12 @@ export function closest(
 			}
 		}
 		const last = row.at(-1);
-		if (last && last.cost < (hit?.edits ?? limit + 1)) {
+		if (!last || last.cost > limit) continue;
+		if (
+			!hit ||
+			last.cost < hit.edits ||
+			(last.cost === hit.edits && last.from <= hit.start)
+		) {
 			hit = { start: last.from, end, edits: last.cost };
 			if (!hit.edits) break;
 		}

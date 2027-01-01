@@ -21,8 +21,8 @@ function distance(a: string, b: string) {
 }
 function exhaustive(query: string, text: string, limit: number) {
 	let best: { start: number; end: number; edits: number } | undefined;
-	for (let end = 1; end <= text.length; end++) {
-		for (let start = 0; start < end; start++) {
+	for (let start = 0; start < text.length; start++) {
+		for (let end = text.length; end > start; end--) {
 			const edits = distance(query, text.slice(start, end).normalize("NFKC"));
 			if (edits < (best?.edits ?? limit + 1)) best = { start, end, edits };
 		}
@@ -36,6 +36,11 @@ function words(chars: string, length: number): string[] {
 	);
 }
 test("agrees with exhaustive enumeration of source boundaries and edit counts", () => {
+	assert.deepEqual(approximateQuery("秋の空", 1)("秋の風。"), {
+		start: 0,
+		end: 3,
+		edits: 1,
+	});
 	const pages = [0, 1, 2, 3, 4].flatMap((n) => words("afﬀ", n));
 	let comparisons = 0;
 	for (const limit of [1, 2, 3]) {
