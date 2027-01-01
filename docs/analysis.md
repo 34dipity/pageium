@@ -569,6 +569,40 @@ Each suggestion counts once, even when two suggestions overlap.
 Each call supports 50,000 indexed edits, 50,000 suggestions, and 500,000 comparisons of an output with a target page for a phrase.
 Narrow the selection or increase the context width if a call reaches a limit.
 
+### Review repeated suggestions together
+
+Set `view` to `groups` to [group matches by phrase and output](adr/group-revision-candidates-by-phrase.md).
+Try `spacing` set to `exclude` to find changes to letters, digits, or punctuation.
+Use `only` to check word boundaries.
+The default `all` includes both.
+
+```sh
+printf '%s\n' '{"view":"groups","spacing":"exclude","take":5}' |
+    mise x -- just analyze "$LIBRARY" revision_candidates
+printf '%s\n' '{"spacing":"exclude","group":{"left":"海辺","input":"0","right":"温泉","output":"の"}}' |
+    mise x -- just analyze "$LIBRARY" revision_candidates
+```
+
+A change to spacing leaves the same text after removing Unicode space separators from both strings.
+Replacing a digit with a space still changes the text.
+The filter preserves the counts of indexed changes and competing readings.
+
+Each `group` contains the exact `left`, `input`, `right`, and `output` strings.
+With `evidence` set to `same_book`, the key includes the book.
+Groups follow the order of their first ranked match.
+Inspect the target and example in `first` before following a suggestion.
+Support can vary across the target pages.
+
+Each item reports `matches`, distinct target `pages`, and `sameEdit` for the group.
+The summary counts suggestions in `total` and distinct groups in `groups`.
+Compare `sameEdit` with `total` for the whole search or with `matches` for one group.
+
+Use the default `matches` view to follow a group.
+Copy its `group` object and keep the search settings.
+Start with `skip` at zero.
+Pass `next` as `skip` to continue in the same view.
+If the library changes, refresh the groups.
+
 ## Inspect digits between hiragana
 
 Use `digit_contexts` to group runs of one to four digits with a hiragana letter on each side.
