@@ -681,6 +681,48 @@ Pass the year, month and day to `timeline_entries` with `kind` set to `day` to r
 The date can refer to a newspaper report.
 Check whether both books describe the same event and whether they share a source.
 
+## Follow era years across pages
+
+Use `era_timeline` to [trace each month to its printed era year](adr/trace-chronology-months-to-printed-era-years.md).
+Select one book with `book` and the inclusive page range of one chronology with `from` and `through`.
+Set `BOOK` to the identifier from `list_books`.
+For example, search the events in the sixth month of the eighth year of `昭和`.
+
+```sh
+printf '{"book":"%s","from":3,"through":5,"era":"昭和","year":8,"month":6,"query":"学校"}\n' "$BOOK" |
+    mise x -- just analyze "$LIBRARY" era_timeline
+```
+
+Each row starts with a label, an ideographic space, and an event.
+A `printed` row gives an era year such as `昭和八` or a year and month such as `昭和八・五`.
+Use a full era name from `明治` through `令和`.
+The first year can use `元`.
+The parser accepts Arabic digits, fullwidth digits, and kanji numbers through 99.
+It keeps the era and the number on the page without converting the date.
+A year without a month has a null `month`.
+
+A `carried` row gives a month without a year.
+It takes the year from the last valid year label in a continuous run of rows.
+A run can cross a page boundary.
+The tool stops at a blank line, a different line format, or a gap between pages.
+An explicit year starts a fresh run.
+Compare the event and its `yearLabel` with the scans.
+Adjacent tables can share a layout.
+
+A `backward` row gives a lower month than the preceding row.
+Check `previous` for the preceding label.
+An `invalid` row gives year zero or a month outside 1 through 12.
+Both conditions stop the run.
+The tool preserves the printed numbers and leaves the year blank when the row gives a month without a year.
+A month without a year to draw on has kind `missing`.
+
+The tool reads the sequence before applying the `era`, `year`, `month`, and `query` filters.
+The query searches the event text and excludes the date label.
+The `counts` object reports each kind before the `kind` filter and pagination.
+Use `source` set to `original` to inspect imported text where available.
+Check the source on each citation.
+For chronologies with year and section headings, use `timeline_entries`.
+
 ## Compare independent readings
 
 Use `compare_ocr` to [compare a page with independent readings](adr/compare-independent-readings-on-one-page.md) from two to four optical character recognition engines.
