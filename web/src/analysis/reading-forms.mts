@@ -3,6 +3,8 @@ import type { Page } from "./corpus.mts";
 import { choice, type Field } from "./fields.mts";
 import type { Span } from "./reading-contexts.mts";
 
+import { readingLayout } from "./reading-layout.mts";
+
 const literal = /^[^\s\p{Cc}\p{Cs}\p{Cf}]{1,8}$/u;
 const reading: Field<string> = {
 	schema: {
@@ -16,6 +18,7 @@ const reading: Field<string> = {
 };
 
 export const comparison = {
+	layout: readingLayout,
 	reading,
 	evidence: choice(["other_pages", "all"], "other_pages"),
 	source: choice(["current", "original"], "current"),

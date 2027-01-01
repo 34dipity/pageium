@@ -4,7 +4,6 @@ import { japaneseLetter } from "./mark-fields.mts";
 import { clusters } from "./pages.mts";
 import { alternatives, aroundReading } from "./reading-contexts.mts";
 import { citedReading, comparison, readings } from "./reading-forms.mts";
-import { readingLayout } from "./reading-layout.mts";
 import { onPages } from "./scope.mts";
 import { type Args, InputError } from "./tool.mts";
 
@@ -29,7 +28,6 @@ function letters(min: number): Field<string> {
 }
 const fields = {
 	...comparison,
-	layout: readingLayout,
 	left: letters(1),
 	right: letters(1),
 	alternative: optional(letters(0)),
