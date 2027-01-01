@@ -1,17 +1,23 @@
-import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
+import { type DigitFilter, digitSpans } from "./digit-spans.mts";
 import { AnalysisError } from "./problems.mts";
-
-import { matchesLayout, type ReadingLayout } from "./reading-layout.mts";
+import type { Span } from "./reading-contexts.mts";
+import {
+	citedReading,
+	type ReadingSource,
+	readings,
+} from "./reading-forms.mts";
+import type { ReadingLayout } from "./reading-layout.mts";
 
 interface Group {
+	left: string;
+	digits: string;
+	right: string;
 	count: number;
 	pages: number;
 	last: Page;
-	sample: { page: Page; start: number; end: number };
+	sample: { page: Page; at: Span };
 }
-const between =
-	/(?<=([ぁ-ゖ][\u3099\u309a]?)(\r\n|[\r\n\u2028])?)[0-9０-９]{1,4}(?=(\r\n|[\r\n\u2028])?([ぁ-ゖ][\u3099\u309a]?))/gu;
 
 export function digitContexts(
 	pages: Page[],
@@ -19,20 +25,24 @@ export function digitContexts(
 	skip: number,
 	take: number,
 	layout: ReadingLayout = "inline",
+	filter: Pick<DigitFilter, "neighbors" | "left" | "right"> & {
+		source?: ReadingSource;
+	} = {},
 ) {
 	const rows = new Map<string, Group>();
 	let occurrences = 0,
 		matched = 0;
-	for (const page of pages) {
+	const source = filter.source ?? "current";
+	const selection = { ...filter, layout, digits };
+	for (const page of readings(pages, source)) {
 		let found = false;
-		for (const hit of page.text.matchAll(between)) {
-			if (!matchesLayout(layout, !!hit[2], !!hit[3])) continue;
-			const token = hit[0].normalize("NFKC");
-			if (digits !== undefined && digits !== token) continue;
+		for (const { left, right, pattern, at, digits: token } of digitSpans(
+			page.text,
+			selection,
+		)) {
 			occurrences++;
 			if (!found) matched++;
 			found = true;
-			const pattern = `${hit[1]}${token}${hit[4]}`.normalize("NFC");
 			const row = rows.get(pattern);
 			if (row) {
 				row.count++;
@@ -40,12 +50,15 @@ export function digitContexts(
 				row.last = page;
 			} else {
 				if (rows.size >= 50000) throw new AnalysisError("scope");
-				const start = hit.index;
+
 				rows.set(pattern, {
+					left,
+					right,
+					digits: token,
 					count: 1,
 					pages: 1,
 					last: page,
-					sample: { page, start, end: start + hit[0].length },
+					sample: { page, at },
 				});
 			}
 		}
@@ -55,11 +68,14 @@ export function digitContexts(
 	);
 	const items = ordered
 		.slice(skip, skip + take)
-		.map(([pattern, { sample, pages, count }]) => ({
+		.map(([pattern, { left, digits, right, sample, pages, count }]) => ({
 			pattern,
+			left,
+			digits,
+			right,
 			pages,
 			count,
-			sample: excerpt(sample.page, sample.start, sample.end),
+			sample: citedReading(sample.page, sample.at, source),
 		}));
 	return {
 		total: rows.size,
