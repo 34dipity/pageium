@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { definitions } from "../src/analysis/dispatch.mts";
 import { display, fields, type Layout } from "../src/analysis/table-cells.mts";
 import * as rows from "../src/analysis/table-rows.mts";
 
@@ -39,4 +40,11 @@ test("reads separate formats in selection order across shifted columns", () => {
 	);
 	assert("commaStyles" in rows);
 	assert.deepEqual(rows.commaStyles, rows.tableScope.comma.schema.enum);
+});
+
+test("offers read only ratio checks individually and in batches", () => {
+	const def = definitions.find((t) => t.name === "table_ratios");
+	assert(def?.annotations.readOnlyHint);
+	const batch = definitions.find((t) => t.name === "analyze_batch");
+	assert.match(JSON.stringify(batch?.inputSchema), /"table_ratios"/u);
 });

@@ -48,6 +48,7 @@ import { tableEntries } from "./table-entries.mts";
 import { tableGroups } from "./table-groups.mts";
 import { tableOverlap } from "./table-overlap.mts";
 import { tablePatterns } from "./table-patterns.mts";
+import { tableRatios } from "./table-ratios.mts";
 import { tableRows } from "./table-rows.mts";
 import { tableSummary } from "./table-summary.mts";
 import { tableTotals } from "./table-totals.mts";
@@ -91,6 +92,7 @@ const analyses = [
 	tableEntries,
 	tableGroups,
 	tablePatterns,
+	tableRatios,
 	tableRows,
 	tableSummary,
 	tableOverlap,
