@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { execute } from "../src/analysis/dispatch.mts";
+import { definitions, execute } from "../src/analysis/dispatch.mts";
 
 const book = "f".repeat(64);
 const source = {
@@ -68,4 +68,42 @@ test("read original labels where available without using the current year", asyn
 	for (const row of [invalid, missing, c]) assert.equal(row.source, "current");
 	assert.equal(c.yearLabel.source, "current");
 	assert.equal((await run({ source: "original", through: 1 })).total, 0);
+});
+
+test("trace the year on an earlier page before filtering months", async () => {
+	const r = await run({ era: "昭和", year: 8, month: 6, query: "学校" });
+	assert.deepEqual(
+		[r.total, r.pages, r.coverage.selected, r.next],
+		[1, 1, 3, null],
+	);
+	const [hit] = r.items;
+	assert.deepEqual(
+		[
+			hit.label,
+			hit.kind,
+			hit.era,
+			hit.year,
+			hit.month,
+			hit.page,
+			hit.line,
+			hit.source,
+		],
+		["６", "carried", "昭和", 8, 6, 2, 2, "current"],
+	);
+	assert.equal(hit.match, "６　学校を開く");
+	assert.equal(hit.record, "https://host/pages/91");
+	const y = hit.yearLabel;
+	assert.deepEqual(
+		[y.match, y.page, y.line, y.source, y.record],
+		["昭和八・五", 1, 2, "current", "https://host/pages/90"],
+	);
+	assert.equal(y.url, `https://host/#book=${book}&folder=&page=1`);
+	const { pages } = await source.text();
+	for (const item of [hit, y])
+		assert.equal(pages[item.page - 1]?.slice(item.start, item.end), item.match);
+	assert(
+		definitions.some(
+			(t) => t.name === "era_timeline" && t.annotations.readOnlyHint,
+		),
+	);
 });
