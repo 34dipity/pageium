@@ -18,7 +18,8 @@ Limit the distance to three edits and require more than twice the chosen limit i
 Use the [same normalization as concordance](../analysis.md#search-and-compare).
 Accept starts and ends at complete source boundaries.
 Keep the closest match per page.
-Break ties by the earliest end and then the earliest start.
+Prefer the earliest start and then the longest span.
+Tied matches keep trailing substitutions visible.
 Rank pages by distance and preserve selection order for ties.
 
 ## Alternatives
