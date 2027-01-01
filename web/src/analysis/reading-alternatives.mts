@@ -1,6 +1,10 @@
 import type { Page } from "./corpus.mts";
 import { integer } from "./fields.mts";
 import { AnalysisError } from "./problems.mts";
+import {
+	type ReadingBoundary,
+	readingBoundary,
+} from "./reading-boundaries.mts";
 import { alternatives, aroundReading, type Span } from "./reading-contexts.mts";
 import {
 	citedReading,
@@ -46,6 +50,7 @@ export function observed(
 	reading: string,
 	width: number,
 	layout: ReadingLayout = "inline",
+	boundary: ReadingBoundary = "letters",
 ) {
 	const pairs = new Map<string, Map<string, Context>>();
 	let occurrences = 0,
@@ -58,6 +63,8 @@ export function observed(
 			reading,
 			width,
 			layout,
+			undefined,
+			boundary,
 		)) {
 			occurrences++;
 			if (!seen) found++;
@@ -81,16 +88,23 @@ export function observed(
 }
 export const readingAlternatives = onPages(
 	"reading_alternatives",
-	"Find a literal reading between Japanese letters and compare other forms in the same contexts. Set layout to wrapped for a single break beside the literal or all for both layouts. By default, count alternatives on other pages for each context. Verify both examples on the scans.",
+	"Compare literal readings between Japanese letters. Set boundary to punctuation for one adjacent punctuation mark in place of a letter. Choose wrapped for a single break beside the literal or all for both layouts. By default, count alternative forms on other pages for each context. Check both scans.",
 	{
 		...comparison,
+		boundary: readingBoundary,
 		width: integer(1, 4, 2),
 		gap: integer(0, 4, 3),
 		minPages: integer(1, 100000, 2),
 	},
 	(selection, a) => {
 		const pages = readings(selection, a.source);
-		const { pairs, ...summary } = observed(pages, a.reading, a.width, a.layout);
+		const { pairs, ...summary } = observed(
+			pages,
+			a.reading,
+			a.width,
+			a.layout,
+			a.boundary,
+		);
 
 		const rows: { context: Context; form: string; value: Count }[] = [];
 		for (const { context, form, at, page } of alternatives(pages, a, pairs)) {
