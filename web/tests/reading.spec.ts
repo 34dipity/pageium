@@ -30,10 +30,19 @@ test("paints the ink in a fax-compressed scan on the cover and page", async ({
 		["Scan"],
 		async (url) => {
 			await page.goto(url);
-			for (const selector of [".cover img", ".pdf-page canvas"]) {
-				const canvas = page.locator(selector);
-				await expect(canvas).toBeVisible();
-				const levels = await canvas.evaluate((source) => {
+			for (const selector of [".cover", ".pdf-page"]) {
+				const surface = page.locator(selector);
+				const tag = selector === ".cover" ? "img" : "canvas";
+				await expect(surface.locator(tag)).toBeVisible();
+				const levels = await surface.evaluate((root, tag) => {
+					const source = root.querySelector(tag);
+					if (
+						!(
+							source instanceof HTMLImageElement ||
+							source instanceof HTMLCanvasElement
+						)
+					)
+						throw new Error("Missing scan");
 					const node =
 						source instanceof HTMLCanvasElement
 							? source
@@ -53,9 +62,9 @@ test("paints the ink in a fax-compressed scan on the cover and page", async ({
 							1,
 						).data[0];
 					return [pixel(0.1), pixel(0.5)];
-				});
+				}, tag);
 				expect(levels).toEqual([255, 0]);
-				if (selector === ".cover img")
+				if (selector === ".cover")
 					await page.getByRole("link", { name: "Scan" }).click();
 			}
 		},
