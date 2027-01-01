@@ -1195,6 +1195,23 @@ The default leaves a value with an ideographic comma unresolved.
 Set `comma` to `thousands` to read `一、二三四` as 1234 or `decimal` to read it as 1.234.
 Check amounts and percentages in separate calls when they use different conventions.
 
+Set `suffix` to require the same printed unit on every amount, including the total.
+Use `人` for `二人` and `世帯` for `三世帯`.
+Use `%` and `％` in separate calls.
+The tool matches the unit exactly, including its width, immediately after the number.
+Missing and different units leave the amount unresolved.
+Omit `suffix` for numbers without a unit.
+See the `suffix` choices in the tool schema for all [supported units](adr/check-amounts-with-printed-units.md).
+
+Set `middleDot` to `decimal` when `・` separates the whole and fractional parts.
+For example, the following options read `三・二％` as 3.2.
+Check the heading first because a date can also contain a middle dot.
+A number with two decimal points stays unresolved.
+
+```json
+{"middleDot":"decimal","suffix":"％"}
+```
+
 Set `kanji` to `units` when a table uses kanji for powers of ten.
 You can then add `十二` and `一〇` to get 22.
 The default, `digits`, leaves `十二` unresolved.
