@@ -52,13 +52,18 @@ export const similarPages = onPages(
 
 export const semanticSearch = onPages(
 	"semantic_search",
-	"Rank visible pages by meaning and shared words. Use nearest for unfiltered suggestions by similarity, even when no page is relevant. Check coverage and verify cited passages.",
-	{ query, ranking: choice(["hybrid", "nearest"], "hybrid") },
+	"Rank visible pages by meaning and shared words. Set contains to require a normalized phrase within each passage. Use nearest for suggestions without a relevance threshold. Check coverage and verify cited passages.",
+	{
+		query,
+		contains: optional(query),
+		ranking: choice(["hybrid", "nearest"], "hybrid"),
+	},
 	async (pages, a) => {
 		const { infer } = await import("./inference.mts");
 		return infer(pages, a.query, a.skip, a.take, {
 			index: process.env.PAGEIUM_ANALYSIS_INDEX,
 			ranking: a.ranking,
+			contains: a.contains,
 			model: process.env.PAGEIUM_ANALYSIS_MODEL,
 		});
 	},

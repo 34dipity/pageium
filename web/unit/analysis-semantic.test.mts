@@ -89,3 +89,48 @@ test("keeps a qualifying passage when shared terms boost a weaker passage", asyn
 		1,
 	);
 });
+
+test("selects matching passages before ranking pages and applying thresholds", async () => {
+	const { semantic } = await import("../src/analysis/semantic.mts");
+	const { lookup } = await import("../src/analysis/vectors.mts");
+	const unit = (...scores: number[]) => {
+		const v = new Float32Array(384 * scores.length);
+		for (const [at, score] of scores.entries()) {
+			v[at * 384] = score;
+			v[at * 384 + 1] = Math.sqrt(1 - score * score);
+		}
+		return v;
+	};
+	const pages = [`${"海".repeat(410)}港`, "海", "港口", "港"].map(
+		(text, i) => ({ text, page: i + 1, book: "b", url: "u" }),
+	);
+	const values = [unit(1, 0.9), unit(1), unit(0.9), unit(0.4)];
+	const { indexed } = lookup(pages, { get: () => values.shift() ?? null });
+	const search = (ranking: "hybrid" | "nearest", skip = 0, limit = 2) =>
+		semantic(indexed, "船", unit(1), skip, limit, ranking, "港");
+	const hybrid = search("hybrid");
+	assert.deepEqual(
+		hybrid.hits.map((h) => [h.context.page, h.context.start]),
+		[
+			[1, 336],
+			[3, 0],
+		],
+	);
+	assert.deepEqual([hybrid.total, hybrid.next], [2, null]);
+	const nearest = search("nearest");
+	assert.deepEqual([nearest.total, nearest.next], [3, 2]);
+	assert.deepEqual(
+		nearest.hits.map((h) => h.context.page),
+		[1, 3],
+	);
+	assert.deepEqual(
+		search("nearest", 2).hits.map((h) => [h.context.page, h.meetsThreshold]),
+		[[4, false]],
+	);
+	const unfiltered = semantic(indexed, "船", unit(1), 0, 4);
+	assert.deepEqual(
+		unfiltered.hits.map((h) => h.context.start),
+		[0, 0, 0],
+	);
+	assert(!("focus" in (unfiltered.hits[0] ?? {})));
+});

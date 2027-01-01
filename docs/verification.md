@@ -273,6 +273,11 @@ Each run must occur in one layout.
 Check lists, ranges, broken labels, and pages containing both kinds of runs.
 Recompute density with the full page length.
 
+For a [required phrase](analysis.md#require-a-phrase-in-a-passage), rank matching passages independently.
+Check the winning passage when a different passage on the page has a higher score.
+Compare both rankings and the counts before the threshold.
+Slice the current page at the returned offsets and check the spelling after normalization.
+
 Check [quotations](analysis.md#follow-a-quotation-across-pages) in both readings and both library formats.
 Count every opening and closing mark once.
 Check nested marks, different shapes, and pairs that span pages.

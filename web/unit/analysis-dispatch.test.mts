@@ -1222,3 +1222,50 @@ test("keeps wrapped dates separate and never joins pages", async () => {
 	assert.equal(b.items[0].match, "令和三年\r\n五月十日");
 	assert(!(await call({ line: "merge" })).ok);
 });
+
+test("validates optional passage phrases before reading any book", async () => {
+	const { semanticSearch, InputError } = await import(
+		"../src/analysis/search.mts"
+	);
+	const { inputSchema } = semanticSearch.info;
+	assert.deepEqual(
+		inputSchema.properties.contains,
+		inputSchema.properties.query,
+	);
+	assert(!inputSchema.required.includes("contains"));
+	for (const contains of [
+		"",
+		null,
+		1,
+		false,
+		["山"],
+		"𠮷".repeat(121),
+		" \u200b",
+		"\ud800",
+	]) {
+		assert.throws(
+			() => semanticSearch.prepare({ query: "海", contains }),
+			InputError,
+		);
+	}
+	assert.throws(() => semanticSearch.prepare({ contains: "海" }), InputError);
+	assert.throws(
+		() =>
+			semanticSearch.prepare({
+				query: "海",
+				contains: "ぞら",
+				model: "private",
+			}),
+		InputError,
+	);
+	for (const ranking of ["hybrid", "nearest"]) {
+		assert.doesNotThrow(() =>
+			semanticSearch.prepare({
+				query: "海",
+				contains: "𠮷".repeat(120),
+				ranking,
+			}),
+		);
+		assert.doesNotThrow(() => semanticSearch.prepare({ query: "海", ranking }));
+	}
+});
