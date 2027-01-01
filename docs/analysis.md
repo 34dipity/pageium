@@ -569,6 +569,29 @@ Each suggestion counts once, even when two suggestions overlap.
 Each call supports 50,000 indexed edits, 50,000 suggestions, and 500,000 comparisons of an output with a target page for a phrase.
 Narrow the selection or increase the context width if a call reaches a limit.
 
+### Check a specific change
+
+Pass the exact `imported` text from `revision_patterns`.
+Add `replacement` to check one suggestion or use it on its own to find other inputs for the same reading.
+
+```sh
+printf '%s\n' '{"imported":"01","width":1,"view":"groups"}' |
+    mise x -- just analyze "$LIBRARY" revision_candidates
+printf '%s\n' '{"imported":"01","replacement":"に","width":1,"minPages":1}' |
+    mise x -- just analyze "$LIBRARY" revision_candidates
+```
+
+The [filters](adr/filter-revision-candidates-by-exact-readings.md) preserve leading zeros, spaces, and combining marks.
+An empty `imported` selects insertions.
+An empty `replacement` selects deletions.
+Each string has the same four code point limit as a suggested change.
+When following a group, any supplied strings must match its `input` and `output`.
+
+The tool filters phrases before counting comparisons and suggestions.
+The `indexed` count and limit cover all eligible edits before filtering by string, spacing, or group.
+The `competing` count still includes other readings for the selected phrase.
+A suggestion can match the requested replacement and still conflict with other examples.
+
 ### Review repeated suggestions together
 
 Set `view` to `groups` to [group matches by phrase and output](adr/group-revision-candidates-by-phrase.md).
