@@ -1201,7 +1201,7 @@ Use `%` and `％` in separate calls.
 The tool matches the unit exactly, including its width, immediately after the number.
 Missing and different units leave the amount unresolved.
 Omit `suffix` for numbers without a unit.
-See the `suffix` choices in the tool schema for all [supported units](adr/check-amounts-with-printed-units.md).
+Run [the list command](#find-and-verify-a-passage) to see the `suffix` choices for `table_rows`.
 
 Set `middleDot` to `decimal` when `・` separates the whole and fractional parts.
 For example, the following options read `三・二％` as 3.2.
