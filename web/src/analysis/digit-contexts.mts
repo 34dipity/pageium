@@ -2,6 +2,8 @@ import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
 import { AnalysisError } from "./problems.mts";
 
+import { matchesLayout, type ReadingLayout } from "./reading-layout.mts";
+
 interface Group {
 	count: number;
 	pages: number;
@@ -9,13 +11,14 @@ interface Group {
 	sample: { page: Page; start: number; end: number };
 }
 const between =
-	/(?<=([ぁ-ゖ][\u3099\u309a]?))([0-9０-９]{1,4})(?=([ぁ-ゖ][\u3099\u309a]?))/gu;
+	/(?<=([ぁ-ゖ][\u3099\u309a]?)(\r\n|[\r\n\u2028])?)[0-9０-９]{1,4}(?=(\r\n|[\r\n\u2028])?([ぁ-ゖ][\u3099\u309a]?))/gu;
 
 export function digitContexts(
 	pages: Page[],
 	digits: string | undefined,
 	skip: number,
 	take: number,
+	layout: ReadingLayout = "inline",
 ) {
 	const rows = new Map<string, Group>();
 	let occurrences = 0,
@@ -23,12 +26,13 @@ export function digitContexts(
 	for (const page of pages) {
 		let found = false;
 		for (const hit of page.text.matchAll(between)) {
+			if (!matchesLayout(layout, !!hit[2], !!hit[3])) continue;
 			const token = hit[0].normalize("NFKC");
 			if (digits !== undefined && digits !== token) continue;
 			occurrences++;
 			if (!found) matched++;
 			found = true;
-			const pattern = `${hit[1]}${token}${hit[3]}`.normalize("NFC");
+			const pattern = `${hit[1]}${token}${hit[4]}`.normalize("NFC");
 			const row = rows.get(pattern);
 			if (row) {
 				row.count++;
