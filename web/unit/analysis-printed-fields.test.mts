@@ -66,3 +66,74 @@ test("traces exact or excluded lines without changing the underlying counts", as
 	assert.deepEqual([skipped.total, skipped.next, skipped.rows], [2, 1, 4]);
 	assert.deepEqual(skipped.excluded, traced.excluded);
 });
+
+test("matches an independent split across mixed line breaks and ordered fields", async () => {
+	const { printedFields } = await import("../src/analysis/printed-fields.mts");
+	const tokens = [
+		"",
+		"〇",
+		"０",
+		"0",
+		" ",
+		"a",
+		"é",
+		"é",
+		"x,y",
+		"𠮷",
+		"__proto__",
+	];
+	for (const sep of ["pipe", "tab", "space", "ideographic"] as const) {
+		const mark = { pipe: "|", tab: "\t", space: " ", ideographic: "　" }[sep];
+		const chars = tokens.filter((t) => t !== mark);
+		const pairs = chars.flatMap((a) => chars.map((b) => [a, b]));
+		const raw = pairs.flatMap((p, i) =>
+			Array.from({ length: 1 + (i % 4) }, () => p),
+		);
+		const pages = Array.from({ length: 4 }, (_, i) => ({
+			book: "x",
+			page: i + 1,
+			url: "u",
+			text: raw
+				.filter((_r, j) => j % 4 === i)
+				.map((pair) => pair.join(mark))
+				.join(["\n", "\r\n", "\r", "\u2029"][i]),
+		}));
+		const args = {
+			...multiple,
+			width: 2,
+			through: 4,
+			columns: [2, 1],
+			separator: sep,
+			take: 13,
+		};
+		const expected = pages.flatMap((p) =>
+			p.text.split(/\r\n|[\r\n\u2029]/u).map((s) => s.split(mark).reverse()),
+		);
+		const unique = expected
+			.filter(
+				(p, i) =>
+					expected.findIndex((v) => v[0] === p[0] && v[1] === p[1]) === i,
+			)
+			.map((values) => ({
+				values,
+				count: expected.filter((v) => v[0] === values[0] && v[1] === values[1])
+					.length,
+			}))
+			.sort((a, b) => b.count - a.count);
+		let skip = 0;
+		const actual = [];
+		for (;;) {
+			const r = printedFields(pages, { ...args, skip });
+			assert.equal(r.total, unique.length);
+			assert.equal(r.rows, expected.length);
+			for (const group of r.items) {
+				assert("first" in group);
+				actual.push({ values: group.values, count: group.count });
+			}
+			if (r.next === null) break;
+			assert.equal(r.next, skip + 13);
+			skip = r.next;
+		}
+		assert.deepEqual(actual, unique);
+	}
+});
