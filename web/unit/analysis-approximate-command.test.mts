@@ -74,3 +74,43 @@ test("checks approximate queries before collecting either reading", async () => 
 	assert(exact.ok, exact.text);
 	assert.equal(JSON.parse(exact.text).exact, 1);
 });
+
+test("constrains a repeated phrase to a position in one reading", async () => {
+	const tool = "approximate_passages",
+		book = "b".repeat(64);
+	const signal = new AbortController().signal;
+	let reads = 0;
+	const source = {
+		base: "https://host/",
+		books: async () => {
+			reads++;
+			return [{ id: book, title: "A", folder: "" }];
+		},
+		text: async () => ({
+			pages: ["春の朝。春の朝"],
+			originals: { 1: "春の朝。春の晩" },
+		}),
+	};
+	const args = { query: "春の朝", books: [book], from: 1, through: 1, at: 6 };
+	const find = (patch: object) =>
+		execute(tool, { ...args, ...patch }, source, signal);
+	const original = await find({ source: "original" });
+	assert(original.ok);
+	const hit = JSON.parse(original.text).hits[0];
+	assert.equal(hit.match, "春の晩");
+	assert.equal(hit.start, 4);
+	assert.equal(JSON.parse((await find({ at: 0 })).text).hits[0].start, 0);
+	assert.equal(JSON.parse((await find({ at: 7 })).text).total, 0);
+	const before = reads;
+	for (const change of [
+		{ at: -1 },
+		{ at: 3.3 },
+		{ at: 32000000 },
+		{ books: undefined },
+		{ books: [book, "c".repeat(64)] },
+		{ through: 2 },
+	]) {
+		assert.equal((await find(change)).ok, false);
+	}
+	assert.equal(reads, before);
+});
