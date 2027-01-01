@@ -289,6 +289,11 @@ Compare separate calls with a batch.
 Try a missing suffix, a different width, an empty field, and two decimal marks.
 Compare sums with an independent calculation and check that exact comparisons still distinguish spellings.
 
+For [approximate matches](analysis.md#find-a-passage-with-missing-or-misread-characters), calculate the edit count of each complete span independently.
+Repeat with an offset inside the second of two similar headings.
+Check source offsets for combined characters and compatibility forms that expand into two or more characters.
+Compare individual calls and batches in the command and Model Context Protocol server for both library formats.
+
 For [rates and averages](analysis.md#check-printed-rates-and-averages), calculate the scaled ratio independently.
 Compare both rounding rules at an exact half and on each side of it.
 Include a negative denominator, zero, a missing field, and a line with different units.

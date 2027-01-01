@@ -121,6 +121,36 @@ Use `similar_pages` with a `book` and `page` in scope to compare distinct term s
 Use `repetitions` for recurring normalized sentences or lines across pages.
 A recurring heading can score highly without implying related subject matter.
 
+## Find a passage with missing or misread characters
+
+Use `approximate_passages` when a transcription may differ from a known phrase.
+Start with the default of one edit.
+An edit inserts, deletes or replaces one Unicode code point after [normalization](#search-and-compare).
+Set `edits` to a value from 0 to 3.
+The query must contain at most 120 code points before and after normalization.
+The normalized length must exceed twice the edit limit.
+
+```sh
+echo '{"query":"春の夕暮れ","edits":2,"source":"original"}' |
+    mise x -- just analyze "$LIBRARY" approximate_passages
+```
+
+The default source is `current`.
+The `original` option uses the current reading when the page has no separate original.
+Check `source` on each hit.
+To inspect a repeated phrase at a known position, select one book in `books` and set `from` and `through` to the same page.
+Set `at` to a zero-based UTF-16 offset in the chosen reading.
+The match must include the position, with `start <= at < end`.
+An offset past the last character yields no hit.
+
+The tool returns the [closest complete span](adr/find-passages-with-bounded-edits.md) on each matching page.
+Ties favor the earliest start and then the longest span.
+Pages appear in order of increasing distance, with ties in selection order.
+Use `total` for matching pages and `exact` for pages with zero edits.
+Pass `next` as `skip` to continue.
+If `match` is null, inspect the cited range in the selected reading.
+Check the printed page before proposing a correction.
+
 ## Find a passage by meaning
 
 Use `semantic_search` when you can describe a topic but lack an exact quotation.
