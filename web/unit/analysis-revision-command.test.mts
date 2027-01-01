@@ -132,3 +132,28 @@ test("match era events and year citations from the command and MCP server", asyn
 		}
 	});
 });
+
+test("follow a phrase from its group to each match through both entry points", async () => {
+	await withLibrary(async (base, a, b) => {
+		const args = { view: "groups", spacing: "exclude", evidence: "same_book" };
+		const groups = await command(base, false, "revision_candidates", args);
+		assert.deepEqual(
+			await command(base, true, "revision_candidates", args),
+			groups,
+		);
+		assert.deepEqual([groups.total, groups.groups, groups.pages], [2, 2, 2]);
+		for (const [index, book] of [a, b].entries()) {
+			const { group, first, matches, pages } = groups.items[index];
+			assert.deepEqual(
+				[group.book, first.target.book, matches, pages],
+				[book, book, 1, 1],
+			);
+			const query = { ...args, view: "matches", group };
+			for (const mcp of [true, false]) {
+				const result = await command(base, mcp, "revision_candidates", query);
+				assert.deepEqual(result.items, [first]);
+				assert.equal(result.next, null);
+			}
+		}
+	});
+});
