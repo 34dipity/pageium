@@ -20,10 +20,14 @@ export function fixedQuestion() {
 	vector[0] = 1;
 	return vector;
 }
-export async function loadModel(directory: string) {
+let opened = false;
+export async function loadModel(directory: string, threads: number) {
+	assert(!opened);
+	opened = true;
+	assert.equal(threads, 2);
 	assert.equal(directory, "fixture");
 	return async (query: string) => {
-		assert.equal(query, "query: 海");
+		assert.match(query, /^query: (海|辺)$/u);
 		return fixedQuestion();
 	};
 }
