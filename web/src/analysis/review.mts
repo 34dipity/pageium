@@ -149,11 +149,12 @@ const characters: Field<string> = {
 };
 export const traceRuns = onPages(
 	"text_runs",
-	"Find runs on a line. Mixed runs combine digits and marks. Repeated runs use one character. Supply characters to choose exact grapheme clusters and min to set the minimum length. Choose pages for one longest citation per page, ranked by density, matched characters or run count. Check the scan for printed leaders.",
+	"Find runs on a line. Mixed runs combine digits and marks. Repeated runs use one character. Supply characters to choose exact grapheme clusters and min to set the minimum length. Choose pages for one longest citation per page, ranked by density, matched characters or run count. Choose layout leader for dotted runs between a label and printed numbers on the same line or other for the remaining runs. Check the scan.",
 	{
 		kind: choice(["mixed", "repeated"], "mixed"),
 		source: choice(["current", "original"], "current"),
 		characters: optional(characters),
+		layout: choice(["all", "leader", "other"], "all"),
 		view: choice(["runs", "pages"], "runs"),
 		order: optional(choice(["density", "characters", "runs"])),
 		min: integer(2, 32000000, 12),
