@@ -1,5 +1,5 @@
 import { dateMentions } from "./date-mentions.mts";
-import { digitContexts } from "./digit-contexts.mts";
+import { digitContexts, digitHits } from "./digit-contexts.mts";
 import { choice, type Field, integer, optional, query } from "./fields.mts";
 import { markContexts } from "./mark-contexts.mts";
 import { letter, mark } from "./mark-fields.mts";
@@ -97,9 +97,20 @@ export const patterns = onPages(
 );
 export const digitsInKana = onPages(
 	"digit_contexts",
-	"Group one to four digits between hiragana on current pages. Choose wrapped to inspect one adjacent line break or all for both layouts. Filter with ASCII digits. Verify each example in the scan before inferring an error.",
-	{ digits: optional(digits), layout: readingLayout },
-	(pages, a) => digitContexts(pages, a.digits, a.skip, a.take, a.layout),
+	"Group one to four digits between two hiragana by default. Set neighbors to all for Japanese letters or other to exclude pairs of hiragana. Filter with ASCII digits and either letter. Choose wrapped for one adjacent line break or all for both layouts. Choose hits to cite every match. Verify the scan.",
+	{
+		digits: optional(digits),
+		layout: readingLayout,
+		source: choice(["current", "original"], "current"),
+		neighbors: choice(["hiragana", "other", "all"], "hiragana"),
+		left: optional(letter),
+		right: optional(letter),
+		view: choice(["groups", "hits"], "groups"),
+	},
+	(pages, a) =>
+		a.view === "hits"
+			? digitHits(pages, a)
+			: digitContexts(pages, a.digits, a.skip, a.take, a.layout, a),
 );
 
 const neighbors = {

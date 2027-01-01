@@ -82,6 +82,33 @@ function borders(
 }
 
 const lineBreak = /^(?:\r\n|[\r\n\u2028])$/u;
+export function readingAt(
+	text: string,
+	parts: Intl.Segments,
+	start: number,
+	end: number,
+	width: number,
+	layout: ReadingLayout,
+) {
+	let leftEnd = start,
+		rightStart = end;
+	if (layout !== "inline") {
+		const left = parts.containing(start - 1);
+		const right = parts.containing(end);
+		if (left && lineBreak.test(left.segment)) leftEnd = left.index;
+		if (right && lineBreak.test(right.segment))
+			rightStart += right.segment.length;
+		if (!matchesLayout(layout, leftEnd !== start, rightStart !== end)) return;
+	}
+	const at = borders(parts, leftEnd, rightStart, width);
+	if (!at) return;
+	return {
+		left: text.slice(at.from, at.start).normalize("NFC"),
+		right: text.slice(at.end, at.to).normalize("NFC"),
+		at: { ...at, start, end },
+	};
+}
+
 export function* aroundReading(
 	text: string,
 	reading: string,
@@ -94,24 +121,8 @@ export function* aroundReading(
 	const parts = segments ?? clusters.segment(text);
 	for (; start >= 0; start = text.indexOf(reading, start + 1)) {
 		const end = start + reading.length;
-		let leftEnd = start,
-			rightStart = end;
-		if (layout !== "inline") {
-			const left = parts.containing(start - 1);
-			const right = parts.containing(end);
-			if (left && lineBreak.test(left.segment)) leftEnd = left.index;
-			if (right && lineBreak.test(right.segment))
-				rightStart += right.segment.length;
-			if (!matchesLayout(layout, leftEnd !== start, rightStart !== end))
-				continue;
-		}
-		const at = borders(parts, leftEnd, rightStart, width);
-		if (at)
-			yield {
-				left: text.slice(at.from, at.start).normalize("NFC"),
-				right: text.slice(at.end, at.to).normalize("NFC"),
-				at: { ...at, start, end },
-			};
+		const hit = readingAt(text, parts, start, end, width, layout);
+		if (hit) yield hit;
 	}
 }
 

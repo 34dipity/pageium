@@ -319,8 +319,12 @@ Check that the combined count includes both groups and counts each page once.
 Follow a row to the examples of the literal and the alternative.
 Verify the context offsets on a page with a CRLF pair and decomposed kana.
 
-Compare `digit_contexts` with direct matches in the current text, including full-width digits and quantities.
-Confirm each example at the offsets in `read_page`.
+Compare `digit_contexts` with direct matches in the current and imported readings.
+Include full-width digits, leading zeros, quantities, combining marks, and a line break.
+Compare the combined count with the sum for the two sets of neighbors.
+Count a page shared by both sets once.
+Follow each group to its hits and check the digit and context offsets in `read_page`.
+Compare individual and batch results across the command and the Model Context Protocol server.
 
 ## Check a prepared library
 
