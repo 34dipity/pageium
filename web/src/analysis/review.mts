@@ -15,6 +15,7 @@ import { revisionSpans } from "./revision-spans.mts";
 import { revisions } from "./revisions.mts";
 import { onPages } from "./scope.mts";
 import { textRuns } from "./text-runs.mts";
+import { InputError } from "./tool.mts";
 
 const kind = choice([
 	"empty",
@@ -34,9 +35,17 @@ export const issues = onPages(
 );
 export const eachIssue = onPages(
 	"quality_hits",
-	"Trace every occurrence of one quality warning on current pages. Use joined for warnings that depend on joining lines and independent for the rest. Mismatches cite both bracket positions. Verify the original scan.",
-	{ kind, layout: choice(["all", "independent", "joined"], "all") },
-	(pages, a) => qualityHits(pages, a.kind, a.skip, a.take, a.layout),
+	"Trace every occurrence of one quality warning on current pages. Use joined for warnings that depend on joining lines and independent for the rest. For lookalikes, choose spacedStart or unspacedStart for the first character after indentation with or without a following space or tab, or inline for the rest. Mismatches cite both bracket positions. Verify the original scan.",
+	{
+		kind,
+		layout: choice(["all", "independent", "joined"], "all"),
+		position: choice(["all", "spacedStart", "unspacedStart", "inline"], "all"),
+	},
+	(pages, a) =>
+		qualityHits(pages, a.kind, a.skip, a.take, a.layout, a.position),
+	({ position, kind }) => {
+		if (position !== "all" && kind !== "lookalike") throw new InputError();
+	},
 );
 export const changes = onPages(
 	"revisions",

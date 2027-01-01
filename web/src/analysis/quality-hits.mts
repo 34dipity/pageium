@@ -3,6 +3,7 @@ import { type FindingSpan, findingSpans } from "../recognition.mts";
 import { sourceSpan } from "./alignment.mts";
 import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
+import { linePosition, type Position } from "./line-position.mts";
 import { cite } from "./pages.mts";
 import { controls, direction } from "./quality.mts";
 
@@ -86,19 +87,27 @@ export function qualityHits(
 	skip: number,
 	take: number,
 	layout: Layout = "all",
+	position: Position | "all" = "all",
 ) {
 	const items = [];
+	const byPosition = { spacedStart: 0, unspacedStart: 0, inline: 0 };
 	const byLayout = { joined: 0, independent: 0 };
 	let total = 0,
 		found = 0;
 	for (const page of pages) {
 		let first = true;
+		const locate = position === "all" ? null : linePosition(page.text);
 		const check = layout === "all" ? null : withinLine(page.text, kind);
 		for (const s of spans(page.text, kind)) {
 			if (check) {
 				const group = check(s) ? "independent" : "joined";
 				byLayout[group]++;
 				if (layout !== group) continue;
+			}
+			if (locate && s) {
+				const group = locate(s.start);
+				byPosition[group]++;
+				if (group !== position) continue;
 			}
 			if (first) found++;
 			first = false;
@@ -108,6 +117,7 @@ export function qualityHits(
 	}
 	return {
 		...(layout === "all" ? {} : { byLayout }),
+		...(position === "all" ? {} : { byPosition }),
 		total,
 		pages: found,
 		next: skip + take < total ? skip + take : null,

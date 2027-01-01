@@ -946,6 +946,30 @@ Spaces within the line keep their usual treatment.
 Blank pages, control characters, and text direction marks remain in `independent`.
 A word can span two lines, so check the scan for both groups.
 
+### Check the position of a lookalike
+
+Check the [position of a lookalike](adr/distinguish-lookalikes-at-the-start-of-a-line.md) to distinguish a line number from a split word.
+For example, text recognition can mistake `ハ` at the end of a line for the numeral `八`.
+Choose `inline` to inspect the end of the line in that case.
+
+```sh
+printf '%s\n' '{"kind":"lookalike","layout":"joined","position":"inline"}' |
+    mise x -- just analyze "$LIBRARY" quality_hits
+```
+
+The default `position` is `all`.
+The other values require `kind` set to `lookalike`.
+The check uses the source text and skips tabs and Unicode space separators at the start of a line.
+Choose `spacedStart` to find a first character followed by a tab or a space separator.
+Choose `unspacedStart` for other first characters.
+Choose `inline` for a character later on the line.
+
+With a position filter, `byPosition` counts all three positions within the chosen layout.
+The sum equals the count for that layout before the position filter.
+The `byLayout` counts stay the same.
+The result applies both filters before counting pages and paginating citations.
+Check the scan for a letter or a numeral in each group.
+
 ## Inspect long runs
 
 Use `text_runs` to [locate long stretches of characters](adr/trace-long-runs-in-each-reading.md).
