@@ -1,6 +1,7 @@
 import type { Page } from "./corpus.mts";
 import { AnalysisError } from "./problems.mts";
 import { indexPhrases, literalHits } from "./revision-matches.mts";
+import type { GroupKey } from "./revision-selector.mts";
 import {
 	type Criteria,
 	otherPages,
@@ -10,6 +11,7 @@ import {
 
 interface Selection extends Criteria {
 	minPages: number;
+	group?: GroupKey;
 	imported?: string;
 	replacement?: string;
 	spacing?: "all" | "exclude" | "only";
@@ -27,13 +29,16 @@ function spacingFilter(
 }
 
 function searchable(phrases: Map<string, Phrase>, a: Selection) {
+	const { group, imported, replacement } = a;
 	return indexPhrases(
 		Array.from(phrases).filter(([, phrase]) => {
-			if (a.imported !== undefined && a.imported !== phrase.input) return false;
+			if (imported !== undefined && imported !== phrase.input) return false;
+			if (group && (group.left !== phrase.left || group.right !== phrase.right))
+				return false;
 			for (const [output, form] of phrase.forms)
 				if (
 					form.on.size >= a.minPages &&
-					(a.replacement === undefined || output === a.replacement)
+					(replacement === undefined || output === replacement)
 				)
 					return true;
 			return false;
@@ -43,9 +48,15 @@ function searchable(phrases: Map<string, Phrase>, a: Selection) {
 
 export function rankChanges(pages: Page[], a: Selection) {
 	const { groups, indexed, coarse } = training(pages, a);
+	const imported = a.group?.input ?? a.imported,
+		replacement = a.group?.output ?? a.replacement;
 	const indexes = new Map(
-		Array.from(groups, ([key, phrases]) => [key, searchable(phrases, a)]),
+		Array.from(groups, ([key, phrases]) => [
+			key,
+			searchable(phrases, { ...a, imported, replacement }),
+		]),
 	);
+
 	let targets = 0,
 		comparisons = 0;
 	const rows = [];
@@ -55,6 +66,7 @@ export function rankChanges(pages: Page[], a: Selection) {
 		const text = a.target === "original" ? page.original : page.text;
 		if (text === undefined) continue;
 		targets++;
+		if (a.group?.book && a.group.book !== page.book) continue;
 		const index = indexes.get(a.evidence === "selection" ? "" : page.book);
 		if (!index) continue;
 		const seen = new Map<Phrase, ReturnType<typeof otherPages>>();
@@ -65,7 +77,7 @@ export function rankChanges(pages: Page[], a: Selection) {
 				if (comparisons > 500000) throw new AnalysisError("scope");
 				choices = otherPages(value, page, a.minPages).filter(
 					({ output }) =>
-						(a.replacement === undefined || a.replacement === output) &&
+						(replacement === undefined || replacement === output) &&
 						spacingFilter(value.input, output, a.spacing),
 				);
 				seen.set(value, choices);

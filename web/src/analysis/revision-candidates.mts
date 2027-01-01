@@ -1,14 +1,9 @@
 import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
 import { choice, integer, optional } from "./fields.mts";
-import { groupCandidates, groupKey } from "./revision-groups.mts";
+import { groupCandidates } from "./revision-groups.mts";
 import { rankChanges } from "./revision-ranking.mts";
-import {
-	fitsWidth,
-	reading,
-	sameGroup,
-	selector,
-} from "./revision-selector.mts";
+import { fitsWidth, reading, selector } from "./revision-selector.mts";
 import { differences, example } from "./revision-spans.mts";
 import { onPages } from "./scope.mts";
 import { InputError } from "./tool.mts";
@@ -55,13 +50,7 @@ export const revisionCandidates = onPages(
 		evidence: choice(["selection", "same_book"], "selection"),
 	},
 	(pages, a) => {
-		const { rows: ranked, ...summary } = rankChanges(pages, a);
-		const selected = a.group;
-		const rows = selected
-			? ranked.filter((r) =>
-					sameGroup(groupKey(r, a.evidence === "same_book"), selected),
-				)
-			: ranked;
+		const { rows, ...summary } = rankChanges(pages, a);
 		const source = a.target === "original" ? "original" : "current";
 		const matched = source === "original" ? agreement(rows) : null;
 		const end = a.skip + a.take;
