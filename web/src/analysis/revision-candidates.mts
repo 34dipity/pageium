@@ -1,6 +1,7 @@
 import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
 import { choice, integer } from "./fields.mts";
+import { groupCandidates } from "./revision-groups.mts";
 import { rankChanges } from "./revision-ranking.mts";
 import { differences, example } from "./revision-spans.mts";
 import { onPages } from "./scope.mts";
@@ -33,8 +34,9 @@ function agreement(rows: Candidate[]) {
 
 export const revisionCandidates = onPages(
 	"revision_candidates",
-	"Find short edits to consider between matching Japanese letters. Rank by support from other pages. Use target original to check agreement with earlier edits. Set spacing to only or exclude for changes to spacing. Inspect both scans before deciding.",
+	"Find short edits to consider between matching Japanese letters. Rank by support from other pages. Use target original to check agreement with earlier edits. Set spacing to only or exclude for changes to spacing. Set view to groups to see each suggested change once. Inspect both scans before deciding.",
 	{
+		view: choice(["matches", "groups"], "matches"),
 		spacing: choice(["all", "exclude", "only"], "all"),
 		width: integer(1, 4, 2),
 		minPages: integer(1, 100000, 2),
@@ -47,7 +49,7 @@ export const revisionCandidates = onPages(
 		const source = a.target === "original" ? "original" : "current";
 		const matched = source === "original" ? agreement(rows) : null;
 		const end = a.skip + a.take;
-		const items = rows.slice(a.skip, end).map((row) => {
+		const citeMatch = (row: Candidate) => {
 			const {
 				page,
 				text,
@@ -72,8 +74,21 @@ export const revisionCandidates = onPages(
 				sample: example(sample),
 				sameEdit: matched?.has(row) ?? null,
 			};
-		});
+		};
+		const groups =
+			a.view === "groups"
+				? groupCandidates(rows, a.evidence === "same_book", matched)
+				: null;
+		const items = groups
+			? groups.slice(a.skip, end).map(({ first, pages, ...group }) => ({
+					...group,
+					pages: pages.size,
+					first: citeMatch(first),
+				}))
+			: rows.slice(a.skip, end).map(citeMatch);
 		return {
+			view: a.view,
+			...(groups ? { groups: groups.length } : {}),
 			spacing: a.spacing,
 			target: a.target,
 			evidence: a.evidence,
@@ -85,7 +100,7 @@ export const revisionCandidates = onPages(
 			total: rows.length,
 			sameEdit: matched?.size ?? null,
 			items,
-			next: end < rows.length ? end : null,
+			next: end < (groups ?? rows).length ? end : null,
 		};
 	},
 );
