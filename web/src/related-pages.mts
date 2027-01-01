@@ -93,6 +93,7 @@ export function rankPages(
 	question: string | null,
 	vector: Float32Array,
 	pages: readonly EmbeddedPage[],
+	required?: string,
 ): RelatedPage[] {
 	const terms = question === null ? [] : termsOf(question, pages);
 	const total = terms.reduce((sum, { weight }) => sum + weight, 0);
@@ -108,6 +109,7 @@ export function rankPages(
 		const mentioned = coverage(page.folded);
 		let best: RelatedPage | undefined;
 		for (const [at, { text, folded }] of page.passages.entries()) {
+			if (required && !folded.includes(required)) continue;
 			const meaning = similarity(vector, page.vectors, at * dimensions);
 			if (question !== null && !isRelated(question, { meaning, mentioned }))
 				continue;

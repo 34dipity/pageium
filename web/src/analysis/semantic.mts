@@ -13,10 +13,11 @@ export function semantic(
 	skip: number,
 	take: number,
 	ranking: Ranking = "hybrid",
+	required?: string,
 ) {
 	checkVectors(vector, 1);
 	const nearest = ranking === "nearest";
-	const ranked = rankPages(nearest ? null : question, vector, pages);
+	const ranked = rankPages(nearest ? null : question, vector, pages, required);
 	const end = skip + take;
 	const hits = ranked.slice(skip, end).map((hit) => {
 		const row = pages[hit.index];
