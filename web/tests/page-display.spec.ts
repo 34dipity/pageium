@@ -11,6 +11,7 @@ import {
 	ruledScan,
 	withLibrary,
 } from "./fixtures";
+import { characterInk } from "./printed-characters.mts";
 
 test("paints the whole landscape original during continuous scrolling without a preview", async ({
 	page,
@@ -700,9 +701,9 @@ test("preserves color on JPEG and JPEG 2000 scan pages", async ({ page }) => {
 					exact: true,
 				});
 				await paper.scrollIntoViewIfNeeded();
-				const canvas = paper.locator("canvas");
-				await expect(canvas).toBeVisible();
-				const channels = await canvas.evaluate((el) => {
+				await expect(paper.locator("canvas")).toBeVisible();
+				const channels = await paper.evaluate((surface) => {
+					const el = surface.querySelector("canvas");
 					if (!(el instanceof HTMLCanvasElement))
 						throw new Error("Missing page canvas");
 					const context = el.getContext("2d");
@@ -741,7 +742,9 @@ test("renders JBIG2 ink and distinct Japanese glyphs without an embedded font", 
 			await page.goto(url);
 			await page.locator(".book").click();
 			const scan = page.getByRole("group", { name: "Page 1", exact: true });
-			const tones = await scan.locator("canvas").evaluate((canvas) => {
+			await expect(scan.locator("canvas")).toBeVisible();
+			const tones = await scan.evaluate((surface) => {
+				const canvas = surface.querySelector("canvas");
 				if (!(canvas instanceof HTMLCanvasElement))
 					throw new Error("Missing scan canvas");
 				const ctx = canvas.getContext("2d");
@@ -755,7 +758,9 @@ test("renders JBIG2 ink and distinct Japanese glyphs without an embedded font", 
 			expect(tones).toEqual([0, 255]);
 			const text = page.getByRole("group", { name: "Page 2", exact: true });
 			await text.scrollIntoViewIfNeeded();
-			const glyphs = await text.locator("canvas").evaluate((canvas) => {
+			await expect(text.locator("canvas")).toBeVisible();
+			const glyphs = await text.evaluate((surface) => {
+				const canvas = surface.querySelector("canvas");
 				if (!(canvas instanceof HTMLCanvasElement))
 					throw new Error("Missing text canvas");
 				const copy = document.createElement("canvas");
@@ -772,14 +777,9 @@ test("renders JBIG2 ink and distinct Japanese glyphs without an embedded font", 
 					);
 				});
 			});
-			for (const [index, glyph] of glyphs.entries()) {
-				expect(glyph.filter(Boolean).length).toBeGreaterThan(100);
-				for (const other of glyphs.slice(index + 1)) {
-					expect(
-						glyph.filter((pixel, i) => pixel !== other[i]).length,
-					).toBeGreaterThan(150);
-				}
-			}
+			const { minInk, minDifference } = characterInk(glyphs);
+			expect(minInk).toBeGreaterThan(100);
+			expect(minDifference).toBeGreaterThan(150);
 		},
 		pdf,
 	);
@@ -946,7 +946,9 @@ test("resolves fine scan lines when zooming and keeps panned detail inside its p
 			const checkInk = async () => {
 				await expect
 					.poll(() =>
-						detail.evaluate((el) => {
+						first.evaluate((surface) => {
+							const el = surface.querySelector(".page-detail");
+							if (!el) return false;
 							if (!(el instanceof HTMLCanvasElement))
 								throw new Error("Expected a canvas");
 							const row = el
@@ -971,15 +973,18 @@ test("resolves fine scan lines when zooming and keeps panned detail inside its p
 			});
 			await expect
 				.poll(() =>
-					detail.evaluate(
-						(el) =>
+					first.evaluate((surface) => {
+						const el = surface.querySelector(".page-detail");
+						return (
+							!!el &&
 							el.getBoundingClientRect().right >=
-							Math.min(
-								window.innerWidth - 2,
-								el.parentElement?.getBoundingClientRect().right ?? 0,
-							) -
-								2,
-					),
+								Math.min(
+									window.innerWidth - 2,
+									surface.getBoundingClientRect().right,
+								) -
+									2
+						);
+					}),
 				)
 				.toBe(true);
 			await checkInk();
