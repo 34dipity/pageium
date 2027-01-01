@@ -4,6 +4,7 @@ import { batch } from "./batch.mts";
 import { listBooks, page } from "./catalog.mts";
 import { compareOcr } from "./compare-ocr.mts";
 import { contexts } from "./context-variants.mts";
+import { eraTimeline } from "./era-timeline.mts";
 import {
 	findPassages,
 	followSequence,
@@ -92,6 +93,7 @@ const analyses = [
 	tableSummary,
 	tableOverlap,
 	tableTotals,
+	eraTimeline,
 	timelineEntries,
 	timelineOverlap,
 	morphology,
