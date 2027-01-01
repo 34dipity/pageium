@@ -27,7 +27,7 @@ const multiple = {
 } as const;
 const pages = [
 	"甲|i|o\n乙||ō",
-	`丙|i|o\n丁|i|Ｏ\n注\n戊|i|${"x".repeat(41)}`,
+	`丙|i|o\n丁|i|Ｏ\n注\n戊|i|${"x".repeat(129)}`,
 ].map((text, i) => ({ text, page: i + 1, book: "b", url: "u" }));
 test("counts printed forms without merging visually similar keys", async () => {
 	const api = await import("../src/analysis/printed-fields.mts").catch(
@@ -36,6 +36,10 @@ test("counts printed forms without merging visually similar keys", async () => {
 	assert(api);
 	const r = api.printedFields(pages, { ...multiple, columns: [3, 2] });
 	assert.deepEqual([r.rows, r.total, r.next], [4, 3, null]);
+	assert.deepEqual(
+		r.items.map((item) => ("count" in item ? item.count : null)),
+		[2, 1, 1],
+	);
 	assert.deepEqual(r.excluded, { narrow: 1, wide: 0, long: 1 });
 });
 
