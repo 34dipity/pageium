@@ -6,11 +6,12 @@ import { unitSuffixes } from "./table-amounts.mts";
 import { display, fields, type Layout, lines } from "./table-cells.mts";
 import { tool } from "./tool.mts";
 
+export const commaStyles = ["standard", "thousands", "decimal"] as const;
 export const tableScope = {
 	book: location.book,
 	source: choice(["current", "original"], "current"),
 	separator: choice(["ideographic", "space", "tab", "pipe"], "ideographic"),
-	comma: choice(["standard", "thousands", "decimal"], "standard"),
+	comma: choice(commaStyles, "standard"),
 	kanji: choice(["digits", "units"], "digits"),
 	negativeMark: choice(["none", "△", "▲"], "none"),
 	suffix: optional(choice(unitSuffixes)),

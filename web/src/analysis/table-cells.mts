@@ -12,9 +12,10 @@ export const delimiters = {
 	space: " ",
 	pipe: "|",
 };
-export type Layout = Notation & {
+type Format = Notation & { comma: Comma };
+export type Layout = Format & {
 	separator: keyof typeof delimiters;
-	comma: Comma;
+	columnFormats?: readonly Format[];
 };
 type Line = { line: number; start: number; end: number };
 
@@ -32,7 +33,7 @@ function cell(
 	column: number,
 	start: number,
 	end: number,
-	layout: Layout,
+	layout: Format,
 ) {
 	const text = end - start > cellLimit ? null : source.slice(start, end);
 	const form = text?.trim();
@@ -103,9 +104,17 @@ export function fields(
 	return {
 		...row,
 		count,
-		cells: columns.map((c) => {
+		cells: columns.map((c, i) => {
 			const span = found.get(c);
-			return span ? cell(text, c, span.start, span.end, layout) : absent(c);
+			return span
+				? cell(
+						text,
+						c,
+						span.start,
+						span.end,
+						layout.columnFormats?.[i] ?? layout,
+					)
+				: absent(c);
 		}),
 	};
 }
