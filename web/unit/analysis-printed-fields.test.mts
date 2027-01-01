@@ -38,3 +38,27 @@ test("counts printed forms without merging visually similar keys", async () => {
 	assert.deepEqual([r.rows, r.total, r.next], [4, 3, null]);
 	assert.deepEqual(r.excluded, { narrow: 1, wide: 0, long: 1 });
 });
+
+test("traces exact or excluded lines without changing the underlying counts", async () => {
+	const { printedFields } = await import("../src/analysis/printed-fields.mts");
+	const args = { ...multiple, columns: [3, 2] };
+	const traced = printedFields(pages, { ...args, values: ["o", "i"], skip: 1 });
+	assert.equal(traced.total, 2);
+	assert.equal(traced.view, "rows");
+	assert.deepEqual(traced.items, [
+		{
+			values: ["o", "i"],
+			page: 2,
+			line: 1,
+			start: 0,
+			end: 5,
+			cells: [
+				{ column: 3, start: 4, end: 5 },
+				{ column: 2, start: 2, end: 3 },
+			],
+		},
+	]);
+	const skipped = printedFields(pages, { ...args, view: "excluded", take: 1 });
+	assert.deepEqual([skipped.total, skipped.next, skipped.rows], [2, 1, 4]);
+	assert.deepEqual(skipped.excluded, traced.excluded);
+});

@@ -13,6 +13,8 @@ type Options = {
 	separator: Layout["separator"];
 	width: number;
 	columns: number[];
+	values?: string[] | undefined;
+	view?: "groups" | "rows" | "excluded" | undefined;
 	skip: number;
 	take: number;
 };
@@ -27,7 +29,10 @@ type Group = { values: string[]; first: Row; count: number };
 
 export function printedFields(selection: Page[], a: Options) {
 	const { from, through, source, separator, width, columns, skip, take } = a;
-	const pages = [];
+	const view = a.view ?? (a.values ? "rows" : "groups");
+	const pages = [],
+		matches = [],
+		rejected = [];
 	const groups = new Map<string, Group>();
 	const excluded = { narrow: 0, wide: 0, long: 0 };
 	let rows = 0,
@@ -52,9 +57,12 @@ export function printedFields(selection: Page[], a: Options) {
 							: null;
 			if (reason) {
 				excluded[reason]++;
+				if (view === "excluded")
+					rejected.push({ page, ...line, width: count, reason });
 				continue;
 			}
 			rows++;
+			if (view === "excluded") continue;
 			const cells = columns.map((c) => {
 				const cell = found.get(c);
 				assert(cell);
@@ -62,19 +70,30 @@ export function printedFields(selection: Page[], a: Options) {
 			});
 			const values = cells.map((c) => text.slice(c.start, c.end));
 			const row = { page, ...line, cells };
+			if (view === "rows") {
+				if (!a.values || a.values.every((v, i) => values[i] === v))
+					matches.push({ ...row, values });
+				continue;
+			}
 			const key = JSON.stringify(values);
 			const group = groups.get(key);
 			if (group) group.count++;
 			else groups.set(key, { values, count: 1, first: row });
 		}
 	}
-	const items = [...groups.values()].sort((l, r) => r.count - l.count);
+	const items =
+		view === "groups"
+			? [...groups.values()].sort((l, r) => r.count - l.count)
+			: view === "rows"
+				? matches
+				: rejected;
 	const end = skip + take;
 	return {
 		pages,
 		separator,
 		width,
 		columns,
+		view,
 		rows,
 		excluded,
 		total: items.length,
