@@ -159,9 +159,9 @@ Each passage receives a `score` based on cosine `similarity` and shared terms.
 The default `hybrid` ranking applies the similarity threshold before choosing the highest score on each page.
 The threshold depends on the query and shared terms.
 For a broader search, set `ranking` to `nearest`.
-Each indexed page contributes its closest passage by cosine similarity.
+Each eligible page contributes its closest passage by cosine similarity.
 The tool skips the term bonus and returns suggestions even for unrelated questions.
-In this mode, `total` counts indexed pages.
+If you omit `contains`, `total` counts indexed pages in this mode.
 Check `analysis.filtered` and each passage's `meetsThreshold` flag.
 The flag uses the threshold for similarity alone in `nearest` mode.
 
@@ -175,6 +175,31 @@ The tool returns the highest score per page.
 The scores don't measure the probability of a correct answer.
 Compare each `context` with the page before quoting it.
 Use `read_page` at `context.start` when a match exceeds 512 source units.
+
+### Require a phrase in a passage
+
+If you know a name or a short phrase, pass it in `contains` and ask your question in `query`.
+
+```sh
+printf '%s\n' '{"query":"How do plants survive a dry summer?","contains":"roots","ranking":"nearest","take":3}' |
+    mise x -- just analyze "$LIBRARY" semantic_search
+```
+
+Both rankings [require the phrase before scoring](adr/require-a-phrase-before-ranking-passages.md).
+The search uses Unicode Normalization Form KC, converts letters to lowercase, and ignores whitespace, `U+200B`, and `U+FEFF`.
+A passage can match even when a higher scoring passage on the page omits the phrase.
+The question and the pages used to weight shared terms stay the same.
+
+Check `analysis.matching.pages` and `analysis.matching.passages` before interpreting `total`.
+The counts include overlapping passages and precede the relevance threshold.
+With `nearest`, `total` counts matching pages.
+With `hybrid`, a matching page can fall below the threshold.
+Each hit includes `focus.start`, `focus.end`, and `focus.match` for the first occurrence in the chosen passage.
+The UTF-16 offsets refer to the current page and include whole grapheme clusters.
+A match longer than 512 units has a null `focus.match`.
+
+A long phrase can cross a passage boundary even with the overlap.
+Use `concordance` for a search across the full text of each page, including pages without vectors.
 
 ## Trace an inflection
 
