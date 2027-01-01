@@ -283,6 +283,12 @@ Each run must occur in one layout.
 Check lists, ranges, broken labels, and pages containing both kinds of runs.
 Recompute density with the full page length.
 
+For [printed fields](analysis.md#count-combinations-of-printed-fields), split each page into lines and compare the results with an independent count.
+Include adjacent separators, different widths, long spellings, and a final empty field.
+Check each field at the cited offsets and follow a repeated combination across pages.
+Compare the command and Model Context Protocol results on both library formats.
+Check that a call over the line limit returns an error.
+
 For a [required phrase](analysis.md#require-a-phrase-in-a-passage), rank matching passages independently.
 Check the winning passage when a different passage on the page has a higher score.
 Compare both rankings and the counts before the threshold.

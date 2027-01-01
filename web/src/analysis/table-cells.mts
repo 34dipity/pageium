@@ -6,7 +6,12 @@ import {
 	type Notation,
 } from "./table-amounts.mts";
 
-const delimiters = { ideographic: "　", tab: "\t", space: " ", pipe: "|" };
+export const delimiters = {
+	ideographic: "　",
+	tab: "\t",
+	space: " ",
+	pipe: "|",
+};
 export type Layout = Notation & {
 	separator: keyof typeof delimiters;
 	comma: Comma;
@@ -59,31 +64,48 @@ export function display({ units, ...rest }: Cell) {
 	return { ...rest, value: units === null ? null : decimal(units) };
 }
 
+export function fieldSpans(
+	text: string,
+	row: Line,
+	columns: number[],
+	separator: Layout["separator"],
+) {
+	const wanted = new Set(columns);
+	const found = new Map<
+		number,
+		{ column: number; start: number; end: number }
+	>();
+	const line = text.slice(row.start, row.end);
+	let start = 0,
+		count = 0;
+	for (;;) {
+		const at = line.indexOf(delimiters[separator], start);
+		const end = at < 0 ? line.length : at;
+		if (wanted.has(++count))
+			found.set(count, {
+				column: count,
+				start: start + row.start,
+				end: end + row.start,
+			});
+		if (at < 0) break;
+		start = at + 1;
+	}
+	return { count, found };
+}
+
 export function fields(
 	text: string,
 	row: Line,
 	columns: number[],
 	layout: Layout,
 ) {
-	const wanted = new Set(columns);
-	const found = new Map<number, Cell>();
-	const line = text.slice(row.start, row.end);
-	let start = 0,
-		count = 0;
-	for (;;) {
-		const at = line.indexOf(delimiters[layout.separator], start);
-		const end = at < 0 ? line.length : at;
-		if (wanted.has(++count))
-			found.set(
-				count,
-				cell(text, count, start + row.start, end + row.start, layout),
-			);
-		if (at < 0) break;
-		start = at + 1;
-	}
+	const { count, found } = fieldSpans(text, row, columns, layout.separator);
 	return {
 		...row,
 		count,
-		cells: columns.map((c) => found.get(c) ?? absent(c)),
+		cells: columns.map((c) => {
+			const span = found.get(c);
+			return span ? cell(text, c, span.start, span.end, layout) : absent(c);
+		}),
 	};
 }

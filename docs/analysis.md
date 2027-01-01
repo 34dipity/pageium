@@ -1343,6 +1343,50 @@ Each row identifies the page, line, and UTF-16 offsets in the cited text.
 Follow `next` with `skip` in both tools.
 Check the page digest and the scan before proposing a change.
 
+## Count combinations of printed fields
+
+Use `table_patterns` to [trace exact combinations](adr/trace-combinations-of-printed-fields.md) across consecutive pages in one book.
+For example, a glossary might have three fields per row.
+Set `BOOK` to the book ID from `list_books`.
+Count pairs of spellings in columns 2 and 3, then find every occurrence of one pair.
+
+```sh
+printf '{"book":"%s","from":2,"through":7,"width":3,"columns":[2,3]}\n' "$BOOK" |
+    mise x -- just analyze "$LIBRARY" table_patterns
+printf '{"book":"%s","from":2,"through":7,"width":3,"columns":[2,3],"values":["","ō"]}\n' "$BOOK" |
+    mise x -- just analyze "$LIBRARY" table_patterns
+```
+
+Select up to 64 pages with a combined limit of 8,192 lines.
+Headings and empty lines count toward the limit.
+The page interval includes both ends.
+Use `current` for the visible reading.
+Set `source` to `original` when every selected page has a separate imported reading.
+Check `pages` for the source and digest of each reading.
+
+Set `width` to the exact field count from 2 to 128.
+Select one to four distinct `columns` starting at 1.
+The separator defaults to an ideographic space.
+Set `separator` to `space`, `tab`, or `pipe` for a different delimiter.
+Two adjacent delimiters enclose an empty field.
+The comparison keeps spacing, case, and combining marks.
+
+The `rows` count includes every line of the requested width whose selected fields each fit in 128 UTF-16 units.
+A heading of the same width can count as a row.
+The `excluded` field gives separate counts for lines with too few fields in `narrow` and too many in `wide`.
+The `long` count covers lines of the requested width with an oversize selected field.
+Set `view` to `excluded` to inspect the line numbers and reasons.
+
+The default view groups rows by their ordered `values`.
+Groups include a `count` and the `first` matching row.
+Frequent combinations come first, with ties in reading order.
+Set `view` to `rows` to see the contributing lines in reading order.
+Passing `values` selects the row view and limits the list to that exact combination.
+Use the empty string for an empty field.
+The `total` and `next` fields refer to the selected list.
+Pass `next` as `skip` to continue.
+Use the UTF-16 offsets in `cells` to check the fields in the cited reading.
+
 ## Check repeated phrases within a line
 
 Use `phrase_runs` to [find the shortest repeating unit](adr/report-the-shortest-period-of-a-repeated-phrase.md).

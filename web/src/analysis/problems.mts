@@ -1,6 +1,8 @@
 import { InputError, type Source } from "./tool.mts";
 
 const messages = {
+	tableLines:
+		"A field analysis supports up to 8,192 lines. Select fewer pages.",
 	output: "The result exceeds 64 KiB. Reduce take, size or the book selection.",
 	settings:
 		"Set the local model and vector index settings before a semantic search.",
