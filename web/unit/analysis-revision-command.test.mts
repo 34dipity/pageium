@@ -62,7 +62,14 @@ async function withLibrary(
 	const input = "今年0海辺",
 		fixed = "今年の海辺";
 	const data = {
-		pages: [fixed, fixed, input, "平成三・一　着工", "二　開通"],
+		pages: [
+			fixed,
+			fixed,
+			input,
+			"平成三・一　着工",
+			"二　開通",
+			"ア\n一 ア。ア八\nワー。八スキ",
+		],
 		originals: { 1: input, 2: input },
 	};
 	const server = createServer((req, res) => {
@@ -76,7 +83,9 @@ async function withLibrary(
 				res.end(gzipSync(JSON.stringify({ ...data, version: "test" })));
 				break;
 			case `/api/books/${b}/text`:
-				res.end(JSON.stringify({ ...data, citations: [41, 42, 43, 44, 45] }));
+				res.end(
+					JSON.stringify({ ...data, citations: [41, 42, 43, 44, 45, 46] }),
+				);
 				break;
 			default:
 				res.writeHead(404).end();
@@ -189,6 +198,27 @@ test("match imported text and replacements across both library formats", async (
 				(await command(base, true, "revision_candidates", chosen)).items,
 				[first],
 			);
+		}
+	});
+});
+
+test("follow a lookalike across lines through the command and MCP server", async () => {
+	await withLibrary(async (base, a, b) => {
+		const args = { kind: "lookalike", layout: "joined", position: "inline" };
+		const result = await command(base, false, "quality_hits", args);
+		assert.deepEqual(await command(base, true, "quality_hits", args), result);
+		assert.equal(result.total, 2);
+		assert.deepEqual(result.byLayout, { independent: 2, joined: 4 });
+		assert.deepEqual(result.byPosition, {
+			spacedStart: 2,
+			unspacedStart: 0,
+			inline: 2,
+		});
+		for (const [i, id] of [a, b].entries()) {
+			const hit = result.items[i];
+			assert.equal(hit.url, `${base}#book=${id}&folder=&page=6`);
+			assert.equal(hit.record, i ? `${base}pages/46` : undefined);
+			assert.deepEqual([hit.start, hit.end, hit.match], [7, 8, "八"]);
 		}
 	});
 });
