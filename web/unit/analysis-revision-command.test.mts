@@ -11,13 +11,31 @@ async function command(
 	mcp: boolean,
 	name = "revision_candidates",
 	args: object = { evidence: "same_book", target: "unreviewed" },
+	index?: string,
 ) {
 	const file = fileURLToPath(
 		new URL("../src/analysis/command.mts", import.meta.url),
 	);
-	const job = spawn(process.execPath, [file, base, mcp ? "--mcp" : name], {
-		timeout: 20000,
-	});
+	const options = index
+		? [
+				"--import",
+				new URL("./fixtures/fixed-question-vector.mts", import.meta.url).href,
+			]
+		: [];
+	const job = spawn(
+		process.execPath,
+		[...options, file, base, mcp ? "--mcp" : name],
+		{
+			timeout: 20000,
+			env: index
+				? {
+						...process.env,
+						PAGEIUM_ANALYSIS_MODEL: "fixture",
+						PAGEIUM_ANALYSIS_INDEX: index,
+					}
+				: process.env,
+		},
+	);
 	let output = "",
 		errors = "";
 	job.stdout.setEncoding("utf8").on("data", (part) => {
@@ -219,6 +237,52 @@ test("follow a lookalike across lines through the command and MCP server", async
 			assert.equal(hit.url, `${base}#book=${id}&folder=&page=6`);
 			assert.equal(hit.record, i ? `${base}pages/46` : undefined);
 			assert.deepEqual([hit.start, hit.end, hit.match], [7, 8, "八"]);
+		}
+	});
+});
+
+test("matches semantic search with a required phrase through the command and MCP for both library formats", async (t) => {
+	const { EmbeddedPages, pageKey } = await import("../src/embedded-pages.mts");
+	const { mkdtempSync, rmSync } = await import("node:fs");
+	const { tmpdir } = await import("node:os");
+	const { join } = await import("node:path");
+	const root = mkdtempSync(join(tmpdir(), "pageium-transport-"));
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	const index = join(root, "index");
+	const db = new EmbeddedPages(index, false);
+	const fixture = await import("./fixtures/fixed-question-vector.mts").catch(
+		() => null,
+	);
+	assert(fixture);
+	const v = fixture.fixedQuestion();
+	for (const text of ["今年の海辺", "今年0海辺"]) db.add(pageKey(text), v);
+	db.close();
+	await withLibrary(async (base, a, b) => {
+		for (const ranking of ["nearest", "hybrid"]) {
+			const search = (mcp: boolean) =>
+				command(
+					base,
+					mcp,
+					"semantic_search",
+					{ query: "海", contains: "の 海", ranking },
+					index,
+				);
+			const result = await search(false);
+			assert.deepEqual(await search(true), result);
+			assert.deepEqual(result.analysis.matching, { pages: 4, passages: 4 });
+			assert.equal(result.total, 4);
+			assert.equal(result.hits.length, 4);
+			for (const [i, book] of [a, b].entries()) {
+				for (const page of [1, 2]) {
+					const { context, focus } = result.hits[i * 2 + page - 1];
+					assert.deepEqual([context.book, context.page], [book, page]);
+					assert.equal(
+						context.record,
+						i ? `${base}pages/${40 + page}` : undefined,
+					);
+					assert.deepEqual(focus, { match: "の海", start: 2, end: 4 });
+				}
+			}
 		}
 	});
 });
