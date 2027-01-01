@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { Page } from "./corpus.mts";
 import { japaneseLetter } from "./mark-fields.mts";
 import { clusters } from "./pages.mts";
+import { matchesLayout, type ReadingLayout } from "./reading-layout.mts";
 
 export interface Span {
 	from: number;
@@ -80,22 +81,36 @@ function borders(
 	return { from, start, end, to };
 }
 
+const lineBreak = /^(?:\r\n|[\r\n\u2028])$/u;
 export function* aroundReading(
 	text: string,
 	reading: string,
 	width: number,
+	layout: ReadingLayout = "inline",
 	segments?: Intl.Segments,
 ) {
 	let start = text.indexOf(reading);
 	if (start < 0 || !reading) return;
 	const parts = segments ?? clusters.segment(text);
 	for (; start >= 0; start = text.indexOf(reading, start + 1)) {
-		const at = borders(parts, start, start + reading.length, width);
+		const end = start + reading.length;
+		let leftEnd = start,
+			rightStart = end;
+		if (layout !== "inline") {
+			const left = parts.containing(start - 1);
+			const right = parts.containing(end);
+			if (left && lineBreak.test(left.segment)) leftEnd = left.index;
+			if (right && lineBreak.test(right.segment))
+				rightStart += right.segment.length;
+			if (!matchesLayout(layout, leftEnd !== start, rightStart !== end))
+				continue;
+		}
+		const at = borders(parts, leftEnd, rightStart, width);
 		if (at)
 			yield {
 				left: text.slice(at.from, at.start).normalize("NFC"),
 				right: text.slice(at.end, at.to).normalize("NFC"),
-				at,
+				at: { ...at, start, end },
 			};
 	}
 }
@@ -122,6 +137,7 @@ export function* betweenLetters<T>(
 }
 
 interface Comparison {
+	layout?: ReadingLayout;
 	reading: string;
 	width: number;
 	gap: number;
@@ -145,6 +161,7 @@ export function* alternatives<T>(
 				page.text,
 				a.reading,
 				a.width,
+				a.layout,
 				parts,
 			)) {
 				const seen = pairs.get(left)?.get(right);
