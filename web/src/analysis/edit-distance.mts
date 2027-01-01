@@ -12,6 +12,7 @@ export function closest(
 	units: Iterable<Unit>,
 	target: readonly string[],
 	limit: number,
+	at?: number,
 ) {
 	const row = target.map((point, i) => ({
 		point,
@@ -20,22 +21,27 @@ export function closest(
 		from: 0,
 	}));
 	let hit: Candidate | undefined;
-	let active = 0;
+	let active = 0,
+		consumed = limit + 1,
+		first = 0;
 	for (const { text, start, end } of units) {
-		for (const cell of row) {
-			if (cell.width > limit) break;
-			if (cell.cost > cell.width) {
-				cell.cost = cell.width;
-				cell.from = start;
+		if (at === undefined || start <= at) {
+			first = start;
+			consumed = 0;
+			for (const cell of row) {
+				if (cell.width > limit) break;
+				if (cell.cost > cell.width) {
+					cell.cost = cell.width;
+					cell.from = start;
+				}
 			}
-		}
-		active = Math.max(active, limit);
-		let consumed = 0;
+			active = Math.max(active, limit);
+		} else if (!active && consumed > limit) break;
 		for (const char of text) {
 			let diagonal = consumed++,
-				origin = start;
+				origin = first;
 			let left = consumed,
-				from = start;
+				from = first;
 			const last = active + 1;
 			active = 0;
 			for (const cell of row) {
@@ -56,6 +62,7 @@ export function closest(
 				if (left <= limit) active = cell.width;
 			}
 		}
+		if (at !== undefined && end <= at) continue;
 		const last = row.at(-1);
 		if (!last || last.cost > limit) continue;
 		if (

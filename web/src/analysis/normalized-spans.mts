@@ -16,7 +16,7 @@ function* spans(source: string, text: string): Generator<Unit> {
 		offset += width;
 	}
 }
-export function approximateQuery(query: string, edits: number) {
+export function approximateQuery(query: string, edits: number, at?: number) {
 	const points = Array.from(fold(query));
 	if (points.length <= 2 * edits || points.length > 120) throw new InputError();
 	const count = edits + 1;
@@ -27,6 +27,6 @@ export function approximateQuery(query: string, edits: number) {
 	return (source: string) => {
 		const text = fold(source);
 		if (!parts.some((part) => text.includes(part))) return;
-		return closest(spans(source, text), points, edits);
+		return closest(spans(source, text), points, edits, at);
 	};
 }
