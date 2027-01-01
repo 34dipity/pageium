@@ -268,6 +268,11 @@ Compare all three orders with the page totals from both readings.
 Include a page with two runs of equal length and a page of the same density with fewer characters.
 Check the command and Model Context Protocol server on both shelf formats.
 
+For [dotted leaders](analysis.md#separate-dotted-leaders), compare the start and end offsets in both layouts with the unfiltered runs.
+Each run must occur in one layout.
+Check lists, ranges, broken labels, and pages containing both kinds of runs.
+Recompute density with the full page length.
+
 Check [quotations](analysis.md#follow-a-quotation-across-pages) in both readings and both library formats.
 Count every opening and closing mark once.
 Check nested marks, different shapes, and pairs that span pages.
