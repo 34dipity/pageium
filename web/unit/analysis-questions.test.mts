@@ -29,3 +29,19 @@ test("opens one model on demand and computes a fresh vector for each question", 
 	revision = 3;
 	assert.deepEqual(await api.questions(open)("a", "海"), Float32Array.of(3, 1));
 });
+
+test("keeps the question encoder inside one shared reading", async () => {
+	const { sharedReadings } = await import(
+		"../src/analysis/shared-readings.mts"
+	);
+	const library = {
+		base: "https://host/",
+		books: async () => [],
+		text: async () => null,
+	};
+	const first = sharedReadings(library);
+	const second = sharedReadings(library);
+	assert.equal(typeof first.question, "function");
+	assert.notEqual(first.question, second.question);
+	assert.notEqual(first.question, sharedReadings(first).question);
+});

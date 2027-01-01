@@ -1,9 +1,12 @@
 import { isRecord } from "../prepared-text.mts";
 import type { Field } from "./fields.mts";
 import type { Library } from "./library.mts";
+import type { questions } from "./questions.mts";
 
 export class InputError extends Error {}
-export type Source = Pick<Library, "base" | "books" | "text">;
+export type Source = Pick<Library, "base" | "books" | "text"> & {
+	question?: ReturnType<typeof questions>;
+};
 export type Shape = Record<string, Field<unknown>>;
 export type Args<S extends Shape> = {
 	[K in keyof S]: S[K] extends Field<infer T> ? T : never;
