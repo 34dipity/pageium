@@ -3,8 +3,9 @@ import type { Page } from "./corpus.mts";
 import { pageReading } from "./pages.mts";
 import { AnalysisError } from "./problems.mts";
 import type { ReadingSource } from "./reading-forms.mts";
-import { cellLimit } from "./table-amounts.mts";
 import { fieldSpans, type Layout, lines } from "./table-cells.mts";
+
+export const spellingLimit = 128;
 
 type Options = {
 	from: number;
@@ -52,7 +53,7 @@ export function printedFields(selection: Page[], a: Options) {
 					? "narrow"
 					: count > width
 						? "wide"
-						: [...found.values()].some((c) => c.end - c.start > cellLimit)
+						: [...found.values()].some((c) => c.end - c.start > spellingLimit)
 							? "long"
 							: null;
 			if (reason) {

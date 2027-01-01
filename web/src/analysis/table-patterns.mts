@@ -1,8 +1,7 @@
 import { location, windowFields } from "./catalog.mts";
 import { collect } from "./corpus.mts";
 import { choice, type Field, integer, optional } from "./fields.mts";
-import { printedFields } from "./printed-fields.mts";
-import { cellLimit } from "./table-amounts.mts";
+import { printedFields, spellingLimit } from "./printed-fields.mts";
 import { positions, width } from "./table-blocks.mts";
 import { delimiters } from "./table-cells.mts";
 import { tableScope } from "./table-rows.mts";
@@ -21,7 +20,7 @@ const values: Field<string[]> = {
 		type: "array",
 		minItems: 1,
 		maxItems: 4,
-		items: { type: "string", maxLength: cellLimit },
+		items: { type: "string", maxLength: spellingLimit },
 	},
 	accepts: (v): v is string[] =>
 		Array.isArray(v) &&
@@ -30,14 +29,14 @@ const values: Field<string[]> = {
 		Array.from(v).every(
 			(s) =>
 				typeof s === "string" &&
-				s.length <= cellLimit &&
+				s.length <= spellingLimit &&
 				!/[\r\n\u2028\u2029\p{Cs}]/u.test(s),
 		),
 };
 
 export const tablePatterns = tool(
 	"table_patterns",
-	"Count exact combinations of one to four columns across up to 64 consecutive pages and 8,192 lines. Set width to the exact field count. Empty fields and spaces matter. Use values in column order to trace matching rows, or set view to rows or excluded to inspect lines. Use next as skip.",
+	"Count exact combinations of one to four columns across up to 64 consecutive pages and 8,192 lines. Set width to the exact field count. Fields can have up to 128 UTF-16 units. Empty fields and spaces matter. Use values in column order to trace matching rows, or set view to rows or excluded to inspect lines. Use next as skip.",
 	{
 		book: location.book,
 		from: location.page,

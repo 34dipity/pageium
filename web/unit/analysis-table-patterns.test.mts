@@ -99,3 +99,40 @@ test("counts exact field combinations across pages and cites each row", async ()
 		[1, ["a", "あ"], 2],
 	);
 });
+
+test("matches long spellings exactly while amount limits stay in force", async () => {
+	const word = "a→(a)→b→c".repeat(5);
+	const boundary = "𠮷".repeat(64);
+	const strings = [
+		word,
+		boundary,
+		boundary.concat("x"),
+		word.concat("z"),
+		"a".repeat(4096),
+	];
+	const data = {
+		...source,
+		text: async () => ({ pages: [strings.map((s) => `項　${s}`).join("\n")] }),
+	};
+	const args = { book, from: 1, through: 1, width: 2, columns: [2] };
+	for (const value of [word, boundary]) {
+		const r = await execute(name, { ...args, values: [value] }, data, signal);
+		assert(r.ok, r.text);
+		const x = JSON.parse(r.text);
+		assert.deepEqual(
+			[x.total, x.rows, x.excluded.long, x.items[0].values],
+			[1, 3, 2, [value]],
+		);
+	}
+	const amounts = await execute(
+		"table_rows",
+		{ book, page: 1, width: 2 },
+		data,
+		signal,
+	);
+	assert(amounts.ok);
+	assert.equal(JSON.parse(amounts.text).rows[0].cells[1].kind, "long");
+	const head = await execute(name, { ...args, columns: [1] }, data, signal);
+	assert(head.ok);
+	assert.equal(JSON.parse(head.text).rows, 5);
+});
