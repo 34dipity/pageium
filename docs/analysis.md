@@ -1007,6 +1007,33 @@ A run over 512 UTF-16 units has a null `match`.
 The `first` and `last` fields show complete characters within 24 UTF-16 units of each end.
 An edge can be empty when a single character exceeds the limit.
 
+### Rank pages by character runs
+
+To [rank pages](adr/rank-pages-by-the-share-of-text-in-runs.md), choose `view` set to `pages`.
+Start with `density` to find a short page filled with digits.
+Use `characters` for the greatest combined length or `runs` for the most separate matches.
+A high rank can reflect a printed table of contents.
+
+```sh
+printf '%s\n' '{"kind":"repeated","min":20,"view":"pages","take":5}' |
+    mise x -- just analyze "$LIBRARY" text_runs
+printf '%s\n' '{"view":"pages","order":"characters","source":"original"}' |
+    mise x -- just analyze "$LIBRARY" text_runs
+```
+
+Each item gives the number of matching `runs` and their combined length in `characters`.
+The `pageCharacters` count covers the selected reading from start to finish.
+Spaces and line breaks count toward the page length.
+All lengths count grapheme clusters.
+The `density` field divides `characters` by `pageCharacters`.
+The item's `longest` field cites the first longest run on the page.
+
+Pages with equal scores keep their reading order.
+The `order` parameter requires the page view and defaults to `density`.
+In the page view, `skip`, `take`, and `next` refer to matching pages.
+At the top level, `total` still counts runs and `longest` covers the entire selection.
+Use the default `runs` view to inspect individual matches.
+
 ## Verify a printed total
 
 Use `table_rows` to [inspect the fields on a page](adr/verify-printed-totals-from-explicit-cells.md).
