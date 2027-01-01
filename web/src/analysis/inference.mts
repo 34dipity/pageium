@@ -2,13 +2,10 @@ import { EmbeddedPages } from "../embedded-pages.mts";
 import { fold } from "../page-text.mts";
 import type { Page } from "./corpus.mts";
 import { AnalysisError, atStage } from "./problems.mts";
+import { questions } from "./questions.mts";
 import { type Ranking, semantic } from "./semantic.mts";
 import { type Indexed, lookup } from "./vectors.mts";
 
-async function question(model: string, query: string) {
-	const { embedQuestion, loadModel } = await import("../embedding.mts");
-	return embedQuestion(await loadModel(model, 2), query);
-}
 function matchingPassages(indexed: Indexed[], required: string) {
 	let pages = 0,
 		passages = 0;
@@ -32,7 +29,7 @@ export async function infer(
 	skip: number,
 	take: number,
 	{ index, model, contains, ranking = "hybrid" }: Settings,
-	embed = question,
+	embed = questions(),
 ) {
 	if (!index || !model) throw new AnalysisError("settings");
 	const { indexed, coverage } = await atStage("index", async () => {
