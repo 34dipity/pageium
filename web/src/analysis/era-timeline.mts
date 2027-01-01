@@ -1,8 +1,7 @@
 import { location, windowFields } from "./catalog.mts";
 import { excerpt } from "./concordance.mts";
 import { collect } from "./corpus.mts";
-import { eraLabel } from "./era-label.mts";
-import { lines } from "./table-cells.mts";
+import { eraRows } from "./era-rows.mts";
 import { InputError, tool } from "./tool.mts";
 
 export const eraTimeline = tool(
@@ -21,16 +20,18 @@ export const eraTimeline = tool(
 		);
 		const items = [];
 		let total = 0;
-		for (const page of selected) {
-			for (const { line, start, end } of lines(page.text)) {
-				const label = /^(\S{1,9})　[ 　\t]*\S/u.exec(
-					page.text.slice(start, end),
-				)?.[1];
-				const date = label && eraLabel(label);
-				if (!date) continue;
-				if (total++ >= a.skip && items.length < a.take)
-					items.push({ ...excerpt(page, start, end), line, label, ...date });
-			}
+		for (const { label, end, kind, month, year, era } of eraRows(selected)) {
+			const { page, start, line, match } = label;
+			if (total++ >= a.skip && items.length < a.take)
+				items.push({
+					...excerpt(page, start, end),
+					line,
+					label: match,
+					kind,
+					month,
+					year,
+					era,
+				});
 		}
 		const end = a.skip + a.take;
 		return {

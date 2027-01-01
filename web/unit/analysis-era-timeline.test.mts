@@ -41,3 +41,15 @@ test("read printed months in the selected range of a single book", async () => {
 	);
 	assert.equal(row.match, "昭和八・五　橋を架ける");
 });
+
+test("respect discontinuities before carrying an era year across pages", async () => {
+	const { items } = await run({ take: 20 });
+	assert.deepEqual(
+		items.map((v: { year: number | null }) => v.year),
+		[8, 8, 8, null, null, 9, 9, null, null, 10],
+	);
+	assert.equal(items[3].kind, "backward");
+	assert.equal(items[7].kind, "invalid");
+	assert.equal(items[8].kind, "missing");
+	assert.equal((await run({ from: 2 })).items[0].year, null);
+});
