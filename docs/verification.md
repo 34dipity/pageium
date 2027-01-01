@@ -289,6 +289,12 @@ Compare separate calls with a batch.
 Try a missing suffix, a different width, an empty field, and two decimal marks.
 Compare sums with an independent calculation and check that exact comparisons still distinguish spellings.
 
+For [rates and averages](analysis.md#check-printed-rates-and-averages), calculate the scaled ratio independently.
+Compare both rounding rules at an exact half and on each side of it.
+Include a negative denominator, zero, a missing field, and a line with different units.
+Check the complete fields and their offsets for current and original readings.
+Compare individual calls with a batch in the command and Model Context Protocol server for both library formats.
+
 For [printed fields](analysis.md#count-combinations-of-printed-fields), split each page into lines and compare the results with an independent count.
 Include adjacent separators, different widths, long spellings, and a final empty field.
 Check each field at the cited offsets and follow a repeated combination across pages.
