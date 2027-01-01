@@ -1034,6 +1034,34 @@ In the page view, `skip`, `take`, and `next` refer to matching pages.
 At the top level, `total` still counts runs and `longest` covers the entire selection.
 Use the default `runs` view to inspect individual matches.
 
+### Separate dotted leaders
+
+Use the [layout filter](adr/separate-dotted-leaders-from-other-runs.md) to inspect dotted leaders in contents and index entries.
+Set `layout` to `leader` for matching runs or `other` for the rest.
+The default `all` keeps both sets.
+
+```sh
+printf '%s\n' '{"layout":"leader","take":4}' |
+    mise x -- just analyze "$LIBRARY" text_runs
+printf '%s\n' '{"layout":"other","view":"pages","kind":"repeated","min":20}' |
+    mise x -- just analyze "$LIBRARY" text_runs
+```
+
+The run must start with at least three consecutive marks from `.．…‥・·⋯･`.
+One closing punctuation character or `ー` can precede the dots in the run.
+The same line must contain a letter before the run and end in numbers after the dots.
+Each number uses one to four digits from `0–9` and `０–９` or one to four from `〇一二三四五六七八九`.
+The separators are `,，、〜～–-`.
+Space separators and tabs can surround the numbers.
+
+The filter keeps whole runs.
+With `min` set to 3, the mixed run in `Birds....12` includes the digits.
+Change `kind` to `repeated` to get the four dots.
+The filter applies before totals, ranking, and pagination.
+The page length still covers the full reading.
+A measurement can match the pattern, and a label on another line can fall outside it.
+Verify printed references in the scan.
+
 ## Verify a printed total
 
 Use `table_rows` to [inspect the fields on a page](adr/verify-printed-totals-from-explicit-cells.md).
