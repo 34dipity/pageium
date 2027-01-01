@@ -61,3 +61,68 @@ test("reports malformed stored values separately from missing embeddings", async
 		/local index/,
 	);
 });
+
+test("counts matching windows before inference and skips the model when none match", async (t) => {
+	const { EmbeddedPages, pageKey } = await import("../src/embedded-pages.mts");
+	const { infer } = await import("../src/analysis/inference.mts");
+	const { mkdtempSync, rmSync } = await import("node:fs");
+	const { tmpdir } = await import("node:os");
+	const { join } = await import("node:path");
+	const root = mkdtempSync(join(tmpdir(), "pageium-phrase-"));
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	const index = join(root, "index");
+	const db = new EmbeddedPages(index, false);
+	const v = new Float32Array(768);
+	v[1] = v[385] = 1;
+	const a = `${"海".repeat(355)}Ａ\n島${"山".repeat(80)}`;
+	db.add(pageKey(a), v);
+	db.add(pageKey("海岸"), v.slice(0, 384));
+	db.close();
+	const pages = [a, "海岸", "Ａ島港", ""].map((text, page) => ({
+		text,
+		book: "b",
+		url: "u",
+		page: page + 1,
+	}));
+	let calls = 0;
+	const run = (contains?: string, ranking: "nearest" | "hybrid" = "nearest") =>
+		infer(
+			pages,
+			"船",
+			0,
+			2,
+			{ model: "model", index, ranking, contains },
+			async (_, q) => {
+				assert.equal(q, "船");
+				calls++;
+				const question = new Float32Array(384);
+				question[0] = 1;
+				return question;
+			},
+		);
+	const missing = await run("島港");
+	assert.deepEqual(missing.analysis.matching, { pages: 0, passages: 0 });
+	assert.deepEqual([missing.total, calls], [0, 0]);
+	const match = await run("a 島");
+	assert.equal(match.total, 1);
+	assert.deepEqual(match.analysis, {
+		indexed: 2,
+		blank: 1,
+		unindexed: 1,
+		passages: 3,
+		matching: { pages: 1, passages: 2 },
+		model: "multilingual-e5-small",
+		ranking: "nearest",
+		filtered: false,
+		method: "similarity in matching passages",
+	});
+	assert.equal(match.hits[0]?.focus?.start, 355);
+	const strict = await run("Ａ島", "hybrid");
+	assert.equal(strict.total, 0);
+	assert.deepEqual(strict.analysis.matching, match.analysis.matching);
+	const all = await run();
+	assert.equal(all.total, 2);
+	assert(!("matching" in all.analysis));
+	assert.equal(all.analysis.method, "unfiltered similarity");
+	assert.equal(calls, 3);
+});
