@@ -263,6 +263,7 @@ test("matches semantic search with a required phrase through the command and MCP
 	for (const text of ["今年の海辺", "今年0海辺"]) db.add(pageKey(text), v);
 	db.close();
 	await withLibrary(async (base, a, b) => {
+		const singles = [];
 		for (const ranking of ["nearest", "hybrid"]) {
 			const search = (mcp: boolean) =>
 				command(
@@ -274,6 +275,7 @@ test("matches semantic search with a required phrase through the command and MCP
 				);
 			const result = await search(false);
 			assert.deepEqual(await search(true), result);
+			singles.push({ tool: "semantic_search", result });
 			assert.deepEqual(result.analysis.matching, { pages: 4, passages: 4 });
 			assert.equal(result.total, 4);
 			assert.equal(result.hits.length, 4);
@@ -289,6 +291,37 @@ test("matches semantic search with a required phrase through the command and MCP
 				}
 			}
 		}
+		const miss = {
+			tool: "semantic_search",
+			arguments: { query: "空", contains: "空" },
+		};
+		const searches = ["nearest", "hybrid"].map((ranking) => ({
+			tool: "semantic_search",
+			arguments: { query: "海", contains: "の 海", ranking },
+		}));
+		const last = {
+			tool: "semantic_search",
+			arguments: { query: "辺", ranking: "nearest", books: [b], take: 1 },
+		};
+		const calls = [
+			miss,
+			...searches,
+			{ tool: "quality", arguments: { take: 1 } },
+			miss,
+			last,
+		];
+		const batch = (mcp: boolean) =>
+			command(base, mcp, "analyze_batch", { calls }, index);
+		const reply = await batch(false);
+		assert.deepEqual(await batch(true), reply);
+		assert.equal(reply.results[0].result.total, 0);
+		assert.deepEqual(reply.results.slice(1, 3), singles);
+		assert.equal(reply.results[3].tool, "quality");
+		assert.deepEqual(reply.results[4], reply.results[0]);
+		assert.deepEqual(
+			reply.results[5].result,
+			await command(base, false, last.tool, last.arguments, index),
+		);
 	});
 });
 

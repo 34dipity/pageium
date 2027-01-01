@@ -1,4 +1,5 @@
 import { checkSelection } from "./corpus.mts";
+import { questions } from "./questions.mts";
 import type { Source } from "./tool.mts";
 
 export function sharedReadings(source: Source): Source {
@@ -19,6 +20,7 @@ export function sharedReadings(source: Source): Source {
 	}
 	return {
 		base: source.base,
+		question: questions(),
 		async books(signal) {
 			signal.throwIfAborted();
 			catalog ??= source.books(signal);

@@ -1,7 +1,14 @@
 import { windowFields } from "./catalog.mts";
 import { collect, type Page } from "./corpus.mts";
 import { books, integer, optional } from "./fields.mts";
-import { type Args, InputError, type Shape, tool, valid } from "./tool.mts";
+import {
+	type Args,
+	InputError,
+	type Shape,
+	type Source,
+	tool,
+	valid,
+} from "./tool.mts";
 
 const scope = {
 	books: optional(books),
@@ -18,7 +25,7 @@ export function onPages<S extends Shape, T extends object>(
 	name: string,
 	description: string,
 	fields: S,
-	run: (pages: Page[], args: Args<S & typeof scope>) => T,
+	run: (pages: Page[], args: Args<S & typeof scope>, source: Source) => T,
 	check?: (args: Args<S & typeof scope>) => void,
 ) {
 	return tool(
@@ -32,7 +39,7 @@ export function onPages<S extends Shape, T extends object>(
 				({ page }) => page >= range.from && page <= range.through,
 			);
 			return {
-				...(await run(selected, args)),
+				...(await run(selected, args, source)),
 				coverage: { ...coverage, selected: selected.length },
 			};
 		},

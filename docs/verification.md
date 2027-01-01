@@ -172,6 +172,12 @@ Edit a page and withdraw a book between calls.
 Check the updated citations and confirm that errors reveal no earlier passages.
 Compare elapsed times for the same six analyses in both orders.
 
+Run two searches with a `contains` value that matches no passage and check that neither opens the model.
+Mix four questions with eligible passages and two searches without matches.
+Count one model load during the batch and compare each result with an individual call.
+Check both ranking modes and verify that a second request reads the model files again.
+For a timing comparison, alternate the two builds on the same pages and record both CPU time and elapsed time.
+
 For a local comparison, select a phrase with complete graphemes and run `concordance` in `verbatim` mode.
 Count non-overlapping occurrences in each current page of a private copy.
 Compare the sum with `total` and the number of matching pages with `pages`.
