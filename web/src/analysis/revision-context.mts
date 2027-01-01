@@ -7,7 +7,7 @@ interface Window {
 	before: Intl.Segments;
 	after: Intl.Segments;
 }
-const short = (s: string) =>
+export const short = (s: string) =>
 	!/[\p{Cf}\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u.test(s) && Array.from(s).length <= 4;
 export function phraseChange({ delta, width, before, after }: Window) {
 	const { original, page, originalStart, originalEnd, start, end } = delta;

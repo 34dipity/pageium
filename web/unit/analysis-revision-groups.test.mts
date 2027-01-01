@@ -46,3 +46,31 @@ test("group repeated suggestions by phrase and output before paging", async () =
 	assert.equal(last.items[0].group.output, "の");
 	assert.equal(last.next, null);
 });
+
+test("read the exact group within a book and keep evidence for competing readings", async () => {
+	const evidence = "same_book";
+	const summary = await run({ evidence });
+	assert.deepEqual([summary.groups, summary.total], [4, 12]);
+	const group = {
+		output: "の",
+		input: "0",
+		right: "温泉",
+		left: "海辺",
+		book: b,
+	};
+	assert.deepEqual(summary.items[3].group, group);
+	const r = await run({ view: "matches", evidence, group, skip: 1, take: 1 });
+	assert.deepEqual([r.total, r.pages, r.next], [3, 2, 2]);
+	const [row] = r.items;
+	assert.deepEqual(
+		[
+			row.target.book,
+			row.target.page,
+			row.target.start,
+			row.output,
+			row.competing,
+		],
+		[b, 3, 8, "の", 1],
+	);
+	assert.equal(row.sample.book, b);
+});
