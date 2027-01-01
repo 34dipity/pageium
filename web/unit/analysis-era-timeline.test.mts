@@ -107,3 +107,65 @@ test("trace the year on an earlier page before filtering months", async () => {
 		),
 	);
 });
+
+test("report interrupted dates and cite the month before a reversal", async () => {
+	const r = await run({ take: 20 });
+	assert.deepEqual(r.counts, {
+		printed: 3,
+		carried: 3,
+		missing: 2,
+		invalid: 1,
+		backward: 1,
+	});
+	assert.deepEqual(
+		r.items.map(
+			(row: { kind: string; year: number | null; month: number | null }) => [
+				row.kind,
+				row.year,
+				row.month,
+			],
+		),
+		[
+			["printed", 8, 5],
+			["carried", 8, 5],
+			["carried", 8, 6],
+			["backward", null, 3],
+			["missing", null, 4],
+			["printed", 9, null],
+			["carried", 9, 10],
+			["invalid", null, 22],
+			["missing", null, 12],
+			["printed", 10, 2],
+		],
+	);
+	for (const item of r.items) {
+		assert.equal(item.yearLabel === null, item.year === null);
+		assert.equal(item.era, item.year === null ? null : "昭和");
+		if (item.kind !== "backward") assert.equal(item.previous, null);
+	}
+	const only = await run({ kind: "backward" });
+	assert.deepEqual(only.counts, r.counts);
+	assert.deepEqual([only.total, only.pages], [1, 1]);
+	const prev = only.items[0].previous;
+	assert.deepEqual(
+		[prev.page, prev.line, prev.match, prev.record],
+		[2, 2, "６", "https://host/pages/91"],
+	);
+	const filtered = await run({ from: 2, through: 2 });
+	assert.deepEqual(filtered.counts, {
+		printed: 1,
+		carried: 1,
+		missing: 4,
+		backward: 0,
+		invalid: 0,
+	});
+	assert.equal((await run({ query: "昭和" })).total, 0);
+	const first = await run({ kind: "carried", take: 1 });
+	const rest = await run({ kind: "carried", skip: first.next });
+	assert.equal(first.next, 1);
+	assert.equal(rest.next, null);
+	assert.deepEqual(
+		[...first.items, ...rest.items],
+		[r.items[1], r.items[2], r.items[6]],
+	);
+});
