@@ -3,7 +3,12 @@ import type { Page } from "./corpus.mts";
 import { choice, integer, optional } from "./fields.mts";
 import { groupCandidates, groupKey } from "./revision-groups.mts";
 import { rankChanges } from "./revision-ranking.mts";
-import { fitsWidth, sameGroup, selector } from "./revision-selector.mts";
+import {
+	fitsWidth,
+	reading,
+	sameGroup,
+	selector,
+} from "./revision-selector.mts";
 import { differences, example } from "./revision-spans.mts";
 import { onPages } from "./scope.mts";
 import { InputError } from "./tool.mts";
@@ -36,9 +41,11 @@ function agreement(rows: Candidate[]) {
 
 export const revisionCandidates = onPages(
 	"revision_candidates",
-	"Find short edits to consider between matching Japanese letters. Rank by support from other pages. Use target original to check agreement with earlier edits. Set spacing to only or exclude for changes to spacing. Set view to groups to see each suggested change once. Inspect both scans before deciding.",
+	"Find short edits to consider between matching Japanese letters. Filter by exact imported text or replacement. Rank by support from other pages. Use target original to check agreement with earlier edits. Set spacing to only or exclude for changes to spacing. Set view to groups to see each suggested change once. Inspect both scans before deciding.",
 	{
 		group: optional(selector),
+		imported: optional(reading),
+		replacement: optional(reading),
 		view: choice(["matches", "groups"], "matches"),
 		spacing: choice(["all", "exclude", "only"], "all"),
 		width: integer(1, 4, 2),
@@ -97,6 +104,8 @@ export const revisionCandidates = onPages(
 			: rows.slice(a.skip, end).map(citeMatch);
 		return {
 			view: a.view,
+			...(a.imported === undefined ? {} : { imported: a.imported }),
+			...(a.replacement === undefined ? {} : { replacement: a.replacement }),
 			...(groups ? { groups: groups.length } : {}),
 			spacing: a.spacing,
 			target: a.target,

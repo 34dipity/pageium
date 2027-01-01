@@ -10,6 +10,8 @@ import {
 
 interface Selection extends Criteria {
 	minPages: number;
+	imported?: string;
+	replacement?: string;
 	spacing?: "all" | "exclude" | "only";
 	target: "current" | "original" | "unreviewed";
 }
@@ -24,11 +26,16 @@ function spacingFilter(
 	return same === (spacing === "only");
 }
 
-function searchable(phrases: Map<string, Phrase>, minimum: number) {
+function searchable(phrases: Map<string, Phrase>, a: Selection) {
 	return indexPhrases(
 		Array.from(phrases).filter(([, phrase]) => {
-			for (const form of phrase.forms.values())
-				if (form.on.size >= minimum) return true;
+			if (a.imported !== undefined && a.imported !== phrase.input) return false;
+			for (const [output, form] of phrase.forms)
+				if (
+					form.on.size >= a.minPages &&
+					(a.replacement === undefined || output === a.replacement)
+				)
+					return true;
 			return false;
 		}),
 	);
@@ -37,10 +44,7 @@ function searchable(phrases: Map<string, Phrase>, minimum: number) {
 export function rankChanges(pages: Page[], a: Selection) {
 	const { groups, indexed, coarse } = training(pages, a);
 	const indexes = new Map(
-		Array.from(groups, ([key, phrases]) => [
-			key,
-			searchable(phrases, a.minPages),
-		]),
+		Array.from(groups, ([key, phrases]) => [key, searchable(phrases, a)]),
 	);
 	let targets = 0,
 		comparisons = 0;
@@ -59,8 +63,10 @@ export function rankChanges(pages: Page[], a: Selection) {
 			if (!choices) {
 				comparisons += value.forms.size;
 				if (comparisons > 500000) throw new AnalysisError("scope");
-				choices = otherPages(value, page, a.minPages).filter(({ output }) =>
-					spacingFilter(value.input, output, a.spacing),
+				choices = otherPages(value, page, a.minPages).filter(
+					({ output }) =>
+						(a.replacement === undefined || a.replacement === output) &&
+						spacingFilter(value.input, output, a.spacing),
 				);
 				seen.set(value, choices);
 			}

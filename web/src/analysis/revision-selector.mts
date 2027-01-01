@@ -11,10 +11,11 @@ function side(value: unknown) {
 	const letters = Array.from(clusters.segment(value));
 	return letters.length <= 4 && letters.every((x) => letter.accepts(x.segment));
 }
-const text = (value: unknown) =>
+const text = (value: unknown): value is string =>
 	typeof value === "string" && value.length <= 8 && short(value);
 const letters = { type: "string", minLength: 1, maxLength: 8 };
 const change = { type: "string", maxLength: 4 };
+export const reading: Field<string> = { schema: change, accepts: text };
 export const selector: Field<Key> = {
 	schema: {
 		type: "object",
