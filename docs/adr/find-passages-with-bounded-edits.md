@@ -7,16 +7,17 @@ status: proposed
 
 ## Context
 
-A heading can differ from a passage by a few characters.
-Exact searches miss such passages.
+A page can contain two readings of a heading.
 
 ## Decision
 
-Compare the normalized query with spans on each selected page.
+Compare normalized spans on each page.
 Count insertions, deletions, and substitutions of Unicode code points.
 Limit the distance to three edits and require more than twice the chosen limit in the query.
 Use the [same normalization as concordance](../analysis.md#search-and-compare).
 Accept starts and ends at complete source boundaries.
+For one page, accept an optional UTF-16 offset inside the match.
+Apply the offset before ranking.
 Keep the closest match per page.
 Prefer the earliest start and then the longest span.
 Tied matches keep trailing substitutions visible.
@@ -30,11 +31,10 @@ Spelling rules would require a known list of substitutions.
 ## Consequences
 
 Unrelated text can match.
-A matching page may contain other occurrences.
-The citation and original offsets let the reader inspect the match before changing any text.
+Inspect the citation and original offsets before changing any text.
 
 ## Confirmation
 
 Compare the selected span with exhaustive enumeration on short pages.
-Test compatibility expansions, combined characters, repeated phrases, and both readings.
+Test expansions, combined characters, repeated phrases, target offsets, and both readings.
 Inspect results from the command and the Model Context Protocol server.
