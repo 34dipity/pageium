@@ -1,5 +1,6 @@
 import { annotationHits } from "./annotation-hits.mts";
 import { annotationPairs } from "./annotation-pairs.mts";
+import { approximate } from "./approximate-passages.mts";
 import { batch } from "./batch.mts";
 import { listBooks, page } from "./catalog.mts";
 import { compareOcr } from "./compare-ocr.mts";
@@ -62,6 +63,7 @@ const analyses = [
 	compareOcr,
 	ocrGaps,
 	find,
+	approximate,
 	forms,
 	rankPages,
 	semanticSearch,
