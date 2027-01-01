@@ -16,7 +16,7 @@ test("counts exact field combinations across pages and cites each row", async ()
 	const second = "表\r\n𠮷　　A\r乙　e　ō\u2028丙　e　o\u2029欄　多　過　ぎ",
 		third =
 			"丁　　A\n戊　e　ō\n己　a　\n庚　e　Ｏ\n辛　e　 o \n壬　e　" +
-			"値".repeat(41);
+			"値".repeat(129);
 	const pages = ["外　　A", second, third, "外　　A"];
 	const data = {
 		...source,
@@ -76,6 +76,7 @@ test("counts exact field combinations across pages and cites each row", async ()
 	assert.deepEqual(all.items[1].values, ["ō", "e"]);
 	const skipped = await run({ view: "excluded" });
 	assert.equal(skipped.total, 3);
+	assert.equal(skipped.items[2].end - skipped.items[2].start, 133);
 	assert.deepEqual(
 		skipped.items.map(
 			(r: { page: number; line: number; width: number; reason: string }) => [
