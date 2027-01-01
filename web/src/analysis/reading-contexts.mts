@@ -136,6 +136,39 @@ export function* aroundReading(
 	}
 }
 
+function* besidePunctuation<T>(
+	text: string,
+	width: number,
+	gap: number,
+	contexts: ReadonlyMap<string, ReadonlyMap<string, T>>,
+) {
+	let next = width;
+	for (const { index: mark } of text.matchAll(/\p{P}/gu)) {
+		const last = Math.min(text.length - width, mark + 1);
+		for (let start = Math.max(next, mark - gap); start <= last; start++) {
+			const from = start - width;
+			const matches = contexts.get(text.slice(from, start));
+			if (!matches) continue;
+			for (
+				let end = start;
+				end <= start + gap && end + width <= text.length;
+				end++
+			) {
+				if (end > start && !japaneseLetter(text.charAt(end - 1))) break;
+				const to = end + width;
+				const context = matches.get(text.slice(end, to));
+				if (context !== undefined)
+					yield {
+						context,
+						form: text.slice(start, end),
+						at: { from, start, end, to },
+					};
+			}
+		}
+		next = Math.max(next, last + 1);
+	}
+}
+
 export function* betweenLetters<T>(
 	text: string,
 	width: number,
@@ -144,6 +177,14 @@ export function* betweenLetters<T>(
 	parts?: Intl.Segments,
 	boundary: ReadingBoundary = "letters",
 ) {
+	if (
+		boundary === "punctuation" &&
+		usesUnitOffsets(text) &&
+		text.normalize("NFC") === text
+	) {
+		yield* besidePunctuation(text, width, gap, contexts);
+		return;
+	}
 	const { consecutive, letters, span, size } = positions(text, parts);
 	for (let i = width; i + width <= size; i++) {
 		if (boundary === "letters" && !consecutive(i + width, 2 * width)) continue;
