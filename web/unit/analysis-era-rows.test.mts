@@ -44,3 +44,56 @@ test("reset years at book boundaries and gaps in the rows", () => {
 		);
 	}
 });
+
+test("avoid assigning the year after an invalid month or a backward step", () => {
+	const labels = [
+		"平成2・2",
+		"５",
+		"４",
+		"７",
+		"平成3・9",
+		"13",
+		"8",
+		"昭和0",
+		"12",
+		"平成元・0",
+		"二",
+		"昭和五",
+		"6",
+		"昭和五・3",
+		"3",
+		"令和元・2",
+	];
+	const result = Array.from(
+		eraRows([page(1, labels.map((s) => `${s}　記録`).join("\n"))]),
+	);
+	assert.deepEqual(
+		result.map((t) => t.kind),
+		[
+			"printed",
+			"carried",
+			"backward",
+			"missing",
+			"printed",
+			"invalid",
+			"missing",
+			"invalid",
+			"missing",
+			"invalid",
+			"missing",
+			"printed",
+			"carried",
+			"printed",
+			"carried",
+			"printed",
+		],
+	);
+	assert.deepEqual(
+		result.map((t) => t.year),
+		[2, 2, null, null, 3, null, null, 0, null, 1, null, 5, 5, 5, 5, 1],
+	);
+	assert.equal(result[2]?.previous?.match, "５");
+	assert.equal(result[12]?.yearLabel?.match, "昭和五");
+	assert.equal(result[14]?.yearLabel?.match, "昭和五・3");
+	assert.equal(result[15]?.yearLabel?.match, "令和元・2");
+});
