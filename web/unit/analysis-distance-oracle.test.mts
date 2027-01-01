@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { approximateQuery } from "../src/analysis/normalized-spans.mts";
+
+function distance(a: string, b: string) {
+	let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+	for (const x of a) {
+		const costs = [(previous[0] ?? 0) + 1];
+		for (let j = 0; j < b.length; j++) {
+			costs.push(
+				Math.min(
+					(previous[j] ?? Infinity) + Number(x !== b[j]),
+					(previous[j + 1] ?? Infinity) + 1,
+					(costs[j] ?? Infinity) + 1,
+				),
+			);
+		}
+		previous = costs;
+	}
+	return previous[b.length] ?? Infinity;
+}
+function exhaustive(query: string, text: string, limit: number) {
+	let best: { start: number; end: number; edits: number } | undefined;
+	for (let end = 1; end <= text.length; end++) {
+		for (let start = 0; start < end; start++) {
+			const edits = distance(query, text.slice(start, end).normalize("NFKC"));
+			if (edits < (best?.edits ?? limit + 1)) best = { start, end, edits };
+		}
+	}
+	return best;
+}
+function words(chars: string, length: number): string[] {
+	if (!length) return [""];
+	return words(chars, length - 1).flatMap((prefix) =>
+		Array.from(chars, (c) => prefix + c),
+	);
+}
+test("agrees with exhaustive enumeration of source boundaries and edit counts", () => {
+	const pages = [0, 1, 2, 3, 4].flatMap((n) => words("afﬀ", n));
+	let comparisons = 0;
+	for (const limit of [1, 2, 3]) {
+		for (const query of words("af", limit * 2 + 1)) {
+			const find = approximateQuery(query, limit);
+			for (const text of pages) {
+				assert.deepEqual(
+					find(text),
+					exhaustive(query, text, limit),
+					JSON.stringify({ text, query, limit }),
+				);
+				comparisons++;
+			}
+		}
+	}
+	assert.equal(comparisons, 20328);
+});
