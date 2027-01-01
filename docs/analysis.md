@@ -80,6 +80,12 @@ The worker reads the catalog once and downloads each selected book at most once.
 Different books can change between downloads.
 The next call reads the catalog again, including after a change in access.
 
+Group `semantic_search` calls for questions about the same books.
+The first search with an eligible passage [opens the local model](adr/share-the-question-model-within-a-batch.md).
+Later searches in the batch reuse the model.
+Each search checks the current index and computes a separate vector if it finds an eligible passage.
+Start a separate request after replacing the model files.
+
 ## Search and compare
 
 Use `concordance` to count non-overlapping matches within pages.
