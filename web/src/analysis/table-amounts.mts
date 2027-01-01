@@ -6,7 +6,49 @@ const valid = /^[0-9０-９〇零一二三四五六七八九.,，．、]+$/u;
 const grouped = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/u;
 export type Comma = "standard" | "thousands" | "decimal";
 
+export const unitSuffixes = [
+	"人",
+	"名",
+	"世帯",
+	"戸",
+	"票",
+	"件",
+	"頭",
+	"匹",
+	"本",
+	"枚",
+	"個",
+	"台",
+	"冊",
+	"回",
+	"日",
+	"円",
+	"銭",
+	"厘",
+	"弗",
+	"仙",
+	"ドル",
+	"%",
+	"％",
+	"坪",
+	"反",
+	"町歩",
+	"石",
+	"升",
+	"斤",
+	"貫",
+	"匁",
+	"トン",
+	"キロ",
+	"ha",
+	"kg",
+	"m",
+	"mm",
+] as const;
+
 export type Notation = {
+	suffix?: (typeof unitSuffixes)[number];
+	middleDot?: "decimal";
 	kanji?: "digits" | "units";
 	negativeMark?: "none" | "△" | "▲";
 };
@@ -21,7 +63,11 @@ export function amount(
 	if ((sign === "△" || sign === "▲") && sign !== notation.negativeMark)
 		return null;
 	const factor = !sign || sign === "+" || sign === "＋" ? 1n : -1n;
-	const body = text.slice(sign.length);
+	const suffix = notation.suffix ?? "";
+	if (!text.endsWith(suffix)) return null;
+	const raw = text.slice(sign.length, text.length - suffix.length);
+	const body =
+		notation.middleDot === "decimal" ? raw.replaceAll("・", ".") : raw;
 	if (notation.kanji === "units" && /[十百千万億兆]/u.test(body)) {
 		const value = kanjiAmount(body);
 		return value === null
