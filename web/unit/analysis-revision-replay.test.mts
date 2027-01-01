@@ -47,13 +47,14 @@ test("match separate searches rebuilt without each target page", () => {
 					}
 				}
 			}
-			const { rows } = rankChanges(pages, {
+			const options = {
 				evidence,
 				minPages,
 				kind: "all",
 				target: "original",
 				width: 1,
-			});
+			} as const;
+			const { rows } = rankChanges(pages, options);
 			const actual = rows.map((r) => [
 				r.page.book,
 				r.page.page,
@@ -66,6 +67,23 @@ test("match separate searches rebuilt without each target page", () => {
 				r.sample.page.page,
 			]);
 			assert.deepEqual(actual.sort(), expected.sort());
+			for (const imported of [undefined, "0", ""])
+				for (const replacement of [undefined, "", "が", "の", "を"]) {
+					const filtered = rankChanges(pages, {
+						...options,
+						imported,
+						replacement,
+					});
+					assert.deepEqual(
+						filtered.rows,
+						rows.filter(
+							(r) =>
+								(imported === undefined ||
+									r.text.slice(r.start, r.end) === imported) &&
+								(replacement === undefined || r.output === replacement),
+						),
+					);
+				}
 		}
 	}
 });
