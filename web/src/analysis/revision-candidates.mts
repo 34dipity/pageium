@@ -1,9 +1,9 @@
 import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
 import { choice, integer, optional } from "./fields.mts";
-import { groupCandidates, groupKey } from "./revision-groups.mts";
+import { groupCandidates } from "./revision-groups.mts";
 import { rankChanges } from "./revision-ranking.mts";
-import { fitsWidth, sameGroup, selector } from "./revision-selector.mts";
+import { fitsWidth, reading, selector } from "./revision-selector.mts";
 import { differences, example } from "./revision-spans.mts";
 import { onPages } from "./scope.mts";
 import { InputError } from "./tool.mts";
@@ -36,9 +36,11 @@ function agreement(rows: Candidate[]) {
 
 export const revisionCandidates = onPages(
 	"revision_candidates",
-	"Find short edits to consider between matching Japanese letters. Rank by support from other pages. Use target original to check agreement with earlier edits. Set spacing to only or exclude for changes to spacing. Set view to groups to see each suggested change once. Inspect both scans before deciding.",
+	"Find short edits to consider between matching Japanese letters. Filter by exact imported text or replacement. Rank by support from other pages. Use target original to check agreement with earlier edits. Set spacing to only or exclude for changes to spacing. Set view to groups to see each suggested change once. Inspect both scans before deciding.",
 	{
 		group: optional(selector),
+		imported: optional(reading),
+		replacement: optional(reading),
 		view: choice(["matches", "groups"], "matches"),
 		spacing: choice(["all", "exclude", "only"], "all"),
 		width: integer(1, 4, 2),
@@ -48,13 +50,7 @@ export const revisionCandidates = onPages(
 		evidence: choice(["selection", "same_book"], "selection"),
 	},
 	(pages, a) => {
-		const { rows: ranked, ...summary } = rankChanges(pages, a);
-		const selected = a.group;
-		const rows = selected
-			? ranked.filter((r) =>
-					sameGroup(groupKey(r, a.evidence === "same_book"), selected),
-				)
-			: ranked;
+		const { rows, ...summary } = rankChanges(pages, a);
 		const source = a.target === "original" ? "original" : "current";
 		const matched = source === "original" ? agreement(rows) : null;
 		const end = a.skip + a.take;
@@ -97,6 +93,8 @@ export const revisionCandidates = onPages(
 			: rows.slice(a.skip, end).map(citeMatch);
 		return {
 			view: a.view,
+			...(a.imported === undefined ? {} : { imported: a.imported }),
+			...(a.replacement === undefined ? {} : { replacement: a.replacement }),
 			...(groups ? { groups: groups.length } : {}),
 			spacing: a.spacing,
 			target: a.target,
@@ -112,10 +110,12 @@ export const revisionCandidates = onPages(
 			next: end < (groups ?? rows).length ? end : null,
 		};
 	},
-	({ group, view, width, evidence, books }) => {
+	({ group, view, width, evidence, books, imported, replacement }) => {
 		if (
 			group &&
 			(view === "groups" ||
+				(imported !== undefined && group.input !== imported) ||
+				(replacement !== undefined && group.output !== replacement) ||
 				!!group.book !== (evidence === "same_book") ||
 				(group.book && books && !books.includes(group.book)) ||
 				!fitsWidth(group, width))

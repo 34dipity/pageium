@@ -17,6 +17,17 @@ test("reject ambiguous or malformed group keys before reading books", async () =
 	const group = { left: "海辺", right: "温泉", input: "0", output: "の" };
 	for (const args of [
 		{ group, view: "groups" },
+		{ group, imported: "00" },
+		{ group, replacement: "" },
+		{ imported: 0 },
+		{ imported: "\n" },
+		{ imported: "\u200d" },
+		{ imported: "\udc00" },
+		{ imported: "𠮟".repeat(5) },
+		{ replacement: null },
+		{ replacement: "12345" },
+		{ replacement: "\u2028" },
+		{ replacement: "\u2029" },
 		{ group, evidence: "same_book" },
 		{ group: { ...group, book: id } },
 		{ group: { ...group, book: id }, evidence: "same_book", books: [other] },

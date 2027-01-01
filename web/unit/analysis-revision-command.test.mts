@@ -157,3 +157,38 @@ test("follow a phrase from its group to each match through both entry points", a
 		}
 	});
 });
+
+test("match imported text and replacements across both library formats", async () => {
+	await withLibrary(async (base, a, b) => {
+		const args = {
+			imported: "0",
+			replacement: "の",
+			target: "original",
+			view: "groups",
+			evidence: "same_book",
+			minPages: 1,
+			take: 1,
+		};
+		for (const [skip, book] of [a, b].entries()) {
+			const options = { ...args, skip };
+			const result = await command(base, false, "revision_candidates", options);
+			assert.deepEqual(
+				await command(base, true, "revision_candidates", options),
+				result,
+			);
+			assert.deepEqual(
+				[result.total, result.groups, result.sameEdit, result.indexed],
+				[4, 2, 4, 4],
+			);
+			assert.equal(result.next, skip ? null : 1);
+			assert.deepEqual([result.imported, result.replacement], ["0", "の"]);
+			const { group, first } = result.items[0];
+			assert.equal(group.book, book);
+			const chosen = { ...args, view: "matches", group };
+			assert.deepEqual(
+				(await command(base, true, "revision_candidates", chosen)).items,
+				[first],
+			);
+		}
+	});
+});
