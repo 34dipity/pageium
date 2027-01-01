@@ -336,6 +336,11 @@ Check that the combined count includes both groups and counts each page once.
 Follow a row to the examples of the literal and the alternative.
 Verify the context offsets on a page with a CRLF pair and decomposed kana.
 
+For [readings beside punctuation](analysis.md#compare-readings-beside-punctuation), check a comma on the right and a closing bracket on the left.
+Compare the counts with a search that starts at each mark.
+Include an empty form and a literal across a line break.
+Check that another mark inside the context or in an alternative interrupts the match.
+
 Compare `digit_contexts` with direct matches in the current and imported readings.
 Include full-width digits, leading zeros, quantities, combining marks, and a line break.
 Compare the combined count with the sum for the two sets of neighbors.
