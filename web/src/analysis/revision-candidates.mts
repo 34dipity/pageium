@@ -3,9 +3,10 @@ import type { Page } from "./corpus.mts";
 import { choice, integer, optional } from "./fields.mts";
 import { groupCandidates, groupKey } from "./revision-groups.mts";
 import { rankChanges } from "./revision-ranking.mts";
-import { sameGroup, selector } from "./revision-selector.mts";
+import { fitsWidth, sameGroup, selector } from "./revision-selector.mts";
 import { differences, example } from "./revision-spans.mts";
 import { onPages } from "./scope.mts";
+import { InputError } from "./tool.mts";
 
 type Candidate = ReturnType<typeof rankChanges>["rows"][number];
 function agreement(rows: Candidate[]) {
@@ -110,5 +111,15 @@ export const revisionCandidates = onPages(
 			items,
 			next: end < (groups ?? rows).length ? end : null,
 		};
+	},
+	({ group, view, width, evidence, books }) => {
+		if (
+			group &&
+			(view === "groups" ||
+				!!group.book !== (evidence === "same_book") ||
+				(group.book && books && !books.includes(group.book)) ||
+				!fitsWidth(group, width))
+		)
+			throw new InputError();
 	},
 );

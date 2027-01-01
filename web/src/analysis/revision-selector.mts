@@ -18,6 +18,8 @@ const change = { type: "string", maxLength: 4 };
 export const selector: Field<Key> = {
 	schema: {
 		type: "object",
+		description:
+			"Pass a group from the groups view to read its matches. Keep the width and evidence settings.",
 		properties: {
 			left: letters,
 			right: letters,
@@ -46,5 +48,11 @@ export function sameGroup(a: Key, b: Key) {
 		a.input === b.input &&
 		a.output === b.output &&
 		a.book === b.book
+	);
+}
+
+export function fitsWidth({ left, right }: Key, width: number) {
+	return [left, right].every(
+		(s) => Array.from(clusters.segment(s)).length === width,
 	);
 }
