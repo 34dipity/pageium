@@ -1,6 +1,7 @@
 import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
 import { choice, type Field } from "./fields.mts";
+import { readingBoundary } from "./reading-boundaries.mts";
 import type { Span } from "./reading-contexts.mts";
 
 import { readingLayout } from "./reading-layout.mts";
@@ -19,6 +20,7 @@ const reading: Field<string> = {
 
 export const comparison = {
 	layout: readingLayout,
+	boundary: readingBoundary,
 	reading,
 	evidence: choice(["other_pages", "all"], "other_pages"),
 	source: choice(["current", "original"], "current"),

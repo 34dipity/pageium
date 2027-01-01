@@ -1,10 +1,7 @@
 import type { Page } from "./corpus.mts";
 import { integer } from "./fields.mts";
 import { AnalysisError } from "./problems.mts";
-import {
-	type ReadingBoundary,
-	readingBoundary,
-} from "./reading-boundaries.mts";
+import type { ReadingBoundary } from "./reading-boundaries.mts";
 import { alternatives, aroundReading, type Span } from "./reading-contexts.mts";
 import {
 	citedReading,
@@ -91,7 +88,6 @@ export const readingAlternatives = onPages(
 	"Compare literal readings between Japanese letters. Set boundary to punctuation for one adjacent punctuation mark in place of a letter. Choose wrapped for a single break beside the literal or all for both layouts. By default, count alternative forms on other pages for each context. Check both scans.",
 	{
 		...comparison,
-		boundary: readingBoundary,
 		width: integer(1, 4, 2),
 		gap: integer(0, 4, 3),
 		minPages: integer(1, 100000, 2),
