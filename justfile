@@ -41,12 +41,15 @@ proofs: verification-image
 mutants: verification-image
     dotfiles bounded run --image "$(docker image inspect --format '{{{{.Id}}' pageium-verification:local)" --project . -- cargo mutants --jobs 1 --timeout 20 --build-timeout 120 --no-shuffle --output /tmp
 
+test-web:
+    node --test --test-concurrency=2 'web/unit/*.test.mts'
+
 check:
     cargo fmt --check
     cargo clippy --locked --all-targets -- -D warnings
     cargo test --locked
     npm --prefix web run check
-    node --test 'web/unit/*.test.mts'
+    just test-web
     biome ci web/src web/unit web/tests web/audits web/vite.config.ts web/playwright.config.ts web/package.json web/tsconfig.json
     npm --prefix web audit --audit-level=high
     gitleaks dir --redact --no-banner
