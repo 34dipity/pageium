@@ -73,6 +73,7 @@ async function command(
 
 async function withLibrary(
 	check: (base: string, a: string, b: string) => Promise<void>,
+	additional: string[] = [],
 ) {
 	const a = "a".repeat(64),
 		b = "b".repeat(64);
@@ -87,6 +88,7 @@ async function withLibrary(
 			"平成三・一　着工",
 			"二　開通",
 			"ア\n一 ア。ア八\nワー。八スキ",
+			...additional,
 		],
 		originals: { 1: input, 2: input },
 	};
@@ -102,7 +104,10 @@ async function withLibrary(
 				break;
 			case `/api/books/${b}/text`:
 				res.end(
-					JSON.stringify({ ...data, citations: [41, 42, 43, 44, 45, 46] }),
+					JSON.stringify({
+						...data,
+						citations: data.pages.map((_, i) => 41 + i),
+					}),
 				);
 				break;
 			default:
@@ -285,4 +290,65 @@ test("matches semantic search with a required phrase through the command and MCP
 			}
 		}
 	});
+});
+
+test("checks wrapped groups and their examples on the command and MCP in both library formats", async () => {
+	const raw = "し\u3099\r\n１0か";
+	await withLibrary(
+		async (base, a, b) => {
+			const layout = "wrapped";
+			async function compare(name: string, args: object) {
+				const call = (mcp: boolean) =>
+					command(base, mcp, name, { ...args, layout });
+				const result = await call(false);
+				assert.deepEqual(result, await call(true));
+				return result;
+			}
+			const digits = await compare("digit_contexts", { digits: "10" });
+			assert.deepEqual(
+				[digits.total, digits.pages, digits.occurrences],
+				[1, 2, 2],
+			);
+			assert.equal(digits.items[0].pattern, "じ10か");
+			const reading = "１0";
+			const alternatives = await compare("reading_alternatives", {
+				reading,
+				width: 1,
+			});
+			assert.deepEqual(
+				[alternatives.total, alternatives.pages, alternatives.occurrences],
+				[1, 2, 2],
+			);
+			const { observed, alternative, left, right } = alternatives.items[0];
+			assert.deepEqual([left, right, alternative.form], ["じ", "か", "の"]);
+			for (const [item, filter, page, offset] of [
+				[observed, {}, 7, 4],
+				[alternative, { alternative: "の" }, 8, 1],
+			] as const) {
+				const examples = await compare("reading_examples", {
+					reading,
+					left,
+					right,
+					...filter,
+				});
+				assert.equal(examples.total, 2);
+				assert.deepEqual(examples.items[0], item.sample);
+				for (const [i, book] of [a, b].entries()) {
+					const sample = examples.items[i];
+					assert.deepEqual(
+						[sample.book, sample.page, sample.start, sample.match],
+						[book, page, offset, item.form],
+					);
+					assert.equal(
+						sample.record,
+						i ? `${base}pages/${40 + page}` : undefined,
+					);
+					const text = page === 7 ? raw : "じのか";
+					assert.equal(text.slice(sample.start, sample.end), item.form);
+					assert.deepEqual([sample.from, sample.to], [0, text.length]);
+				}
+			}
+		},
+		[raw, "じのか"],
+	);
 });
