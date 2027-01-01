@@ -85,3 +85,30 @@ export function digitContexts(
 		next: skip + take < rows.size ? skip + take : null,
 	};
 }
+
+export function digitHits(
+	pages: Page[],
+	a: DigitFilter & { source: ReadingSource; skip: number; take: number },
+) {
+	const items = [];
+	let matched = 0,
+		total = 0;
+	for (const page of readings(pages, a.source)) {
+		let found = false;
+		for (const row of digitSpans(page.text, a)) {
+			if (!found) matched++;
+			found = true;
+			if (total >= a.skip && items.length < a.take) {
+				const { at, ...fields } = row;
+				items.push({ ...fields, ...citedReading(page, at, a.source) });
+			}
+			total++;
+		}
+	}
+	return {
+		total,
+		pages: matched,
+		items,
+		next: a.skip + a.take < total ? a.skip + a.take : null,
+	};
+}
