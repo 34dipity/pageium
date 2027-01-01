@@ -74,3 +74,56 @@ test("read the exact group within a book and keep evidence for competing reading
 	);
 	assert.equal(row.sample.book, b);
 });
+
+test("partition an original replay without mixing target and support counts", async () => {
+	for (const evidence of ["same_book", "selection"]) {
+		const base = { evidence, target: "original", take: 20 };
+		const matches = await run({ ...base, view: "matches" });
+		const summary = await run({ ...base, take: 1 });
+		assert.deepEqual(
+			[matches.total, matches.pages, matches.sameEdit],
+			evidence === "same_book" ? [4, 4, 0] : [8, 4, 4],
+		);
+		const all = [];
+		for (let skip = 0; skip < summary.groups; skip++) {
+			const page = await run({ ...base, skip, take: 1 });
+			assert.equal(page.next, skip + 1 < summary.groups ? skip + 1 : null);
+			const [entry] = page.items;
+			const { group } = entry;
+			type Hit = {
+				left: string;
+				right: string;
+				output: string;
+				sameEdit: boolean;
+				target: { match: string; book: string; url: string };
+			};
+			const expected = matches.items.filter(
+				(item: Hit) =>
+					item.left === group.left &&
+					item.right === group.right &&
+					group.input === item.target.match &&
+					item.output === group.output &&
+					(!group.book || group.book === item.target.book),
+			);
+			assert.deepEqual(entry.first, expected[0]);
+			assert.equal(entry.matches, expected.length);
+			assert.equal(
+				entry.sameEdit,
+				expected.filter((i: Hit) => i.sameEdit).length,
+			);
+			assert.equal(
+				entry.pages,
+				new Set(expected.map((i: Hit) => i.target.url)).size,
+			);
+			const detail = await run({ ...base, view: "matches", group });
+			assert.deepEqual(detail.items, expected);
+			assert.equal(entry.sameEdit, detail.sameEdit);
+			for (const item of detail.items) {
+				assert.notEqual(item.sample.url, item.target.url);
+				all.push(item);
+			}
+		}
+		assert.equal(all.length, matches.total);
+		assert.equal(all.filter((i) => i.sameEdit).length, summary.sameEdit);
+	}
+});
