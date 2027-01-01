@@ -10,7 +10,18 @@ import {
 
 interface Selection extends Criteria {
 	minPages: number;
+	spacing?: "all" | "exclude" | "only";
 	target: "current" | "original" | "unreviewed";
+}
+
+function spacingFilter(
+	input: string,
+	output: string,
+	spacing: Selection["spacing"],
+) {
+	if (!spacing || spacing === "all") return true;
+	const same = input.replace(/\p{Zs}/gu, "") === output.replace(/\p{Zs}/gu, "");
+	return same === (spacing === "only");
 }
 
 function searchable(phrases: Map<string, Phrase>, minimum: number) {
@@ -48,7 +59,9 @@ export function rankChanges(pages: Page[], a: Selection) {
 			if (!choices) {
 				comparisons += value.forms.size;
 				if (comparisons > 500000) throw new AnalysisError("scope");
-				choices = otherPages(value, page, a.minPages);
+				choices = otherPages(value, page, a.minPages).filter(({ output }) =>
+					spacingFilter(value.input, output, a.spacing),
+				);
 				seen.set(value, choices);
 			}
 			if (rows.length + choices.length > 50000)

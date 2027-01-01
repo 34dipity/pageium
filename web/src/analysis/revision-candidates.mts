@@ -33,8 +33,9 @@ function agreement(rows: Candidate[]) {
 
 export const revisionCandidates = onPages(
 	"revision_candidates",
-	"Find short edits to consider between matching Japanese letters. Rank by support from other pages. Use target original to check agreement with earlier edits. Inspect both scans before deciding.",
+	"Find short edits to consider between matching Japanese letters. Rank by support from other pages. Use target original to check agreement with earlier edits. Set spacing to only or exclude for changes to spacing. Inspect both scans before deciding.",
 	{
+		spacing: choice(["all", "exclude", "only"], "all"),
 		width: integer(1, 4, 2),
 		minPages: integer(1, 100000, 2),
 		kind: choice(["all", "replacement", "insertion", "deletion"], "all"),
@@ -73,6 +74,7 @@ export const revisionCandidates = onPages(
 			};
 		});
 		return {
+			spacing: a.spacing,
 			target: a.target,
 			evidence: a.evidence,
 			width: a.width,
