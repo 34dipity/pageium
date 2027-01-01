@@ -686,11 +686,35 @@ If the library changes, refresh the groups.
 
 ## Inspect digits between hiragana
 
-Use `digit_contexts` to group runs of one to four digits with a hiragana letter on each side.
+Use `digit_contexts` to [trace one to four digits](adr/trace-digits-between-japanese-letters.md) between Japanese letters.
+The default search reads the current text and requires a hiragana letter on each side.
+Set `neighbors` to `other` to check the remaining pairs or `all` to search both sets.
+A page can contain both kinds of pairs.
+Set `layout` to `all` to include [matches at a single line break](#inspect-readings-next-to-a-line-break).
+
+For example, find groups with the digits 01, then trace each occurrence between two specific letters.
+
+```sh
+printf '%s\n' '{"digits":"01","neighbors":"all","layout":"all"}' |
+    mise x -- just analyze "$LIBRARY" digit_contexts
+printf '%s\n' '{"digits":"01","neighbors":"all","layout":"all","view":"hits","left":"第","right":"章"}' |
+    mise x -- just analyze "$LIBRARY" digit_contexts
+```
+
 Set `digits` to an ASCII string to keep leading zeros.
-The grouping combines full-width and ASCII digits and uses [Unicode Normalization Form C](https://www.unicode.org/reports/tr15/) for the surrounding kana.
-The cited `sample` keeps the source spelling.
-Use `concordance` for more examples.
+The grouping combines full-width and ASCII digits and uses [Unicode Normalization Form C](https://www.unicode.org/reports/tr15/) for each letter.
+Groups sort by distinct pages, then by occurrences, with ties in reading order.
+The first `sample` in each group keeps the source spelling.
+Use `left` or `right` to select one neighbor.
+To follow a group, copy its `left`, `digits`, and `right` into the same query and set `view` to `hits`.
+The hit view lists individual matches in reading order.
+Its `total` field counts matches.
+Pass `next` as `skip` to continue.
+
+Set `source` to `original` to check the imported text on reviewed pages.
+Citations on pages without a separate reading use `current`.
+The UTF-16 offsets `start` and `end` enclose the digits.
+The wider range from `from` to `to` includes the neighbors and any line break.
 
 Check the number of distinct pages and inspect the scan.
 A date, quantity, or label can appear inside a phrase.
