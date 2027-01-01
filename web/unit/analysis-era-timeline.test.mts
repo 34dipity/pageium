@@ -53,3 +53,19 @@ test("respect discontinuities before carrying an era year across pages", async (
 	assert.equal(items[8].kind, "missing");
 	assert.equal((await run({ from: 2 })).items[0].year, null);
 });
+
+test("read original labels where available without using the current year", async () => {
+	const r = await run({ source: "original" });
+	assert.equal(r.total, 5);
+	assert.equal(r.items.length, 5);
+	const [a, b, invalid, missing, c] = r.items;
+	assert.equal(a.year, 7);
+	assert.equal(b.year, 7);
+	assert.equal(b.yearLabel.source, "original");
+	assert.equal(b.yearLabel.match, "昭和七・五");
+	assert.equal(b.source, "original");
+	assert.equal(b.match, "6　学校へ");
+	for (const row of [invalid, missing, c]) assert.equal(row.source, "current");
+	assert.equal(c.yearLabel.source, "current");
+	assert.equal((await run({ source: "original", through: 1 })).total, 0);
+});
