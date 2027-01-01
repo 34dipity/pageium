@@ -1,6 +1,6 @@
 import { kanjiAmount } from "./kanji-amount.mts";
 export const cellLimit = 40;
-const fractionPlaces = cellLimit - 2;
+export const fractionPlaces = cellLimit - 2;
 const digits = "〇一二三四五六七八九";
 const valid = /^[0-9０-９〇零一二三四五六七八九.,，．、]+$/u;
 const grouped = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/u;
@@ -97,4 +97,22 @@ export function decimal(units: bigint) {
 	const whole = s.slice(0, -fractionPlaces);
 	const part = s.slice(-fractionPlaces).replace(/0+$/u, "");
 	return `${units < 0n ? "-" : ""}${whole}${part ? `.${part}` : ""}`;
+}
+
+export function roundedRatio(
+	numerator: bigint | null,
+	denominator: bigint | null,
+	scale: number,
+	places: number,
+	rounding: "nearest" | "truncate",
+) {
+	if (numerator === null || denominator === null || denominator === 0n)
+		return null;
+	const scaled = numerator * BigInt(scale) * 10n ** BigInt(places);
+	const negative = scaled < 0n !== denominator < 0n;
+	const top = scaled < 0n ? -scaled : scaled;
+	const bottom = denominator < 0n ? -denominator : denominator;
+	const up = rounding === "nearest" && (top % bottom) * 2n >= bottom;
+	const result = top / bottom + (up ? 1n : 0n);
+	return (negative ? -result : result) * 10n ** BigInt(fractionPlaces - places);
 }
