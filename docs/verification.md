@@ -9,6 +9,10 @@ mise x -- just browser
 mise x -- just audit
 ```
 
+Run the Node.js unit tests with `mise x -- just test-web`.
+The analysis tests start command processes and workers with their own time limits.
+The [test runner](https://nodejs.org/api/cli.html#--test-concurrency) runs up to two files at once to limit competition for CPU time during startup.
+
 The Rust tests exercise file identity, library scans, reading positions, static asset negotiation, and HTTP byte ranges.
 The process test starts the executable, requests its health endpoint, and checks graceful termination.
 
