@@ -1287,6 +1287,62 @@ Select `incomplete` or `different` to narrow the result.
 The default is `all`.
 The `different` filter requires printed totals.
 
+## Check printed rates and averages
+
+Use `table_ratios` to [verify a printed ratio](adr/verify-printed-ratios-by-row.md).
+Choose three distinct columns from 1 to 128 relative to `firstColumn` in each [range](#check-totals-across-page-ranges).
+Give the tool a numerator, a denominator, and the column with the printed result.
+Read the heading to decide how to interpret a rate.
+
+For example, a line might read `甲　８人　１人　１２・５％`.
+The following query divides the count in column 3 by the count in column 2.
+It multiplies by 100 and rounds to one decimal place before comparing the result with column 4.
+
+```json
+{
+  "book": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "ranges": [{"page": 3, "first": 2, "last": 8}],
+  "numerator": 3,
+  "denominator": 2,
+  "printed": 4,
+  "numeratorSuffix": "人",
+  "denominatorSuffix": "人",
+  "printedSuffix": "％",
+  "middleDot": "decimal",
+  "scale": 100,
+  "places": 1,
+  "rounding": "nearest"
+}
+```
+
+Choose an integer `scale` from 1 to 10,000.
+Use 1 for an average, 100 for a percentage, or 10000 for a rate per ten thousand.
+Choose `places` from 0 to 38.
+Use `nearest` to round ties away from zero or `truncate` to round toward zero.
+For example, 12.5 becomes 13 or 12 respectively at zero decimal places.
+The calculation uses exact arithmetic and rounds once.
+The comparison keeps all digits of the printed result.
+
+Choose a [unit](#verify-a-printed-total) for each column that has one.
+By default, `comma` applies to all three columns.
+Set `printedComma` to `decimal` when the amounts use `、` to group thousands and the printed average uses it as a decimal point.
+In that case, set `comma` to `thousands`.
+
+Each row gives the three fields and their offsets.
+The `difference` equals `calculated` minus the printed value.
+For percentages, the difference gives percentage points.
+The row status is `matched`, `different`, or `incomplete`.
+A blank, a dash, an unreadable field, or a zero denominator makes the comparison incomplete.
+Check `zeroDenominator` for division by zero.
+If the printed field is missing, the tool can still report the calculated value.
+
+Set `view` to a status or use `issues` for differences and incomplete rows.
+The default is `all`.
+The status counts cover the selection.
+The `total` counts rows in the chosen view.
+Use `next` as `skip` to continue.
+Check the page before changing a reading.
+
 ## Compare repeated fields by position
 
 Use `table_overlap` when two scans show the same rows in the same order.
