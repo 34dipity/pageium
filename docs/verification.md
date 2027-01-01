@@ -252,6 +252,10 @@ Check the offsets of both brackets and include a mismatch after a line break.
 Test two occurrences on one page and include a blank page.
 Withdraw a book and verify that its citations disappear.
 
+Compare the [positions of lookalikes](analysis.md#check-the-position-of-a-lookalike) with the text at each citation.
+Count the three groups in each layout before and after skipping a result.
+Include a word across lines, a line number followed by a tab, and an indented line.
+
 Check [long runs](analysis.md#inspect-long-runs) in both readings of both library formats.
 Compare a printed leader and its page number with a mix of dots and digits from an empty margin.
 Count runs on each side of a line break and include two long runs of equal length.
