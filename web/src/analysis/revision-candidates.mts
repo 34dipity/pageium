@@ -121,10 +121,12 @@ export const revisionCandidates = onPages(
 			next: end < (groups ?? rows).length ? end : null,
 		};
 	},
-	({ group, view, width, evidence, books }) => {
+	({ group, view, width, evidence, books, imported, replacement }) => {
 		if (
 			group &&
 			(view === "groups" ||
+				(imported !== undefined && group.input !== imported) ||
+				(replacement !== undefined && group.output !== replacement) ||
 				!!group.book !== (evidence === "same_book") ||
 				(group.book && books && !books.includes(group.book)) ||
 				!fitsWidth(group, width))
