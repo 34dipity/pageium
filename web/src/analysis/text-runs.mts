@@ -3,19 +3,22 @@ import { excerpt } from "./concordance.mts";
 import type { Page } from "./corpus.mts";
 import { clusters } from "./pages.mts";
 
-interface Options extends RunPattern {
+export interface Options extends RunPattern {
 	source: "current" | "original";
 	skip: number;
 	take: number;
 }
 
-interface Hit {
+export interface Hit {
 	page: Page;
 	start: number;
 	end: number;
 	length: number;
 }
-function citeRun({ page, start, end, length }: Hit, source: Options["source"]) {
+export function citeRun(
+	{ page, start, end, length }: Hit,
+	source: Options["source"],
+) {
 	const parts = clusters.segment(page.text);
 	const left = parts.containing(start + 24);
 	const right = parts.containing(end - 24);

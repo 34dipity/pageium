@@ -263,6 +263,11 @@ Compare the first and last characters with the source at the cited offsets.
 Compare the current reading with a reviewed page that has an empty original.
 Check the counts after skipping an entire page of results.
 
+For [page rankings](analysis.md#rank-pages-by-character-runs), group the individual citations by page.
+Compare all three orders with the page totals from both readings.
+Include a page with two runs of equal length and a page of the same density with fewer characters.
+Check the command and Model Context Protocol server on both shelf formats.
+
 Check [quotations](analysis.md#follow-a-quotation-across-pages) in both readings and both library formats.
 Count every opening and closing mark once.
 Check nested marks, different shapes, and pairs that span pages.

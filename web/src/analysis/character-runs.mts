@@ -14,10 +14,12 @@ export function* characterRuns(
 		characters === undefined
 			? null
 			: new Set(Array.from(clusters.segment(characters), (p) => p.segment));
-	let length = 0,
+	let pageCharacters = 0,
+		length = 0,
 		start = 0,
 		previous = "";
 	for (const { segment, index } of clusters.segment(text)) {
+		pageCharacters++;
 		const valid =
 			set?.has(segment) ??
 			(kind === "mixed"
@@ -33,4 +35,5 @@ export function* characterRuns(
 		previous = segment;
 	}
 	if (length >= min) yield { start, end: text.length, length };
+	return pageCharacters;
 }

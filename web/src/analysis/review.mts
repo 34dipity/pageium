@@ -13,6 +13,7 @@ import { repetitions } from "./repetitions.mts";
 import { revisionPatterns } from "./revision-patterns.mts";
 import { revisionSpans } from "./revision-spans.mts";
 import { revisions } from "./revisions.mts";
+import { runPages } from "./run-pages.mts";
 import { onPages } from "./scope.mts";
 import { textRuns } from "./text-runs.mts";
 import { InputError } from "./tool.mts";
@@ -148,14 +149,20 @@ const characters: Field<string> = {
 };
 export const traceRuns = onPages(
 	"text_runs",
-	"Find runs on a line. Mixed runs combine digits and marks. Repeated runs use one character. Supply characters to choose exact grapheme clusters and min to set the minimum length. Check the scan for printed leaders.",
+	"Find runs on a line. Mixed runs combine digits and marks. Repeated runs use one character. Supply characters to choose exact grapheme clusters and min to set the minimum length. Choose pages for one longest citation per page, ranked by density, matched characters or run count. Check the scan for printed leaders.",
 	{
 		kind: choice(["mixed", "repeated"], "mixed"),
 		source: choice(["current", "original"], "current"),
 		characters: optional(characters),
+		view: choice(["runs", "pages"], "runs"),
+		order: optional(choice(["density", "characters", "runs"])),
 		min: integer(2, 32000000, 12),
 	},
-	(pages, a) => textRuns(pages, a),
+	(pages, a) =>
+		a.view === "pages" ? runPages(pages, a, a.order) : textRuns(pages, a),
+	({ view, order }) => {
+		if (view !== "pages" && order !== undefined) throw new InputError();
+	},
 );
 
 export const dates = onPages(
