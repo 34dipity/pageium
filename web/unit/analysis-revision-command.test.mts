@@ -6,8 +6,12 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
-const name = "revision_candidates";
-async function command(base: string, mcp: boolean) {
+async function command(
+	base: string,
+	mcp: boolean,
+	name = "revision_candidates",
+	args: object = { evidence: "same_book", target: "unreviewed" },
+) {
 	const file = fileURLToPath(
 		new URL("../src/analysis/command.mts", import.meta.url),
 	);
@@ -23,7 +27,6 @@ async function command(base: string, mcp: boolean) {
 	job.stderr.on("data", (part) => {
 		errors += part;
 	});
-	const args = { evidence: "same_book", target: "unreviewed" };
 	if (mcp) {
 		const request = {
 			jsonrpc: "2.0",
@@ -50,14 +53,16 @@ async function command(base: string, mcp: boolean) {
 	return JSON.parse(reply.result.content[0].text);
 }
 
-test("match candidate results from the command and MCP server for both library formats", async () => {
+async function withLibrary(
+	check: (base: string, a: string, b: string) => Promise<void>,
+) {
 	const a = "a".repeat(64),
 		b = "b".repeat(64);
 	const books = [a, b].map((id) => ({ id, title: "Book", folder: "" }));
 	const input = "今年0海辺",
 		fixed = "今年の海辺";
 	const data = {
-		pages: [fixed, fixed, input],
+		pages: [fixed, fixed, input, "平成三・一　着工", "二　開通"],
 		originals: { 1: input, 2: input },
 	};
 	const server = createServer((req, res) => {
@@ -71,7 +76,7 @@ test("match candidate results from the command and MCP server for both library f
 				res.end(gzipSync(JSON.stringify({ ...data, version: "test" })));
 				break;
 			case `/api/books/${b}/text`:
-				res.end(JSON.stringify({ ...data, citations: [41, 42, 43] }));
+				res.end(JSON.stringify({ ...data, citations: [41, 42, 43, 44, 45] }));
 				break;
 			default:
 				res.writeHead(404).end();
@@ -83,6 +88,15 @@ test("match candidate results from the command and MCP server for both library f
 		const address = server.address();
 		assert(address && typeof address === "object");
 		const base = `http://127.0.0.1:${address.port}/`;
+		await check(base, a, b);
+	} finally {
+		server.close();
+		server.closeAllConnections();
+	}
+}
+
+test("match candidate results from the command and MCP server for both library formats", async () => {
+	await withLibrary(async (base, a, b) => {
 		const result = await command(base, false);
 		assert.deepEqual(await command(base, true), result);
 		assert.equal(result.total, 2);
@@ -97,8 +111,24 @@ test("match candidate results from the command and MCP server for both library f
 			assert.equal(sample.original.match, target.match);
 			assert.equal(sample.current.match, output);
 		}
-	} finally {
-		server.close();
-		server.closeAllConnections();
-	}
+	});
+});
+
+test("match era events and year citations from the command and MCP server", async () => {
+	await withLibrary(async (base, a, b) => {
+		for (const [i, book] of [a, b].entries()) {
+			const args = { book, from: 4, through: 5, query: "開通" };
+			const result = await command(base, false, "era_timeline", args);
+			assert.deepEqual(await command(base, true, "era_timeline", args), result);
+			const [hit] = result.items;
+			assert.equal(result.total, 1);
+			assert.deepEqual([hit.year, hit.month, hit.kind], [3, 2, "carried"]);
+			const url = `${base}#book=${book}&folder=&page=`;
+			assert.equal(hit.url, `${url}5`);
+			assert.equal(hit.record, i ? `${base}pages/45` : undefined);
+			assert.equal(hit.yearLabel.url, `${url}4`);
+			assert.equal(hit.yearLabel.record, i ? `${base}pages/44` : undefined);
+			assert.equal(hit.yearLabel.match, "平成三・一");
+		}
+	});
 });
