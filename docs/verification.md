@@ -283,6 +283,12 @@ Each run must occur in one layout.
 Check lists, ranges, broken labels, and pages containing both kinds of runs.
 Recompute density with the full page length.
 
+For [amounts with units](adr/check-amounts-with-printed-units.md), count exact suffixes in each library format.
+Check the value and the complete cited field in the command and the Model Context Protocol server.
+Compare separate calls with a batch.
+Try a missing suffix, a different width, an empty field, and two decimal marks.
+Compare sums with an independent calculation and check that exact comparisons still distinguish spellings.
+
 For [printed fields](analysis.md#count-combinations-of-printed-fields), split each page into lines and compare the results with an independent count.
 Include adjacent separators, different widths, long spellings, and a final empty field.
 Check each field at the cited offsets and follow a repeated combination across pages.
