@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { isRelated, rankPages } from "../related-pages.mts";
 import { excerpt } from "./concordance.mts";
-import { passageSpan } from "./passage-span.mts";
+import { passageFocus, passageSpan } from "./passage-span.mts";
 import { checkVectors, type Indexed } from "./vectors.mts";
 
 export type Ranking = "hybrid" | "nearest";
@@ -26,6 +26,7 @@ export function semantic(
 		const { start, end } = passageSpan(page.text, hit.character, hit.passage);
 		return {
 			context: excerpt(page, start, end),
+			...(required ? { focus: passageFocus(page.text, hit, required) } : {}),
 			similarity: hit.meaning,
 			score: hit.score,
 			meetsThreshold: isRelated(question, hit),
