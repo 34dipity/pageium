@@ -169,3 +169,47 @@ test("report interrupted dates and cite the month before a reversal", async () =
 		[r.items[1], r.items[2], r.items[6]],
 	);
 });
+
+test("require one book and explicit ordered pages before loading a chronology", async () => {
+	let calls = 0;
+	const empty = {
+		...source,
+		books: async () => {
+			calls++;
+			return [];
+		},
+	};
+	const scope = { book, from: 1, through: 2 };
+	for (const args of [
+		{},
+		{ book },
+		{ book, from: 1 },
+		{ book, through: 2 },
+		{ from: 1, through: 2 },
+		{ ...scope, books: [book] },
+		{ ...scope, book: "a" },
+		{ ...scope, through: 0 },
+		{ ...scope, from: 3 },
+		{ ...scope, from: 1.1 },
+		{ ...scope, era: "昭" },
+		{ ...scope, year: 0 },
+		{ ...scope, year: 100 },
+		{ ...scope, month: 13 },
+		{ ...scope, month: 0 },
+		{ ...scope, source: "both" },
+		{ ...scope, kind: "all_dates" },
+		{ ...scope, query: " " },
+		{ ...scope, take: 21 },
+		{ ...scope, skip: -1 },
+	]) {
+		const r = await execute(
+			"era_timeline",
+			args,
+			empty,
+			new AbortController().signal,
+		);
+		assert(!r.ok);
+		assert.match(r.text, /arguments/u);
+	}
+	assert.equal(calls, 0);
+});
