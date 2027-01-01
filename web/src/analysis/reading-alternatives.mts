@@ -8,6 +8,7 @@ import {
 	type ReadingSource,
 	readings,
 } from "./reading-forms.mts";
+import type { ReadingLayout } from "./reading-layout.mts";
 import { onPages } from "./scope.mts";
 
 interface Count {
@@ -40,14 +41,24 @@ function example(form: string, c: Count, source: ReadingSource) {
 		sample: citedReading(c.first, c.at, source),
 	};
 }
-export function observed(pages: Page[], reading: string, width: number) {
+export function observed(
+	pages: Page[],
+	reading: string,
+	width: number,
+	layout: ReadingLayout = "inline",
+) {
 	const pairs = new Map<string, Map<string, Context>>();
 	let occurrences = 0,
 		found = 0,
 		contexts = 0;
 	for (const p of pages) {
 		let seen = false;
-		for (const { left, right, at } of aroundReading(p.text, reading, width)) {
+		for (const { left, right, at } of aroundReading(
+			p.text,
+			reading,
+			width,
+			layout,
+		)) {
 			occurrences++;
 			if (!seen) found++;
 			seen = true;
@@ -70,7 +81,7 @@ export function observed(pages: Page[], reading: string, width: number) {
 }
 export const readingAlternatives = onPages(
 	"reading_alternatives",
-	"Find a literal reading between Japanese letters and compare other forms in the same contexts. By default, count alternatives on other pages for each context. Verify both examples on the scans.",
+	"Find a literal reading between Japanese letters and compare other forms in the same contexts. Set layout to wrapped for a single break beside the literal or all for both layouts. By default, count alternatives on other pages for each context. Verify both examples on the scans.",
 	{
 		...comparison,
 		width: integer(1, 4, 2),
@@ -79,7 +90,7 @@ export const readingAlternatives = onPages(
 	},
 	(selection, a) => {
 		const pages = readings(selection, a.source);
-		const { pairs, ...summary } = observed(pages, a.reading, a.width);
+		const { pairs, ...summary } = observed(pages, a.reading, a.width, a.layout);
 
 		const rows: { context: Context; form: string; value: Count }[] = [];
 		for (const { context, form, at, page } of alternatives(pages, a, pairs)) {

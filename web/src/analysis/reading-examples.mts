@@ -42,10 +42,10 @@ function* examples(pages: Page[], a: Args<typeof fields>) {
 	for (const page of pages) {
 		if (
 			!page.text.includes(a.reading) ||
-			!page.text.normalize("NFC").includes(observed)
+			(a.layout === "inline" && !page.text.normalize("NFC").includes(observed))
 		)
 			continue;
-		for (const hit of aroundReading(page.text, a.reading, width)) {
+		for (const hit of aroundReading(page.text, a.reading, width, a.layout)) {
 			if (left !== hit.left || right !== hit.right) continue;
 			if (form === undefined) yield { page, at: hit.at };
 			else {
@@ -69,7 +69,7 @@ function* examples(pages: Page[], a: Args<typeof fields>) {
 
 export const readingExamples = onPages(
 	"reading_examples",
-	"Trace one context from reading_alternatives. Supply left, reading and right for the literal. Set alternative to a form, including an empty string, to inspect its examples.",
+	"Trace one context from reading_alternatives with the same layout. Supply left, reading and right for the literal. Set alternative to a form, including an empty string, to inspect its examples.",
 	fields,
 	(selection, a) => {
 		const items = [];

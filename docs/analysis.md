@@ -470,7 +470,7 @@ Case and character width matter.
 Each match starts and ends on a grapheme boundary.
 Choose `width` from one to four Japanese letters on each side.
 The default is two.
-Spaces, punctuation, and line breaks interrupt a sequence of letters.
+By default, spaces, punctuation, and line breaks interrupt a sequence of letters.
 
 Each item pairs an `observed` reading with an `alternative` between the same `left` and `right` letters.
 The comparison groups letters by [Unicode Normalization Form C](https://unicode.org/reports/tr15/).
@@ -500,7 +500,7 @@ A frequent alternative can belong to another word.
 Check the scans before changing a reading.
 
 Use `reading_examples` to follow every occurrence in a row.
-Keep the same selection, source, and evidence setting.
+Keep the same selection, source, layout, and evidence setting.
 Pass the row's `left`, `right`, and the literal `reading`.
 Both sides must have the same number of letters.
 Omit `alternative` for the literal matches.
@@ -515,6 +515,33 @@ printf '%s\n' '{"reading":"10","left":"学校","right":"来る","alternative":"�
 
 If the literal no longer occurs in the same context, the query returns no examples.
 Check the selection and repeat the comparison if counts change.
+
+### Inspect readings next to a line break
+
+Set `layout` in [`digit_contexts`](#inspect-digits-between-hiragana), `reading_alternatives`, and `reading_examples` to [check a reading at a line boundary](adr/inspect-readings-at-line-breaks.md).
+The default `inline` requires the reading and both sides to share one line.
+Choose `wrapped` for one break immediately before or after the reading.
+Choose `all` to combine both layouts.
+
+```sh
+printf '%s\n' '{"digits":"10","layout":"wrapped"}' |
+    mise x -- just analyze "$LIBRARY" digit_contexts
+printf '%s\n' '{"reading":"10","width":1,"layout":"wrapped"}' |
+    mise x -- just analyze "$LIBRARY" reading_alternatives
+```
+
+A line feed, carriage return, CRLF pair, or Unicode line separator counts as one break.
+Spaces, blank lines, paragraph separators, and breaks on both sides keep the reading out of the results.
+A break within the literal or within either group of letters also interrupts the match.
+Check the scan for a heading, a printed number, or a change of column.
+
+In a sample of the literal, `start` and `end` cover the reading.
+In `reading_alternatives` and `reading_examples`, `from` and `to` include the surrounding letters and any intervening break.
+The grouped letters omit the break.
+Each page counts once across both layouts in `all`.
+Keep the same layout when checking examples.
+By default, a page with the literal in the selected layout provides no alternatives for the same context.
+Alternative forms and their surrounding letters must always share a line.
 
 ## Trace a reviewed change
 

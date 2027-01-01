@@ -298,6 +298,11 @@ They also cover combining marks, surrogate pairs, literal filters, and the bound
 
 Run `revision_patterns` and use the sample pair to filter `revision_spans`.
 Check the occurrence count and the number of distinct pages.
+For [readings next to a line break](analysis.md#inspect-readings-next-to-a-line-break), compare both layouts with direct counts.
+Check that the combined count includes both groups and counts each page once.
+Follow a row to the examples of the literal and the alternative.
+Verify the context offsets on a page with a CRLF pair and decomposed kana.
+
 Compare `digit_contexts` with direct matches in the current text, including full-width digits and quantities.
 Confirm each example at the offsets in `read_page`.
 

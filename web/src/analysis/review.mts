@@ -9,6 +9,7 @@ import { quality } from "./quality.mts";
 import { qualityHits } from "./quality-hits.mts";
 import { quotationSpans } from "./quotation-spans.mts";
 import { quoteChanges } from "./quote-changes.mts";
+import { readingLayout } from "./reading-layout.mts";
 import { repetitions } from "./repetitions.mts";
 import { revisionPatterns } from "./revision-patterns.mts";
 import { revisionSpans } from "./revision-spans.mts";
@@ -96,9 +97,9 @@ export const patterns = onPages(
 );
 export const digitsInKana = onPages(
 	"digit_contexts",
-	"Group one to four digits between hiragana on current pages. Filter with ASCII digits. Verify each example in the scan before inferring an error.",
-	{ digits: optional(digits) },
-	(pages, a) => digitContexts(pages, a.digits, a.skip, a.take),
+	"Group one to four digits between hiragana on current pages. Choose wrapped to inspect one adjacent line break or all for both layouts. Filter with ASCII digits. Verify each example in the scan before inferring an error.",
+	{ digits: optional(digits), layout: readingLayout },
+	(pages, a) => digitContexts(pages, a.digits, a.skip, a.take, a.layout),
 );
 
 const neighbors = {
