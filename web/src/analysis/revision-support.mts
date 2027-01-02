@@ -5,6 +5,7 @@ import { AnalysisError } from "./problems.mts";
 import { phraseChange } from "./revision-context.mts";
 import { type Difference, differences } from "./revision-spans.mts";
 
+type Change = NonNullable<ReturnType<typeof phraseChange>>;
 interface Form {
 	count: number;
 	on: Map<Page, { first: Difference; count: number }>;
@@ -22,7 +23,7 @@ export interface Criteria {
 }
 function record(
 	phrases: Map<string, Phrase>,
-	change: NonNullable<ReturnType<typeof phraseChange>>,
+	change: Change,
 	delta: Difference,
 ) {
 	const { left, right, input, output } = change,
@@ -44,7 +45,11 @@ function record(
 	phrase.forms.set(output, form);
 	phrases.set(key, phrase);
 }
-export function training(pages: Page[], { width, kind, evidence }: Criteria) {
+export function training(
+	pages: Page[],
+	{ width, kind, evidence }: Criteria,
+	select: (edit: Change) => Change | undefined = (edit) => edit,
+) {
 	const groups = new Map<string, Map<string, Phrase>>(),
 		coarse = new Set<Page>();
 	let indexed = 0;
@@ -57,7 +62,8 @@ export function training(pages: Page[], { width, kind, evidence }: Criteria) {
 				coarse.add(page);
 				continue;
 			}
-			const change = phraseChange({ delta, width, before, after });
+			const aligned = phraseChange({ delta, width, before, after });
+			const change = aligned && select(aligned);
 			if (!change) continue;
 			const action = !change.input
 				? "insertion"
