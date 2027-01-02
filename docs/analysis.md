@@ -1110,6 +1110,54 @@ The `byLayout` counts stay the same.
 The result applies both filters before counting pages and paginating citations.
 Check the scan for a letter or a numeral in each group.
 
+## Find interleaved lines
+
+Use `line_order_candidates` when a scan might [alternate between two columns](adr/detect-interleaved-lines-on-scans.md).
+The tool looks for places where a sentence could continue two lines later.
+Check both columns in the image.
+A parallel translation or a printed table can have a similar pattern.
+
+```sh
+printf '%s\n' '{"take":4}' | mise x -- just analyze "$LIBRARY" line_order_candidates
+printf '%s\n' '{"source":"original","minLength":7,"minScore":15}' |
+    mise x -- just analyze "$LIBRARY" line_order_candidates
+```
+
+The default `source` is `current`.
+Choose `original` to use the imported text wherever a separate reading exists.
+Each item names the source for `read_page`.
+Keep other pages in the selection for evidence.
+A page can't support its own matches.
+
+Each page contributes at most one passage of 12, 18, or 24 lines.
+Check the inclusive line numbers `firstLine` and `lastLine` starting at 1.
+A final line break ends the last line.
+Use `start` and `end` for the original offsets.
+A passage over 512 UTF-16 units has a null `match`.
+
+The tool [normalizes](#search-and-compare) each line and treats ASCII digits as zeros.
+Each comparison requires three lines with at least `minLength` code points each.
+The default is 10 and the range is 2 to 120.
+Each of the three boundary characters must occur at least twice on other selected pages.
+
+Each example gives the last character on `line` and the first character on each of the following two lines.
+For each possible continuation, `pairs` counts occurrences of the joined characters within lines on other pages.
+The `count` field counts occurrences of the first character of that continuation on those pages.
+The support for a continuation is `(pairs + 0.25) / (count + 0.25)`.
+The gain is the base-2 logarithm of the support for `alternate` divided by the support for `near`.
+Two unseen pairs contribute zero.
+
+A passage needs at least 8, 12, or 17 comparisons for the respective lengths.
+At least three distinct alternate pairs must occur elsewhere and have a gain greater than 2.
+Both columns must contribute such a pair.
+The result includes the strongest example from each column.
+
+The score is the sum of gains rounded to three decimal places.
+The score threshold defaults to 20 and `minScore` accepts integers from 0 to 256.
+Ties favor the earliest start, then the shortest passage.
+Pages with equal scores follow selection order.
+The tool supports 8,192 lines and 1,000,000 UTF-16 units per page, with up to 1,000,000 distinct characters and pairs combined across the selection.
+
 ## Inspect long runs
 
 Use `text_runs` to [locate long stretches of characters](adr/trace-long-runs-in-each-reading.md).
