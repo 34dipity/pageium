@@ -20,6 +20,7 @@ import { lineOrderCandidates } from "./line-order-candidates.mts";
 import { contrast, frequency, pairs } from "./metrics.mts";
 import { nameCandidates, nameMentions, namePairs } from "./name-tools.mts";
 import { ocrGaps } from "./ocr-gaps.mts";
+import { ocrLineDifferences } from "./ocr-line-differences.mts";
 import { phraseRuns } from "./phrase-runs.mts";
 import { encodeResult, guarded, problem } from "./problems.mts";
 import { readingAlternatives } from "./reading-alternatives.mts";
@@ -65,6 +66,7 @@ const analyses = [
 	page,
 	compareOcr,
 	ocrGaps,
+	ocrLineDifferences,
 	lineOrderCandidates,
 	lineGapCandidates,
 	find,

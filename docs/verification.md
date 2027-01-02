@@ -236,6 +236,11 @@ A regression test puts two passages on one page.
 A passage with more shared terms falls below the threshold.
 The search returns the qualifying passage.
 
+For [lines in different orders](analysis.md#compare-lines-in-different-orders), check both ranges in the original inputs.
+Compare the results with an exhaustive search across 225 combinations of short readings.
+Test duplicate lines, close scores, reordered columns, and pairs of unrelated pages.
+Check both sides of the line limit and the range for a long line.
+
 Compare [independent readings](analysis.md#compare-independent-readings) with the same scan in both library formats.
 Introduce known replacements, insertions, and omissions near repeated lines and unique passages.
 Use a separate count of unique four-character matches and exclude every pair that disagrees on order.
