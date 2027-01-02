@@ -1,6 +1,7 @@
 import type { Page } from "./corpus.mts";
 import { AnalysisError } from "./problems.mts";
 import { otherPages, type Phrase } from "./revision-support.mts";
+import type { phraseEvidence } from "./substitution-evidence.mts";
 import { indexInputs, inputHits } from "./substitution-matches.mts";
 
 interface Filter {
@@ -61,5 +62,33 @@ export function occurrences(
 					yield { page, text, start, end, left, right, input, ...choice };
 			}
 		}
+	};
+}
+
+export function evidenceFor(
+	hit: {
+		left: string;
+		input: string;
+		right: string;
+		output: string;
+		pages: number;
+	},
+	lookup: ReturnType<ReturnType<typeof phraseEvidence>>,
+	max: number,
+) {
+	const { left, input, right, output } = hit;
+	const leftPages = lookup(left + input).pages,
+		rightPages = lookup(input + right).pages;
+	if (leftPages > max || rightPages > max) return;
+	const observed = lookup(left + input + right).pages;
+	const { pages: proposed, sample: phrase } = lookup(left + output + right);
+	if (proposed < 2 * (observed + 1) || !phrase) return;
+	return {
+		observed,
+		proposed,
+		phrase,
+		leftPages,
+		rightPages,
+		score: (hit.pages * proposed) / (observed + 1),
 	};
 }
