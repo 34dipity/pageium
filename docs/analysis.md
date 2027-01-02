@@ -311,7 +311,22 @@ The tools use the dictionary if the index is missing or invalid.
 [SHA-256 checksums](https://nodejs.org/api/crypto.html#cryptocreatehashalgorithm-options) can detect accidental damage.
 Use files from a trusted source because a writer can also change the checksums.
 
-Choose another unused path to rebuild the index.
+When you rebuild the index, the command can [reuse words from the current file](adr/reuse-words-during-index-builds.md).
+Leave `PAGEIUM_ANALYSIS_WORDS` set to a trusted file for the same library.
+Pass an unused path as the destination.
+
+```sh
+mise x -- node web/src/analysis/index-words.mts "$LIBRARY" "$PWD/.local/rebuilt.sqlite3"
+```
+
+The command reads the visible books and checks the current file for each distinct reading.
+It uses the dictionary for changed text and for missing, damaged, or incompatible entries.
+The command packs words and dictionary fields from the current readings.
+The command leaves the original file intact.
+The `reused` and `analyzed` counts add up to `distinct`.
+All three counts exclude blank pages and duplicates.
+Check `books`, `pages`, and `missing` before switching files.
+Unset `PAGEIUM_ANALYSIS_WORDS` before a build to analyze all readings from scratch.
 Point `PAGEIUM_ANALYSIS_WORDS` at the completed file and restart any local MCP session.
 Unset the variable for direct analysis.
 
