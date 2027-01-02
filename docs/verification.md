@@ -273,6 +273,12 @@ Compare the first and last characters with the source at the cited offsets.
 Compare the current reading with a reviewed page that has an empty original.
 Check the counts after skipping an entire page of results.
 
+For [interleaved lines](analysis.md#find-interleaved-lines), compare the scores with direct counts on the other pages.
+The tests vary the reading order and training text across 48 examples.
+Check both sources, tied pages, and the first line after a supplementary character.
+Confirm that a final line break adds no extra line.
+Repeat the search on a single page and check that it returns no matches.
+
 For [page rankings](analysis.md#rank-pages-by-character-runs), group the individual citations by page.
 Compare all three orders with the page totals from both readings.
 Include a page with two runs of equal length and a page of the same density with fewer characters.
