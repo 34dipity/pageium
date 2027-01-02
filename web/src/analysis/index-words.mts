@@ -14,11 +14,11 @@ async function build(address: string, path: string) {
 		undefined,
 		new AbortController().signal,
 	);
-	const data = prepareWords(pages);
+	const data = prepareWords(pages, process.env.PAGEIUM_ANALYSIS_WORDS);
 	saveWords(path, data);
 	const { books, missing, empty } = coverage;
 	process.stdout.write(
-		`${JSON.stringify({ books, missing: missing.length, pages: pages.length, empty, distinct: data.rows.size, tokens: data.tokens })}\n`,
+		`${JSON.stringify({ books, missing: missing.length, pages: pages.length, empty, distinct: data.rows.size, tokens: data.tokens, reused: data.reused, analyzed: data.rows.size - data.reused })}\n`,
 	);
 }
 const [address, destination, ...extra] = process.argv.slice(2);

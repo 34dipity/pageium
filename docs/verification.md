@@ -191,6 +191,13 @@ Check the reuse counts for each run.
 Change a space on a test page, withdraw a book, and damage one row in a disposable index.
 Check that changed text uses the dictionary and that the tool can't cite the withdrawn book.
 
+Build a word index and set `PAGEIUM_ANALYSIS_WORDS` to its path.
+Repeat preparation at an unused path after correcting a page and removing a book from the test library.
+Compare the word rows and dictionary fields with a build from scratch.
+Check that `reused` counts unchanged distinct readings and that `analyzed` includes damaged entries.
+Repeat with a duplicate page and a blank page.
+Check that both runs leave the input file intact.
+
 Dictionary tests map byte positions to UTF-16 offsets and compare each token with its source.
 They cover unknown words, combining marks, wrapped lines, and paragraph boundaries.
 For a live check, run `lemma_search` and pass a result's book, page, and start offset to `morphology`.
