@@ -1052,6 +1052,61 @@ It counts the pairs among `crossed` that now contribute to the comparison.
 Compare `matched` in both modes to see the effect on page coverage.
 A long passage can move, so check the positions on the scan before accepting a suggestion.
 
+## Compare lines in different orders
+
+Use `ocr_line_differences` to [match lines across readings](adr/match-lines-across-readings.md) when columns move or text disappears inside a line.
+Check the page number and use a second reading of the same scan.
+Keep the request in a private file.
+Replace `BOOK_ID` with an identifier from `list_books` and supply the engine label and text.
+
+```json
+{
+  "book": "BOOK_ID",
+  "page": 1,
+  "reading": {"engine": "scan", "text": "The tide rose.\nWe saw a small boat.\nThe rain stopped."}
+}
+```
+
+```sh
+mise x -- just analyze "$LIBRARY" ocr_line_differences < scan.json
+```
+
+If the page also has the lines about the tide and the rain, the tool can pair `We saw a boat.` with `We saw a small boat.` in any order.
+Read both lines on the scan before editing.
+The score measures similarity between lines.
+Either reading can be wrong.
+
+The default source is `current`.
+Choose `original` to compare the imported text of a reviewed page.
+Each side accepts up to 512 lines and 64 KiB of text in UTF-8.
+The request has a separate limit of 64 KiB.
+A final line break adds no extra line.
+The supplied reading also has the [engine and length limits](#compare-independent-readings).
+
+The comparison removes whitespace and applies Unicode Normalization Form C to each line.
+The `sharedLines` count covers distinct lines of at least eight code points in both readings.
+A count below two stops the comparison.
+Common headers can pass the test on unrelated pages.
+The tool skips every occurrence of an exact match and any line shorter than five code points.
+
+The `pairs` count on each line covers distinct pairs of adjacent code points.
+Two lines need at least two pairs in common.
+To calculate the score, multiply the `shared` count by 200 and divide by the sum of both counts.
+Round down to an integer.
+A single insertion between matching ends can explain some differences.
+In such cases, `inside` is true and the score is at least 90.
+Each line must rank first for the other.
+The score must reach 60 and beat the strongest alternative on either side by at least 10.
+The `runnerUp` field reports the strongest competing score or zero if none qualifies.
+
+Results follow page order.
+Each item cites a `page` line and a `reading` line.
+Each side gives a line number starting at 1, its normalized `length`, and the original `text`.
+Offsets in UTF-16 include `start` and exclude `end` in the corresponding input.
+A span longer than 512 code units has a null `text` field and retains both offsets.
+Pass `next` as `skip` with the same inputs to continue.
+An empty result can mean a tie or too little shared text.
+
 ## Check comparison coverage
 
 Use `ocr_gaps` to [locate uncovered passages](adr/trace-unmatched-passages-on-each-side.md) when you have one reading or need to investigate a comparison.
