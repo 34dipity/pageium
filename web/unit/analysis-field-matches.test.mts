@@ -52,3 +52,59 @@ test("counts repeated rows and independent spellings across pages", async () => 
 		],
 	);
 });
+
+test("counts distinct forms without merging repeated occurrences", async () => {
+	const { matchFields: match } = await import(
+		"../src/analysis/field-matches.mts"
+	);
+	function read(
+		view: "all" | "single" | "multiple" | "unmatched" = "all",
+		skip = 0,
+		take = 20,
+		evidence: "other_pages" | "all" = "other_pages",
+	) {
+		return match(targets.fields, refs.fields, { view, skip, take, evidence });
+	}
+	const all = read();
+	assert.deepEqual(all.counts, { single: 1, multiple: 3, unmatched: 2 });
+	assert.equal(all.total, 10);
+	assert.equal(all.next, null);
+	assert.deepEqual(
+		all.items.map((r) => [
+			r.target.line,
+			r.match?.line,
+			r.occurrences,
+			r.forms,
+		]),
+		[
+			[1, 1, 3, 2],
+			[1, 2, 3, 2],
+			[1, 3, 3, 2],
+			[2, 4, 2, 1],
+			[2, 5, 2, 1],
+			[3, undefined, 0, 0],
+			[4, 6, 1, 1],
+			[5, 4, 2, 1],
+			[5, 5, 2, 1],
+			[6, undefined, 0, 0],
+		],
+	);
+	assert(all.items.every((r) => r.match === null || r.match.page === 2));
+	assert.deepEqual(read("single").items, [all.items[6]]);
+	assert.deepEqual(read("unmatched").items, [all.items[5], all.items[9]]);
+	assert.equal(read("multiple").total, 7);
+	assert.equal(read("multiple", 6, 1).next, null);
+	assert.equal(read("all", 0, 20, "all").items[0]?.match?.page, 1);
+	assert.deepEqual(read("all", 0, 20, "all").counts, {
+		single: 2,
+		multiple: 3,
+		unmatched: 1,
+	});
+	for (let i = 0; i <= all.total; i++) {
+		const r = read("all", i, 2);
+		assert.deepEqual(r.items, all.items.slice(i, i + 2));
+		assert.equal(r.next, i + 2 < all.total ? i + 2 : null);
+		assert.deepEqual(r.counts, all.counts);
+		assert.equal(r.total, all.total);
+	}
+});
