@@ -1704,6 +1704,72 @@ Each row identifies the page, line, and UTF-16 offsets in the cited text.
 Follow `next` with `skip` in both tools.
 Check the page digest and the scan before proposing a change.
 
+## Match incomplete table fields
+
+Use `table_field_matches` to [find complete fields that fit a marked gap](adr/match-incomplete-table-fields.md).
+For example, a glossary has `□港` in column 1.
+An index has two entries for `北港` and one for `南港` in column 2.
+All three rows match the glossary entry if the index is on another page.
+The tool reports three occurrences and two spellings.
+A single match can still refer to a different record.
+Check the scans before changing any text.
+
+Use `table_rows` to locate the fields.
+Choose a `target` column with gaps and a `reference` column with complete fields.
+Replace `BOOK_ID` with an ID from `list_books` and save the request in a private file named `fields.json`.
+
+```json
+{
+  "book": "BOOK_ID",
+  "target": {"column": 1, "ranges": [{"page": 2, "first": 3, "last": 10}]},
+  "reference": {"column": 2, "ranges": [{"page": 9, "first": 2, "last": 40}]}
+}
+```
+
+```sh
+mise x -- just analyze "$LIBRARY" table_field_matches < fields.json
+```
+
+Each column accepts up to 16 ordered ranges without overlap.
+Count pages, lines, and columns from 1 and include the last line.
+Select up to 512 target lines and 1,024 reference lines.
+Both columns use the same book, reading, and separator.
+The defaults are `current` for `source` and `ideographic` for `separator`.
+A separator marks a field boundary even when the next field is empty.
+The `original` reading requires separate imported text on every selected page.
+For each target, the default `evidence` value of `other_pages` excludes matches on its own page.
+Set `evidence` to `all` to include them.
+
+A target needs one to four markers and at least one known character outside whitespace.
+Each standalone `□`, `〓`, or Unicode replacement character `U+FFFD` stands for one grapheme cluster outside whitespace.
+The comparison trims both fields and checks the full sequence of clusters in Unicode Normalization Form C.
+The default `spaces` value of `keep` preserves internal spaces.
+Use `ignore_ascii` to skip internal ASCII spaces when a column uses them for alignment.
+Distinct spellings follow the same comparison rules.
+
+Each side reports the number of selected and eligible lines and counts skipped lines by reason.
+Check for missing fields, blank fields, dashes, and fields longer than 40 UTF-16 code units before trimming.
+The target skips complete fields, fields with invalid markers, and fields without known characters.
+The reference skips fields with markers.
+Each side also counts fields with invalid text.
+Examples include unpaired surrogates, isolated combining marks, and control characters other than tabs.
+An attached variation selector makes a gap marker ambiguous.
+The tool skips the field in that case.
+
+Each item cites a target field and one matching row.
+The `occurrences` and `forms` counts cover all matches for the target.
+A target without matches has one item with a null `match`.
+Use `view` to select `unmatched`, `single`, or `multiple` by the number of matching rows.
+The default is `all`.
+A repeated spelling can have `multiple` rows even when `forms` is 1.
+The `counts` object covers all eligible targets.
+The `total` counts items in the selected view.
+Pass `next` as `skip` to continue in target order and then reference order.
+
+Each field gives the exact text, page, line, and column.
+Offsets in UTF-16 include `start` and exclude `end` in the unmodified page text.
+Use the page citation on the corresponding side to verify the reading and digest.
+
 ## Count combinations of printed fields
 
 Use `table_patterns` to [trace exact combinations](adr/trace-combinations-of-printed-fields.md) across consecutive pages in one book.
