@@ -50,6 +50,7 @@ import {
 } from "./search.mts";
 import { substitutionCandidates } from "./substitution-candidates.mts";
 import { tableEntries } from "./table-entries.mts";
+import { tableFieldMatches } from "./table-field-matches.mts";
 import { tableGroups } from "./table-groups.mts";
 import { tableOverlap } from "./table-overlap.mts";
 import { tablePatterns } from "./table-patterns.mts";
@@ -100,6 +101,7 @@ const analyses = [
 	annotationPairs,
 	dates,
 	tableEntries,
+	tableFieldMatches,
 	tableGroups,
 	tablePatterns,
 	tableRatios,
