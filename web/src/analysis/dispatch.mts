@@ -45,6 +45,7 @@ import {
 	semanticSearch,
 	similarPages,
 } from "./search.mts";
+import { substitutionCandidates } from "./substitution-candidates.mts";
 import { tableEntries } from "./table-entries.mts";
 import { tableGroups } from "./table-groups.mts";
 import { tableOverlap } from "./table-overlap.mts";
@@ -82,6 +83,7 @@ const analyses = [
 	spans,
 	patterns,
 	revisionCandidates,
+	substitutionCandidates,
 	digitsInKana,
 	compareMarks,
 	locateMarks,
