@@ -15,6 +15,7 @@ import {
 	sequences,
 	wordForms,
 } from "./language.mts";
+import { lineOrderCandidates } from "./line-order-candidates.mts";
 import { contrast, frequency, pairs } from "./metrics.mts";
 import { nameCandidates, nameMentions, namePairs } from "./name-tools.mts";
 import { ocrGaps } from "./ocr-gaps.mts";
@@ -62,6 +63,7 @@ const analyses = [
 	page,
 	compareOcr,
 	ocrGaps,
+	lineOrderCandidates,
 	find,
 	approximate,
 	forms,
