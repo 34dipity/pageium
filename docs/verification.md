@@ -273,6 +273,12 @@ Compare the first and last characters with the source at the cited offsets.
 Compare the current reading with a reviewed page that has an empty original.
 Check the counts after skipping an entire page of results.
 
+For [short lines](analysis.md#find-gaps-in-short-lines), compare the most frequent length with direct counts across 100 layouts.
+Check ties, combining marks, and both ends of the allowed range.
+Check that the line and each space match the selected reading.
+Include a line before dialogue, an intentional break, and a short line without a gap.
+Test a page beyond the limit after a full window of results.
+
 For [interleaved lines](analysis.md#find-interleaved-lines), compare the scores with direct counts on the other pages.
 The tests vary the reading order and training text across 48 examples.
 Check both sources, tied pages, and the first line after a supplementary character.
