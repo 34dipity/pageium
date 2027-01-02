@@ -1,3 +1,4 @@
+import type { Page } from "./corpus.mts";
 import { japaneseLetter } from "./mark-fields.mts";
 import { clusters } from "./pages.mts";
 import { usesUnitOffsets } from "./reading-contexts.mts";
@@ -68,4 +69,37 @@ export function* inputHits(
 			yield { value, left, right, start, end };
 		}
 	}
+}
+
+export function frequentPairs(
+	pages: Page[],
+	index: ReturnType<typeof indexInputs>,
+	max: number,
+) {
+	const counted = new Map<string, { last: Page; pages: number }>();
+	const skip = new Set<string>();
+	if (!index.lengths.size || pages.length <= max + 1) return skip;
+	function record(pair: string, page: Page) {
+		if (skip.has(pair)) return;
+		const seen = counted.get(pair);
+		if (!seen) {
+			if (counted.size + skip.size < 500_000)
+				counted.set(pair, { last: page, pages: 1 });
+			return;
+		}
+		if (seen.last === page) return;
+		seen.last = page;
+		seen.pages++;
+		if (seen.pages > max + 1) {
+			counted.delete(pair);
+			skip.add(pair);
+		}
+	}
+	for (const page of pages) {
+		for (const { left, value, right } of inputHits(page.text, index)) {
+			record(left + value.input, page);
+			record(value.input + right, page);
+		}
+	}
+	return skip;
 }

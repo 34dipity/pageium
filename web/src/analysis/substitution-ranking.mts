@@ -3,7 +3,11 @@ import { AnalysisError } from "./problems.mts";
 import { otherPages, type Phrase } from "./revision-support.mts";
 import { phraseEvidence } from "./substitution-evidence.mts";
 import { substitutionForms } from "./substitution-forms.mts";
-import { indexInputs, inputHits } from "./substitution-matches.mts";
+import {
+	frequentPairs,
+	indexInputs,
+	inputHits,
+} from "./substitution-matches.mts";
 
 interface Options extends Filter {
 	maxPairPages: number;
@@ -12,6 +16,7 @@ interface Options extends Filter {
 }
 
 interface Filter {
+	maxPairPages?: number;
 	minPages: number;
 	imported?: string;
 	replacement?: string;
@@ -36,8 +41,9 @@ function permitted(
 
 export function occurrences(
 	phrases: Map<string, Phrase>,
-	{ minPages, imported, replacement }: Filter,
+	{ minPages, imported, replacement, maxPairPages = 2 }: Filter,
 	cost = { remaining: 2_000_000 },
+	scope: Page[] = [],
 ) {
 	const index = indexInputs(
 		Array.from(phrases.values()).filter(({ input, forms }) => {
@@ -51,9 +57,12 @@ export function occurrences(
 			return false;
 		}),
 	);
+	const skip = frequentPairs(scope, index, maxPairPages);
 	return function* scan(page: Page, text: string) {
 		const choices = new Map<Phrase, ReturnType<typeof otherPages>>();
 		for (const { value, left, right, start, end } of inputHits(text, index)) {
+			if (skip.has(left + value.input) || skip.has(value.input + right))
+				continue;
 			cost.remaining -= value.forms.size;
 			if (cost.remaining < 0) throw new AnalysisError("scope");
 			let eligible = choices.get(value);
@@ -114,7 +123,7 @@ export function rankSubstitutions(pages: Page[], a: Options) {
 		scopes.set(key, group);
 	}
 	for (const [key, scope] of scopes) {
-		const scan = occurrences(groups.get(key) ?? new Map(), a, cost);
+		const scan = occurrences(groups.get(key) ?? new Map(), a, cost, scope);
 		const eligible = new Map<Page, string>();
 		const terms = new Set<string>();
 		for (const page of scope) {

@@ -59,3 +59,40 @@ test("rejects excess substitutions before returning a partial page", async () =>
 		stage: "scope",
 	});
 });
+
+test("skips frequent pairs before comparing outputs and counts distinct pages", () => {
+	const texts = [
+		"山に登",
+		"海に出",
+		"森11水。森11山。森11木。",
+		"森11葉。草11水。",
+		"道11水。",
+	];
+	const sample = texts.map((text, i) => ({
+		text,
+		page: i + 1,
+		url: "ref",
+		book: "A",
+		original: i < 2 ? text.replace("に", "11") : undefined,
+	}));
+	const forms =
+		substitutionForms(sample, "selection").groups.get("") ?? new Map();
+	const three = sample[2];
+	function spent(maxPairPages: number) {
+		assert(three);
+		const cost = { remaining: 10 };
+		const scan = occurrences(
+			forms,
+			{ minPages: 2, maxPairPages },
+			cost,
+			sample,
+		);
+		return [
+			Array.from(scan(three, three.text), (r) => r.right),
+			cost.remaining,
+		];
+	}
+	assert.deepEqual(spent(0), [[], 10]);
+	assert.deepEqual(spent(1), [["山", "木"], 8]);
+	assert.deepEqual(spent(2), [["水", "山", "木"], 7]);
+});
