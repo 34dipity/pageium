@@ -337,6 +337,16 @@ They also cover combining marks, surrogate pairs, literal filters, and the bound
 
 Run `revision_patterns` and use the sample pair to filter `revision_spans`.
 Check the occurrence count and the number of distinct pages.
+
+For [the same replacement in another phrase](analysis.md#check-the-same-replacement-in-another-phrase), compare the ranked rows with direct counts.
+Exclude the whole target page from edit, pair, and phrase counts.
+Check the three citations and repeat the comparison with `evidence` set to `same_book`.
+The tests vary `target`, `evidence`, `minPages`, and `maxPairPages` across 72 searches.
+Include a frequent pair on `maxPairPages + 1` pages and repeat it three times on the target page.
+Add one more page with the pair.
+The tool should rule out the pair before comparing replacements.
+Agreement with a saved edit measures consistency with a previous decision.
+
 For [readings next to a line break](analysis.md#inspect-readings-next-to-a-line-break), compare both layouts with direct counts.
 Check that the combined count includes both groups and counts each page once.
 Follow a row to the examples of the literal and the alternative.

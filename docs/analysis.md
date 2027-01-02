@@ -742,6 +742,61 @@ Start with `skip` at zero.
 Pass `next` as `skip` to continue in the same view.
 If the library changes, refresh the groups.
 
+### Check the same replacement in another phrase
+
+Use `substitution_candidates` when the same error occurs [between different letters](adr/rank-substitutions-by-neighboring-letters.md).
+Suppose a scan reads `山11登る` and another reads `海11行く`.
+If both reviews change `11` to `に`, look for a third use such as `庭11咲く`.
+The tool also checks how many other pages contain `庭に咲`.
+
+```sh
+printf '%s\n' '{"imported":"11","replacement":"に","take":5}' |
+    mise x -- just analyze "$LIBRARY" substitution_candidates
+printf '%s\n' '{"evidence":"same_book","target":"original","take":5}' |
+    mise x -- just analyze "$LIBRARY" substitution_candidates
+```
+
+Compare the suspect `target`, an earlier edit in `sample`, and the proposed wording in `phrase`.
+The last two examples may come from the same page.
+Check the print before changing a reading.
+A number in parentheses may mark a list item.
+
+Start with `target` set to `current`.
+Use `unreviewed` for pages without a separate original.
+Use `original` to [compare with saved edits](#find-other-pages-to-check) through `sameEdit`.
+The tool skips pages with coarse differences when learning edits or checking originals.
+The current reading on those pages can still supply examples of a phrase.
+The search uses the selected books and page range for both evidence and targets.
+Set `evidence` to `same_book` to restrict each example and its support counts to the book that contains the target.
+The default is `selection`.
+
+The tool learns edits between two unchanged Japanese letters.
+The `imported` field accepts one to three letters, marks, decimal digits, or mathematical symbols.
+A digit can also appear in parentheses or before a period or colon.
+The replacement must be one Japanese letter.
+The tool excludes the Japanese numerals from zero through nine as replacements.
+The tool protects numbers such as `7月11日` at the end of a sentence and times such as `同三十分`.
+A date followed by more letters still needs review.
+A change from one katakana character to hiragana requires hiragana within seven code points on either side.
+
+Every support count excludes the entire target page.
+The edit must appear on at least `minPages` other pages.
+The default is two.
+The `maxPairPages` setting limits how often each pair can occur in the current text.
+By default, each pair, such as `庭11` or `11咲`, can occur on at most two other pages.
+The tool returns both counts as `leftPages` and `rightPages`.
+If `observed` pages contain `庭11咲`, at least twice as many as `observed + 1` must contain `庭に咲`.
+The score is `pages * proposed / (observed + 1)`, where `pages` counts pages with the edit and `proposed` counts pages with the proposed phrase.
+The score determines the review order.
+A high score can still point to a correct reading.
+
+A call supports 50,000 indexed edits, 50,000 suggestions, and 2,000,000 comparisons across both passes.
+The tool first checks how often each neighboring pair occurs.
+A pair on more than `maxPairPages + 1` distinct pages rules out every target that contains the pair.
+Each remaining occurrence costs one comparison per recorded replacement on each pass.
+The detailed comparison supports up to 500,000 distinct pairs and phrases combined per evidence group.
+Select fewer pages or set `imported` to narrow the search.
+
 ## Inspect digits between hiragana
 
 Use `digit_contexts` to [trace one to four digits](adr/trace-digits-between-japanese-letters.md) between Japanese letters.
