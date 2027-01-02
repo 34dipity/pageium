@@ -1165,6 +1165,54 @@ The `byLayout` counts stay the same.
 The result applies both filters before counting pages and paginating citations.
 Check the scan for a letter or a numeral in each group.
 
+## Find gaps in short lines
+
+Use `line_gap_candidates` to check for [text missing after punctuation](adr/locate-omissions-in-short-lines.md).
+A sentence can still make sense after recognition skips a clause.
+Check the full line on the scan, including the words before the space.
+
+```sh
+printf '%s\n' '{"take":4}' | mise x -- just analyze "$LIBRARY" line_gap_candidates
+printf '%s\n' '{"source":"original","minShortfall":8}' |
+    mise x -- just analyze "$LIBRARY" line_gap_candidates
+```
+
+Choose `current` for the displayed text or `original` for the imported text.
+The default is `current`.
+A page without a separate original uses `current` for either request.
+Each result identifies its source.
+Use `books`, `from`, and `through` to limit the selection.
+Results follow the selected books, pages, and lines in order.
+Pass `next` as `skip` to continue.
+
+Each page supplies its own estimate.
+Count Unicode code points except whitespace and combining marks.
+A line qualifies for the estimate if it has at least 11 characters and at least 60 percent use Han, Hiragana, or Katakana.
+At least 12 lines must qualify.
+The most frequent length must have a unique lead and fall between 12 and 80.
+The `usual` field gives the length.
+At least five lines and a quarter of the qualifying lines must have that length.
+At least half must lie within one character of it.
+The fields `eligible`, `support`, and `near` give the three counts.
+
+A candidate needs at least three characters.
+At least half must use Han, Hiragana, or Katakana.
+The difference between `usual` and `length` must reach `minShortfall`.
+The range is 1 to 77, and the default is 4.
+An adjacent line must meet the script threshold of 60 percent and lie within two characters of `usual`.
+The result gives the line numbers in `line` and `neighbor`, starting at 1.
+
+Look for a space, a tab, or an ideographic space between `、` or `。` and a Japanese character, `「`, or `『`.
+The line and each run of spaces in `spaces` have separate UTF-16 offsets.
+Each range includes `start` and excludes `end`.
+The `beforeQuote` flag marks a line that ends with `、` before a line that opens with a quote.
+Dialogue and captions can explain a short line.
+The tool reports places to inspect and leaves the text unchanged.
+
+A page can have up to 8,192 lines and 1,000,000 UTF-16 code units.
+A final line break adds no extra line.
+A line longer than 512 code units has a null `match`.
+
 ## Find interleaved lines
 
 Use `line_order_candidates` when a scan might [alternate between two columns](adr/detect-interleaved-lines-on-scans.md).
