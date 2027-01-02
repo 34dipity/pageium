@@ -504,11 +504,12 @@ The literal contains one to eight Unicode code points.
 Omit whitespace, control characters, and format characters.
 Case and character width matter.
 Each match starts and ends on a grapheme boundary.
-Choose `width` from one to four Japanese letters on each side.
+Choose `width` from one to four characters on each side.
+Each character is a Japanese letter by default.
 The default is two.
 By default, spaces, punctuation, and line breaks interrupt a sequence of letters.
 
-Each item pairs an `observed` reading with an `alternative` between the same `left` and `right` letters.
+Each item pairs an `observed` reading with an `alternative` between the same `left` and `right` contexts.
 The comparison groups letters by [Unicode Normalization Form C](https://unicode.org/reports/tr15/).
 The tool excludes alternatives with the same canonical form as the literal.
 Set `gap` from zero to four to limit the number of letters in an alternative.
@@ -517,7 +518,8 @@ An empty `form` means the two sides are adjacent.
 The tool counts overlapping occurrences.
 Two alternatives can start at the same position and end at different positions.
 
-For each context, the default `evidence` value of `other_pages` excludes pages with the literal between those letters from the alternative counts.
+By default, `evidence` is `other_pages`.
+For each context, the tool excludes pages with the literal in that context from the alternative counts.
 Use `all` to include them.
 For a single page, also set `minPages` to 1.
 By default, each alternative must appear on at least two pages.
@@ -529,18 +531,18 @@ The tool accepts up to 50,000 contexts and 50,000 pairs before filtering by `min
 
 Each `sample` preserves the text and its citation.
 The offsets `start` and `end` cover the reading.
-The offsets `from` and `to` include the letters on both sides.
+The offsets `from` and `to` include both sides of the context.
 Set `source` to `original` to compare imported readings where available.
 Use the source on each sample with `read_page`.
 A frequent alternative can belong to another word.
 Check the scans before changing a reading.
 
 Use `reading_examples` to follow every occurrence in a row.
-Keep the same selection, source, layout, and evidence setting.
+Keep the same selection, source, boundary, layout, and evidence setting.
 Pass the row's `left`, `right`, and the literal `reading`.
-Both sides must have the same number of letters.
+Both sides must have the same number of characters.
 Omit `alternative` for the literal matches.
-Set it to `alternative.form` to inspect that form, including an empty string for adjacent letters.
+Set it to `alternative.form` to inspect that form, including an empty string for adjacent characters.
 
 ```sh
 printf '%s\n' '{"reading":"10","left":"学校","right":"来る"}' |
@@ -551,6 +553,32 @@ printf '%s\n' '{"reading":"10","left":"学校","right":"来る","alternative":"�
 
 If the literal no longer occurs in the same context, the query returns no examples.
 Check the selection and repeat the comparison if counts change.
+
+### Compare readings beside punctuation
+
+Set `boundary` to `punctuation` to [use one punctuation mark in the context](adr/compare-readings-beside-punctuation.md).
+The default is `letters`.
+A single [Unicode punctuation character](https://www.unicode.org/reports/tr44/#General_Category_Values) replaces the nearest letter on one side.
+Count the mark in `width`.
+Use Japanese letters for the rest of the context and for any nonempty alternative.
+
+For example, a stray stroke before a comma can resemble the numeral `一`.
+Compare the literal with the same context without the stroke.
+Then follow the examples of the empty form.
+
+```sh
+printf '%s\n' '{"reading":"一","boundary":"punctuation","width":1,"gap":0}' |
+    mise x -- just analyze "$LIBRARY" reading_alternatives
+printf '%s\n' '{"reading":"一","boundary":"punctuation","left":"い","right":"、","alternative":""}' |
+    mise x -- just analyze "$LIBRARY" reading_examples
+```
+
+The comma and a full stop lead to separate counts.
+A mark on the left, such as a closing bracket before a number, stays on the left in the comparison.
+Keep the same `boundary` and `layout` for both tools.
+The context offsets include the mark.
+Check the scan before removing a stroke.
+It can be part of a printed number.
 
 ### Inspect readings next to a line break
 
@@ -568,16 +596,16 @@ printf '%s\n' '{"reading":"10","width":1,"layout":"wrapped"}' |
 
 A line feed, carriage return, CRLF pair, or Unicode line separator counts as one break.
 Spaces, blank lines, paragraph separators, and breaks on both sides keep the reading out of the results.
-A break within the literal or within either group of letters also interrupts the match.
+A break within the literal or within either side of the context also interrupts the match.
 Check the scan for a heading, a printed number, or a change of column.
 
 In a sample of the literal, `start` and `end` cover the reading.
-In `reading_alternatives` and `reading_examples`, `from` and `to` include the surrounding letters and any intervening break.
-The grouped letters omit the break.
+In `reading_alternatives` and `reading_examples`, `from` and `to` include the context and any intervening break.
+The grouped contexts omit the break.
 Each page counts once across both layouts in `all`.
 Keep the same layout when checking examples.
 By default, a page with the literal in the selected layout provides no alternatives for the same context.
-Alternative forms and their surrounding letters must always share a line.
+Alternative forms and their contexts must always share a line.
 
 ## Trace a reviewed change
 
