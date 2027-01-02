@@ -63,3 +63,58 @@ test("requires two independent uses for each observed page and the target", asyn
 	assert.equal(estimate(0, 3, 0, 2), undefined);
 	assert.equal(estimate(2, 2, 2, 6)?.phrase, sample);
 });
+test("ranks only substitutions supported outside the target page", async () => {
+	const api = await import("../src/analysis/substitution-ranking.mts");
+	assert.equal(typeof api.rankSubstitutions, "function");
+
+	const pages = [
+		[
+			"海11行。山11登。海11行。川に行。川に行。",
+			"海に行。山に登。海に行。川に行。川に行。",
+		],
+		["庭11咲。庭11咲。風11音。", "庭に咲。庭に咲。風の音。"],
+		["道11出。風11先。", "道に出。風の先。"],
+		["島11住。", "島に住。"],
+		[undefined, "川11行。川11行。川の行。庭に咲。"],
+		[undefined, "川に行。川の行。"],
+		[undefined, "川の行。"],
+	].map(([original, text = ""], i) => ({
+		original,
+		text,
+		page: i + 1,
+		book: i < 4 ? "a" : "b",
+		url: "ref",
+	}));
+	const args = {
+		minPages: 2,
+		maxPairPages: 2,
+		target: "unreviewed",
+		evidence: "selection",
+	} as const;
+	const run = api.rankSubstitutions;
+	const ranked = run(pages, args);
+	assert.deepEqual([ranked.indexed, ranked.targets, ranked.coarse], [9, 3, 0]);
+	assert.deepEqual(
+		ranked.rows.map((r) => [
+			r.output,
+			r.start,
+			r.pages,
+			r.count,
+			r.proposed,
+			r.score,
+			r.competing,
+		]),
+		[
+			["に", 1, 4, 7, 2, 8, 1],
+			["に", 6, 4, 7, 2, 8, 1],
+			["の", 1, 2, 2, 2, 4, 1],
+			["の", 6, 2, 2, 2, 4, 1],
+		],
+	);
+	assert.equal(run(pages, { ...args, evidence: "same_book" }).rows.length, 0);
+	assert.equal(run(pages, { ...args, minPages: 3 }).rows.length, 2);
+	assert.equal(run(pages, { ...args, imported: "1" }).rows.length, 0);
+	assert.equal(run(pages, { ...args, replacement: "の" }).rows.length, 2);
+	assert.equal(run(pages.slice(1), args).rows.length, 2);
+	assert.equal(run(pages.slice(1), args).rows[0]?.output, "の");
+});
