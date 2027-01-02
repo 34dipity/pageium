@@ -31,7 +31,10 @@ function validRange(r: unknown): r is Range {
 }
 
 export const rangeLimit = 16;
-export function withinBudget(list: unknown): list is Range[] {
+export function withinBudget(
+	list: unknown,
+	limit: 512 | 1024 = 512,
+): list is Range[] {
 	if (!Array.isArray(list) || list.length === 0 || list.length > rangeLimit)
 		return false;
 	let page = 0,
@@ -44,7 +47,7 @@ export function withinBudget(list: unknown): list is Range[] {
 		line = r.last;
 		rows += r.last - r.first + 1;
 	}
-	return rows <= 512;
+	return rows <= limit;
 }
 
 export const label: Field<string> = {
@@ -61,18 +64,19 @@ export const label: Field<string> = {
 		s === s.trim() &&
 		!/[\r\n\u2028\u2029\p{Cs}]/u.test(s),
 };
-const properties = {
-	ranges: {
-		type: "array",
-		minItems: 1,
-		maxItems: rangeLimit,
-		items: {
-			type: "object",
-			properties: rangeFields,
-			required: Object.keys(rangeFields),
-			additionalProperties: false,
-		},
+export const rangeSchema = {
+	type: "array",
+	minItems: 1,
+	maxItems: rangeLimit,
+	items: {
+		type: "object",
+		properties: rangeFields,
+		required: Object.keys(rangeFields),
+		additionalProperties: false,
 	},
+};
+const properties = {
+	ranges: rangeSchema,
 	keyColumn: position.schema,
 	valueColumn: position.schema,
 	prefix: label.schema,
